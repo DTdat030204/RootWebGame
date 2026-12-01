@@ -1,0 +1,19 @@
+{
+  "name": "Autumn (simplified)",
+  "catKeepClearing": 1,
+  "eyrieStartClearing": 2,
+  "clearings": [
+    { "id": 1,  "suit": "Fox",    "slots": 1, "x": 12, "y": 12, "connections": [5, 10, 11] },
+    { "id": 5,  "suit": "Rabbit", "slots": 2, "x": 38, "y": 8,  "connections": [1, 9, 11] },
+    { "id": 9,  "suit": "Mouse",  "slots": 2, "x": 64, "y": 14, "connections": [5, 4, 12] },
+    { "id": 4,  "suit": "Rabbit", "slots": 1, "x": 90, "y": 10, "connections": [9, 6] },
+    { "id": 10, "suit": "Mouse",  "slots": 2, "x": 10, "y": 48, "connections": [1, 11, 3] },
+    { "id": 11, "suit": "Fox",    "slots": 3, "x": 36, "y": 44, "connections": [1, 5, 10, 12, 7] },
+    { "id": 12, "suit": "Rabbit", "slots": 2, "x": 63, "y": 50, "connections": [9, 11, 6, 8] },
+    { "id": 6,  "suit": "Mouse",  "slots": 2, "x": 90, "y": 46, "connections": [4, 12, 2] },
+    { "id": 3,  "suit": "Mouse",  "slots": 1, "x": 12, "y": 88, "connections": [10, 7] },
+    { "id": 7,  "suit": "Fox",    "slots": 2, "x": 38, "y": 84, "connections": [3, 11, 8] },
+    { "id": 8,  "suit": "Rabbit", "slots": 2, "x": 64, "y": 88, "connections": [7, 12, 2] },
+    { "id": 2,  "suit": "Fox",    "slots": 1, "x": 90, "y": 88, "connections": [6, 8] }
+  ]
+}

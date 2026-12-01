@@ -1,0 +1,76 @@
+@* Nút Move, Battle, Build, Recruit, End Phase *@
+<nav class="action-bar">
+    @if (Engine.State.IsGameOver)
+    {
+        <span class="ab-info">Ván đấu đã kết thúc.</span>
+    }
+    else if (IsEyrieBirdsong)
+    {
+        <span class="ab-info">Chọn lá bài trên tay rồi chọn cột Decree (tối đa 2 lá, 1 lá Bird).</span>
+        <button class="btn primary" @onclick="OnEndPhase">Xong Birdsong ▶</button>
+    }
+    else if (Engine.CurrentPhase == TurnPhase.Daylight)
+    {
+        <button class="btn @Active(InteractionMode.Move)" @onclick="() => SetMode(InteractionMode.Move)">🚶 Move</button>
+        <span class="ab-stepper" title="Số quân di chuyển">
+            <button class="btn tiny" @onclick="() => ChangeCount(-1)">−</button>
+            <span>@MoveCount</span>
+            <button class="btn tiny" @onclick="() => ChangeCount(1)">+</button>
+        </span>
+
+        <button class="btn @Active(InteractionMode.Battle)" @onclick="() => SetMode(InteractionMode.Battle)">⚔ Battle</button>
+
+        <button class="btn @Active(InteractionMode.Build)" @onclick="() => SetMode(InteractionMode.Build)">🏠 Build</button>
+        @if (Engine.CurrentTurn == FactionId.MarquiseCat)
+        {
+            <select class="ab-select" value="@BuildType" @onchange="OnBuildTypeChanged">
+                @foreach (var t in CatBuildings)
+                {
+                    var cost = MarquiseCatLogic.GetBuildCost(Engine.State.Marquise, t);
+                    <option value="@t">@t (@(cost?.ToString() ?? "hết") gỗ)</option>
+                }
+            </select>
+        }
+
+        @if (Engine.CurrentTurn == FactionId.MarquiseCat)
+        {
+            <button class="btn" disabled="@Engine.State.Marquise.RecruitedThisTurn" @onclick="OnCatRecruit">➕ Recruit</button>
+            <span class="ab-info">Hành động còn lại: <b>@Engine.State.Marquise.ActionsRemaining</b>
+                @if (Engine.State.Marquise.HasPendingMarchMove) { <em>(+1 bước March)</em> }
+            </span>
+        }
+        else
+        {
+            <button class="btn @Active(InteractionMode.Recruit)" @onclick="() => SetMode(InteractionMode.Recruit)">➕ Recruit</button>
+        }
+
+        <span class="ab-spacer"></span>
+        <button class="btn primary" @onclick="OnEndPhase">Kết thúc lượt ▶</button>
+    }
+</nav>
+
+@code {
+    private static readonly BuildingType[] CatBuildings = { BuildingType.Sawmill, BuildingType.Workshop, BuildingType.Recruiter };
+
+    [Parameter, EditorRequired] public GameEngine Engine { get; set; } = default!;
+    [Parameter] public InteractionMode Mode { get; set; }
+    [Parameter] public EventCallback<InteractionMode> ModeChanged { get; set; }
+    [Parameter] public int MoveCount { get; set; } = 1;
+    [Parameter] public EventCallback<int> MoveCountChanged { get; set; }
+    [Parameter] public BuildingType BuildType { get; set; } = BuildingType.Sawmill;
+    [Parameter] public EventCallback<BuildingType> BuildTypeChanged { get; set; }
+    [Parameter] public EventCallback OnCatRecruit { get; set; }
+    [Parameter] public EventCallback OnEndPhase { get; set; }
+
+    private bool IsEyrieBirdsong =>
+        Engine.CurrentTurn == FactionId.EyrieDynasty && Engine.CurrentPhase == TurnPhase.Birdsong;
+
+    private string Active(InteractionMode m) => Mode == m ? "active" : "";
+
+    private Task SetMode(InteractionMode m) => ModeChanged.InvokeAsync(Mode == m ? InteractionMode.None : m);
+
+    private Task ChangeCount(int delta) => MoveCountChanged.InvokeAsync(Math.Clamp(MoveCount + delta, 1, 25));
+
+    private Task OnBuildTypeChanged(ChangeEventArgs e) =>
+        Enum.TryParse<BuildingType>(e.Value?.ToString(), out var t) ? BuildTypeChanged.InvokeAsync(t) : Task.CompletedTask;
+}

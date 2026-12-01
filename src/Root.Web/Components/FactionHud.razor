@@ -1,0 +1,86 @@
+@* Hiển thị bài trên tay, gỗ, điểm chiến thắng, Decree *@
+<aside class="faction-hud faction-@State.Id @(IsActive ? "active" : "")">
+    <div class="fh-header">
+        <span class="fh-name">@TopBanner.FactionName(State.Id)</span>
+        <span class="fh-vp" title="Điểm chiến thắng">@State.VictoryPoints <small>VP</small></span>
+    </div>
+    <div class="fh-vpbar"><div style="width:@(Math.Min(100, State.VictoryPoints * 100 / GameState.VictoryPointsToWin))%"></div></div>
+
+    <div class="fh-stats">
+        <span title="Quân trong kho">🪖 @State.WarriorSupply</span>
+        <span title="Bài trên tay">🃏 @State.Hand.Count</span>
+        @if (State is MarquiseState cat)
+        {
+            <span title="Gỗ trong kho">🪵 @cat.WoodSupply</span>
+            <span title="Sawmill / Workshop / Recruiter đã xây">
+                🏭 @cat.BuildingsPlaced[BuildingType.Sawmill] · 🔨 @cat.BuildingsPlaced[BuildingType.Workshop] · ⛺ @cat.BuildingsPlaced[BuildingType.Recruiter]
+            </span>
+        }
+        else if (State is EyrieState eyrie)
+        {
+            <span title="Roost đã dựng">🪺 @eyrie.RoostsPlaced/@EyrieState.MaxRoosts</span>
+        }
+    </div>
+
+    @if (State is EyrieState e)
+    {
+        <div class="decree">
+            @foreach (var column in Enum.GetValues<DecreeColumn>())
+            {
+                <div class="decree-col @(IsCursor(e, column) ? "cursor" : "")">
+                    <button class="decree-title" disabled="@(!CanAddToDecree || _selectedCardId is null)"
+                            @onclick="() => AddTo(column)">@column</button>
+                    @for (int i = 0; i < e.Decree[column].Count; i++)
+                    {
+                        var d = e.Decree[column][i];
+                        bool done = IsResolved(e, column, i);
+                        <div class="card suit-@d.Card.Suit @(d.IsVizier ? "vizier" : "") @(done ? "done" : "")">@d.Card.Name</div>
+                    }
+                </div>
+            }
+        </div>
+    }
+
+    @if (IsActive)
+    {
+        <div class="hand">
+            @foreach (var card in State.Hand)
+            {
+                <button class="card suit-@card.Suit @(card.Id == _selectedCardId ? "selected" : "")"
+                        disabled="@(!CanAddToDecree)" @onclick="() => _selectedCardId = card.Id">
+                    <span class="suit-icon">@SuitIcon(card.Suit)</span> @card.Name
+                </button>
+            }
+        </div>
+    }
+</aside>
+
+@code {
+    [Parameter, EditorRequired] public FactionState State { get; set; } = default!;
+    [Parameter] public bool IsActive { get; set; }
+    [Parameter] public TurnPhase Phase { get; set; }
+    [Parameter] public EventCallback<(int CardId, DecreeColumn Column)> OnAddToDecree { get; set; }
+
+    private int? _selectedCardId;
+
+    private bool CanAddToDecree => IsActive && State is EyrieState && Phase == TurnPhase.Birdsong;
+
+    private async Task AddTo(DecreeColumn column)
+    {
+        if (_selectedCardId is not int id) return;
+        _selectedCardId = null;
+        await OnAddToDecree.InvokeAsync((id, column));
+    }
+
+    private bool IsCursor(EyrieState e, DecreeColumn c) =>
+        IsActive && Phase == TurnPhase.Daylight && !e.DecreeCompleted && e.CursorColumn == c;
+
+    private bool IsResolved(EyrieState e, DecreeColumn c, int i) =>
+        IsActive && Phase == TurnPhase.Daylight &&
+        (e.DecreeCompleted || c < e.CursorColumn || (c == e.CursorColumn && i < e.CursorIndex));
+
+    public static string SuitIcon(Suit s) => s switch
+    {
+        Suit.Fox => "🦊", Suit.Rabbit => "🐰", Suit.Mouse => "🐭", Suit.Bird => "🐦", _ => "?"
+    };
+}

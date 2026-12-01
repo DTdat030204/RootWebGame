@@ -1,0 +1,57 @@
+@* Thanh thông báo bước đi hiện tại *@
+<header class="top-banner faction-@Engine.CurrentTurn">
+    <div class="tb-left">
+        <span class="tb-logo">🌲 ROOT</span>
+        <span class="tb-round">Vòng @Engine.State.RoundNumber</span>
+    </div>
+
+    <div class="tb-center">
+        @if (Engine.State.IsGameOver)
+        {
+            <strong>🏆 @FactionName(Engine.State.Winner!.Value) chiến thắng!</strong>
+        }
+        else
+        {
+            <span class="tb-faction">@FactionName(Engine.CurrentTurn)</span>
+            <span class="tb-phases">
+                @foreach (var phase in Enum.GetValues<TurnPhase>())
+                {
+                    <span class="tb-phase @(phase == Engine.CurrentPhase ? "active" : "")">@PhaseName(phase)</span>
+                }
+            </span>
+            <span class="tb-hint">@Hint</span>
+        }
+    </div>
+
+    <div class="tb-right">
+        <button class="btn ghost" @onclick="OnNewGame">Ván mới</button>
+    </div>
+
+    @if (!string.IsNullOrEmpty(Error))
+    {
+        <div class="tb-error" @onclick="OnDismissError">⚠ @Error <span class="x">✕</span></div>
+    }
+</header>
+
+@code {
+    [Parameter, EditorRequired] public GameEngine Engine { get; set; } = default!;
+    [Parameter] public string? Hint { get; set; }
+    [Parameter] public string? Error { get; set; }
+    [Parameter] public EventCallback OnDismissError { get; set; }
+    [Parameter] public EventCallback OnNewGame { get; set; }
+
+    public static string FactionName(FactionId f) => f switch
+    {
+        FactionId.MarquiseCat => "🐱 Marquise de Cat",
+        FactionId.EyrieDynasty => "🦅 Eyrie Dynasties",
+        _ => f.ToString()
+    };
+
+    private static string PhaseName(TurnPhase p) => p switch
+    {
+        TurnPhase.Birdsong => "Birdsong",
+        TurnPhase.Daylight => "Daylight",
+        TurnPhase.Evening => "Evening",
+        _ => p.ToString()
+    };
+}
