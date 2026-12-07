@@ -5,12 +5,14 @@ using Root.Core.Models;
 
 namespace Root.Core.Map;
 
-/// <summary>Định dạng file bản đồ JSON (vd: wwwroot/data/autumn_map.json).</summary>
+/// <summary>Định dạng file bản đồ JSON (vd: wwwroot/data/autumn_map.json), hỗ trợ đủ 4 góc xuất phát cho 4 phe quân sự.</summary>
 public sealed record MapDefinition(
     string Name,
     int CatKeepClearing,
     int EyrieStartClearing,
-    List<ClearingDefinition> Clearings);
+    List<ClearingDefinition> Clearings,
+    int DuchyStartClearing = 3,
+    int HundredsStartClearing = 4);
 
 public sealed record ClearingDefinition(int Id, Suit Suit, int Slots, double X, double Y, List<int> Connections);
 

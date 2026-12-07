@@ -37,19 +37,13 @@ public class GameEngine
     public static IFactionLogic[] DefaultFactions() =>
         new IFactionLogic[] { new MarquiseCatLogic(), new EyrieDynastyLogic() };
 
-    public static IFactionLogic[] AllFactionLogics() =>
-        DefaultFactions()
-            .Concat(new IFactionLogic[] { new UndergroundDuchyLogic() })
-            .Concat(CreateExtraFactions())
-            .ToArray();
-
-    private static IEnumerable<IFactionLogic> CreateExtraFactions()
+    public static IFactionLogic[] AllFactionLogics() => new IFactionLogic[]
     {
-        // Hook mở rộng cho phe thứ 4 (LordOfTheHundredsLogic) khi đăng ký trong cùng assembly.
-        var extraType = typeof(GameEngine).Assembly.GetType("Root.Core.Factions.LordOfTheHundredsLogic");
-        if (extraType is not null && Activator.CreateInstance(extraType) is IFactionLogic logic)
-            yield return logic;
-    }
+        new MarquiseCatLogic(),
+        new EyrieDynastyLogic(),
+        new UndergroundDuchyLogic(),
+        new LordOfTheHundredsLogic()
+    };
 
     public GameEngine(
         IEnumerable<Clearing> clearings,

@@ -5,48 +5,104 @@ using Root.Core.Rules;
 
 namespace Root.Core;
 
-/// <summary>Bày bàn chuẩn (rút gọn) cho ván Mèo vs Chim.</summary>
+/// <summary>
+/// Bày bàn chuẩn cho cả chế độ 2 phe cổ điển (Mèo vs Chim) và chế độ 2 người chơi điều khiển 4 phe quân sự
+/// trên bản đồ Autumn gốc (Mèo, Chim, Chuột Chũi, Chuột Lửa).
+/// </summary>
 public static class GameSetup
 {
     public const int StartingHandSize = 3;
 
+    public static readonly FactionId[] FourMilitantFactions =
+    {
+        FactionId.MarquiseCat,
+        FactionId.EyrieDynasty,
+        FactionId.UndergroundDuchy,
+        FactionId.LordOfTheHundreds
+    };
+
+    /// <summary>Chế độ 2 phe cơ bản (giữ tương thích ngược cho ván Mèo vs Chim).</summary>
     public static GameEngine CreateStandard(MapDefinition map, int? seed = null, IDiceRoller? dice = null)
     {
         var state = new GameState(MapLoader.CreateClearings(map));
         foreach (var f in GameEngine.DefaultFactions()) state.Factions[f.Id] = f.CreateState();
 
-        SetupMarquise(state, map.CatKeepClearing, map.EyrieStartClearing);
+        state.FactionControllers[FactionId.MarquiseCat] = 1;
+        state.FactionControllers[FactionId.EyrieDynasty] = 2;
+
+        SetupMarquise(state, map.CatKeepClearing, new[] { map.EyrieStartClearing });
         SetupEyrie(state, map.EyrieStartClearing);
 
+        DealStartingDeckAndHands(state, new[] { FactionId.MarquiseCat, FactionId.EyrieDynasty }, seed);
+        return new GameEngine(state, FactionId.MarquiseCat, dice, seed,
+            activeFactions: new[] { FactionId.MarquiseCat, FactionId.EyrieDynasty });
+    }
+
+    /// <summary>
+    /// Chế độ 2 người chơi (mỗi người điều khiển 2 phe — tổng 4 phe quân sự trên bản đồ Autumn):
+    /// Người chơi 1: Marquise de Cat + Underground Duchy.
+    /// Người chơi 2: Eyrie Dynasties + Lord of the Hundreds.
+    /// </summary>
+    public static GameEngine CreateFourFaction(MapDefinition map, int? seed = null, IDiceRoller? dice = null)
+    {
+        var state = new GameState(MapLoader.CreateClearings(map));
+        foreach (var f in GameEngine.AllFactionLogics()) state.Factions[f.Id] = f.CreateState();
+
+        // Phân chia 2 người chơi, xen kẽ lượt P1 → P2 → P1 → P2.
+        state.FactionControllers[FactionId.MarquiseCat] = 1;
+        state.FactionControllers[FactionId.EyrieDynasty] = 2;
+        state.FactionControllers[FactionId.UndergroundDuchy] = 1;
+        state.FactionControllers[FactionId.LordOfTheHundreds] = 2;
+
+        int duchyCorner = state.Clearings.ContainsKey(map.DuchyStartClearing)
+            ? map.DuchyStartClearing
+            : state.Clearings.Keys.First(id => id != map.CatKeepClearing && id != map.EyrieStartClearing);
+
+        int hundredsCorner = state.Clearings.ContainsKey(map.HundredsStartClearing)
+            ? map.HundredsStartClearing
+            : state.Clearings.Keys.Last(id => id != map.CatKeepClearing && id != map.EyrieStartClearing && id != duchyCorner);
+
+        SetupMarquise(state, map.CatKeepClearing, new[] { map.EyrieStartClearing, duchyCorner, hundredsCorner });
+        SetupEyrie(state, map.EyrieStartClearing);
+        SetupDuchy(state, duchyCorner, new[] { map.CatKeepClearing, map.EyrieStartClearing, hundredsCorner });
+        SetupHundreds(state, hundredsCorner);
+        SeedRuinItems(state);
+
+        DealStartingDeckAndHands(state, FourMilitantFactions, seed);
+        return new GameEngine(state, FactionId.MarquiseCat, dice, seed, activeFactions: FourMilitantFactions);
+    }
+
+    private static void DealStartingDeckAndHands(GameState state, IEnumerable<FactionId> activeFactions, int? seed)
+    {
         var rng = seed.HasValue ? new Random(seed.Value) : new Random();
         state.Deck.AddRange(DeckFactory.CreateStandardDeck());
         DeckFactory.Shuffle(state.Deck, rng);
-        foreach (var fs in state.Factions.Values)
+
+        foreach (var factionId in activeFactions)
+        {
+            var fs = state.Factions[factionId];
             for (int i = 0; i < StartingHandSize; i++)
             {
                 fs.Hand.Add(state.Deck[^1]);
                 state.Deck.RemoveAt(state.Deck.Count - 1);
             }
-
-        return new GameEngine(state, FactionId.MarquiseCat, dice, seed);
+        }
     }
 
-    private static void SetupMarquise(GameState state, int keepId, int eyrieCornerId)
+    private static void SetupMarquise(GameState state, int keepId, IReadOnlyCollection<int> excludedCorners)
     {
         var cat = state.Marquise;
         var keep = state.Clearings[keepId];
         keep.Tokens.Add(new Token(FactionId.MarquiseCat, TokenType.Keep));
 
-        // 1 quân ở mọi bãi trống trừ góc xuất phát của Chim.
-        foreach (var c in state.Clearings.Values.Where(c => c.Id != eyrieCornerId))
+        foreach (var c in state.Clearings.Values.Where(c => !excludedCorners.Contains(c.Id)))
         {
             c.Warriors[FactionId.MarquiseCat]++;
             cat.WarriorSupply--;
         }
 
-        // Sawmill, Workshop, Recruiter đặt ở Keep hoặc bãi kề Keep.
         var candidates = new[] { keep }
-            .Concat(keep.ConnectedClearings.Where(id => id != eyrieCornerId).Select(id => state.Clearings[id]))
+            .Concat(keep.ConnectedClearings.Where(id => !excludedCorners.Contains(id)).Select(id => state.Clearings[id]))
             .ToList();
         foreach (var type in new[] { BuildingType.Sawmill, BuildingType.Workshop, BuildingType.Recruiter })
         {
@@ -65,5 +121,57 @@ public static class GameSetup
         eyrie.RoostsPlaced = 1;
         corner.Warriors[FactionId.EyrieDynasty] += 6;
         eyrie.WarriorSupply -= 6;
+    }
+
+    private static void SetupDuchy(GameState state, int cornerId, IReadOnlyCollection<int> otherCorners)
+    {
+        var duchy = state.Duchy;
+        var corner = state.Clearings[cornerId];
+
+        // Đặt 1 Tunnel + 2 quân tại góc xuất phát, 2 quân ở tối đa 2 bãi kề, và 2 quân dự bị trong Burrow.
+        corner.Tokens.Add(new Token(FactionId.UndergroundDuchy, TokenType.Tunnel));
+        duchy.TunnelSupply--;
+
+        corner.Warriors[FactionId.UndergroundDuchy] += 2;
+        duchy.WarriorSupply -= 2;
+
+        foreach (int adjId in corner.ConnectedClearings.Where(id => !otherCorners.Contains(id)).Take(2))
+        {
+            state.Clearings[adjId].Warriors[FactionId.UndergroundDuchy] += 2;
+            duchy.WarriorSupply -= 2;
+        }
+
+        state.Burrow.Warriors[FactionId.UndergroundDuchy] += 2;
+        duchy.WarriorSupply -= 2;
+    }
+
+    private static void SetupHundreds(GameState state, int cornerId)
+    {
+        var hundreds = state.Hundreds;
+        var corner = state.Clearings[cornerId];
+
+        corner.Buildings.Add(new Building(FactionId.LordOfTheHundreds, BuildingType.Stronghold));
+        hundreds.StrongholdsPlaced = 1;
+
+        corner.HasWarlord = true;
+        hundreds.WarlordClearingId = cornerId;
+
+        corner.Warriors[FactionId.LordOfTheHundreds] += 4;
+        hundreds.WarriorSupply -= 4;
+    }
+
+    private static void SeedRuinItems(GameState state)
+    {
+        // Đặt 4 trang bị phế tích ở các bãi trung tâm nhiều ô xây để Mob Raze có thể cướp trong ván 4 phe.
+        var ruinItems = new[] { ItemType.Bag, ItemType.Boot, ItemType.Hammer, ItemType.Sword };
+        var centerClearings = state.Clearings.Values
+            .Where(c => c.BuildingSlots >= 2)
+            .OrderByDescending(c => c.BuildingSlots)
+            .ThenBy(c => c.Id)
+            .Take(ruinItems.Length)
+            .ToList();
+
+        for (int i = 0; i < centerClearings.Count; i++)
+            centerClearings[i].Items.Add(ruinItems[i]);
     }
 }

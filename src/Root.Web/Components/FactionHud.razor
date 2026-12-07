@@ -1,7 +1,9 @@
-@* Hiển thị bài trên tay, gỗ, điểm chiến thắng, Decree *@
+@* Bảng HUD từng phe: hỗ trợ Mèo, Chim (Decree), Chuột Chũi (Burrow & Ministers) và Chuột Lửa (Hoard & Moods) *@
 <aside class="faction-hud faction-@State.Id @(IsActive ? "active" : "")">
     <div class="fh-header">
-        <span class="fh-name">@TopBanner.FactionName(State.Id)</span>
+        <span class="fh-name">
+            <span class="p-badge">P@(PlayerNumber)</span> @TopBanner.FactionName(State.Id)
+        </span>
         <span class="fh-vp" title="Điểm chiến thắng">@State.VictoryPoints <small>VP</small></span>
     </div>
     <div class="fh-vpbar"><div style="width:@(Math.Min(100, State.VictoryPoints * 100 / GameState.VictoryPointsToWin))%"></div></div>
@@ -9,20 +11,41 @@
     <div class="fh-stats">
         <span title="Quân trong kho">🪖 @State.WarriorSupply</span>
         <span title="Bài trên tay">🃏 @State.Hand.Count</span>
+        @if (State.Items.Count > 0 && State is not HundredsState)
+        {
+            <span title="Trang bị đã chế tạo">🎒 @string.Join(",", State.Items)</span>
+        }
         @if (State is MarquiseState cat)
         {
             <span title="Gỗ trong kho">🪵 @cat.WoodSupply</span>
-            <span title="Sawmill / Workshop / Recruiter đã xây">
-                🏭 @cat.BuildingsPlaced[BuildingType.Sawmill] · 🔨 @cat.BuildingsPlaced[BuildingType.Workshop] · ⛺ @cat.BuildingsPlaced[BuildingType.Recruiter]
+            <span title="Sawmill / Workshop / Recruiter">
+                🏭@cat.BuildingsPlaced[BuildingType.Sawmill] 🔨@cat.BuildingsPlaced[BuildingType.Workshop] ⛺@cat.BuildingsPlaced[BuildingType.Recruiter]
             </span>
         }
         else if (State is EyrieState eyrie)
         {
             <span title="Roost đã dựng">🪺 @eyrie.RoostsPlaced/@EyrieState.MaxRoosts</span>
         }
+        else if (State is DuchyState duchy)
+        {
+            <span title="Quân trong Hang ngầm (Burrow)">🕳 @BurrowWarriors</span>
+            <span title="Tunnel trên bản đồ">🚇 @duchy.TunnelsOnMap/@DuchyState.MaxTunnels</span>
+            <span title="Citadel / Market">🏰@duchy.BuildingsPlaced[BuildingType.Citadel] 🏪@duchy.BuildingsPlaced[BuildingType.Market]</span>
+        }
+        else if (State is HundredsState hundreds)
+        {
+            <span title="Command (Hoard)">⚡Cmd:@hundreds.Command</span>
+            <span title="Prowess (Hoard)">💪Prw:@hundreds.Prowess</span>
+            <span title="Stronghold & Mob trên bàn">🏯@hundreds.StrongholdsPlaced 🔥@(HundredsState.MaxMobs - hundreds.MobSupply)</span>
+            <span title="Vị trí Warlord & Mood">
+                👑@(hundreds.WarlordClearingId?.ToString() ?? "💀")
+                @if (hundreds.ActiveMood is MoodType m) { <b>[@m]</b> }
+            </span>
+        }
     </div>
 
-    @if (State is EyrieState e)
+    @* Bảng Decree của Chim *@
+    @if (State is EyrieState e && IsActive)
     {
         <div class="decree">
             @foreach (var column in Enum.GetValues<DecreeColumn>())
@@ -41,15 +64,81 @@
         </div>
     }
 
+    @* Hội đồng Bộ trưởng của Chuột Chũi *@
+    @if (State is DuchyState ds)
+    {
+        @if (ds.SwayedMinisters.Count > 0)
+        {
+            <div class="minister-strip">
+                @foreach (var mId in ds.SwayedMinisters)
+                {
+                    var info = MinisterCatalog.Get(mId);
+                    bool used = ds.ExhaustedMinisters.Contains(mId);
+                    <button class="pill @(used ? "used" : "")"
+                            disabled="@(!IsActive || Phase != TurnPhase.Daylight || used)"
+                            title="@info.AbilitySummary"
+                            @onclick="() => OnUseMinister.InvokeAsync(mId)">
+                        👑 @info.Name (@info.Rank)
+                    </button>
+                }
+            </div>
+        }
+
+        @if (IsActive && Phase == TurnPhase.Daylight && !ds.SwayedThisTurn)
+        {
+            var matchingMinisters = MinisterCatalog.All.Values
+                .Where(m => !ds.SwayedMinisters.Contains(m.Id) &&
+                            ds.CrownsRemaining[m.Rank] > 0 &&
+                            m.RequiredCards == _swayCardIds.Count)
+                .ToList();
+            if (matchingMinisters.Count > 0)
+            {
+                <div class="minister-strip">
+                    @foreach (var m in matchingMinisters)
+                    {
+                        <button class="pill highlight" title="Sway @m.Name: @m.AbilitySummary"
+                                @onclick="() => Sway(m.Id)">
+                            ✨ Sway @m.Name (+@m.CrownVictoryPoints VP)
+                        </button>
+                    }
+                </div>
+            }
+        }
+    }
+
+    @* State Machine chọn Mood của Chuột Lửa *@
+    @if (State is HundredsState hs && IsActive && Phase == TurnPhase.Birdsong && !hs.MoodChosenThisTurn)
+    {
+        <div class="minister-strip">
+            @foreach (var mood in MoodStateMachine.GetAvailableMoods(hs))
+            {
+                var def = MoodStateMachine.Definitions[mood];
+                <button class="pill highlight" title="@def.Description" @onclick="() => OnSelectMood.InvokeAsync(mood)">
+                    🔥 @def.Name
+                </button>
+            }
+        </div>
+    }
+
+    @* Bài trên tay của phe đang đi *@
     @if (IsActive)
     {
         <div class="hand">
             @foreach (var card in State.Hand)
             {
-                <button class="card suit-@card.Suit @(card.Id == _selectedCardId ? "selected" : "")"
-                        disabled="@(!CanAddToDecree)" @onclick="() => _selectedCardId = card.Id">
-                    <span class="suit-icon">@SuitIcon(card.Suit)</span> @card.Name
-                </button>
+                bool selected = CanSwayCards ? _swayCardIds.Contains(card.Id) : card.Id == _selectedCardId;
+                <div class="card-wrap">
+                    <button class="card suit-@card.Suit @(selected ? "selected" : "")"
+                            disabled="@(!CanAddToDecree && !CanSwayCards)"
+                            @onclick="() => ToggleCard(card.Id)">
+                        <span class="suit-icon">@SuitIcon(card.Suit)</span> @card.Name
+                    </button>
+                    @if (Phase == TurnPhase.Daylight && card.CraftItem is ItemType item)
+                    {
+                        <button class="craft-btn" title="Craft @item (+@card.CraftPoints VP / Hoard)"
+                                @onclick="() => OnCraftCard.InvokeAsync(card.Id)">🛠@item</button>
+                    }
+                </div>
             }
         </div>
     }
@@ -57,13 +146,40 @@
 
 @code {
     [Parameter, EditorRequired] public FactionState State { get; set; } = default!;
+    [Parameter] public int PlayerNumber { get; set; } = 1;
+    [Parameter] public int BurrowWarriors { get; set; }
     [Parameter] public bool IsActive { get; set; }
     [Parameter] public TurnPhase Phase { get; set; }
     [Parameter] public EventCallback<(int CardId, DecreeColumn Column)> OnAddToDecree { get; set; }
+    [Parameter] public EventCallback<(MinisterId Minister, IReadOnlyList<int> CardIds)> OnSwayMinister { get; set; }
+    [Parameter] public EventCallback<MinisterId> OnUseMinister { get; set; }
+    [Parameter] public EventCallback<MoodType> OnSelectMood { get; set; }
+    [Parameter] public EventCallback<int> OnCraftCard { get; set; }
 
     private int? _selectedCardId;
+    private readonly HashSet<int> _swayCardIds = new();
 
     private bool CanAddToDecree => IsActive && State is EyrieState && Phase == TurnPhase.Birdsong;
+    private bool CanSwayCards => IsActive && State is DuchyState ds && Phase == TurnPhase.Daylight && !ds.SwayedThisTurn;
+
+    private void ToggleCard(int cardId)
+    {
+        if (CanSwayCards)
+        {
+            if (!_swayCardIds.Remove(cardId)) _swayCardIds.Add(cardId);
+        }
+        else if (CanAddToDecree)
+        {
+            _selectedCardId = _selectedCardId == cardId ? null : cardId;
+        }
+    }
+
+    private async Task Sway(MinisterId minister)
+    {
+        var ids = _swayCardIds.ToList();
+        _swayCardIds.Clear();
+        await OnSwayMinister.InvokeAsync((minister, ids));
+    }
 
     private async Task AddTo(DecreeColumn column)
     {

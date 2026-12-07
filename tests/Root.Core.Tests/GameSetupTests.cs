@@ -4,7 +4,7 @@ using Root.Core.Models;
 
 namespace Root.Core.Tests;
 
-/// <summary>Kiểm tra file bản đồ thật (wwwroot/data/autumn_map.json) và bày bàn chuẩn.</summary>
+/// <summary>Kiểm tra file bản đồ thật (wwwroot/data/autumn_map.json) cho cả chế độ 2 phe và 4 phe (2 người chơi).</summary>
 public class GameSetupTests
 {
     private static MapDefinition LoadAutumn() =>
@@ -62,5 +62,50 @@ public class GameSetupTests
 
         Assert.Equal(FactionId.MarquiseCat, engine.CurrentTurn);
         Assert.Equal(2, engine.State.RoundNumber);
+    }
+
+    [Fact]
+    public void FourFactionSetup_AssignsTwoFactionsPerPlayer_AndPlaysFullFourFactionRound()
+    {
+        var map = LoadAutumn();
+        var engine = GameSetup.CreateFourFaction(map, seed: 11);
+        var s = engine.State;
+
+        // Phân chia 2 người chơi điều khiển 4 phe quân sự
+        Assert.Equal(4, s.TurnOrder.Count);
+        Assert.Equal(1, s.GetControllingPlayer(FactionId.MarquiseCat));
+        Assert.Equal(1, s.GetControllingPlayer(FactionId.UndergroundDuchy));
+        Assert.Equal(2, s.GetControllingPlayer(FactionId.EyrieDynasty));
+        Assert.Equal(2, s.GetControllingPlayer(FactionId.LordOfTheHundreds));
+
+        // 4 góc xuất phát đều đã có quân cờ đặc trưng
+        Assert.True(s.Clearings[map.CatKeepClearing].HasToken(FactionId.MarquiseCat, TokenType.Keep));
+        Assert.True(s.Clearings[map.EyrieStartClearing].HasBuilding(FactionId.EyrieDynasty, BuildingType.Roost));
+        Assert.True(s.Clearings[map.DuchyStartClearing].HasToken(FactionId.UndergroundDuchy, TokenType.Tunnel));
+        Assert.True(s.Burrow.Warriors[FactionId.UndergroundDuchy] >= 2);
+        Assert.True(s.Clearings[map.HundredsStartClearing].HasBuilding(FactionId.LordOfTheHundreds, BuildingType.Stronghold));
+        Assert.True(s.Clearings[map.HundredsStartClearing].HasWarlord);
+
+        // Chạy trọn 1 vòng 4 phe: Mèo (P1) → Chim (P2) → Chuột Chũi (P1) → Chuột Lửa (P2) → Vòng 2
+        Assert.True(engine.TryApply(new EndPhaseAction(FactionId.MarquiseCat)));
+
+        Assert.Equal(FactionId.EyrieDynasty, engine.CurrentTurn);
+        var eyrieCard = s.Eyrie.Hand[0];
+        Assert.True(engine.TryApply(new AddToDecreeAction(FactionId.EyrieDynasty, eyrieCard.Id, DecreeColumn.Battle)));
+        Assert.True(engine.TryApply(new EndPhaseAction(FactionId.EyrieDynasty)));
+        Assert.True(engine.TryApply(new EndPhaseAction(FactionId.EyrieDynasty)));
+
+        Assert.Equal(FactionId.UndergroundDuchy, engine.CurrentTurn);
+        Assert.Equal(TurnPhase.Daylight, engine.CurrentPhase); // Gather Forces tự động hoàn tất ở Birdsong
+        Assert.True(engine.TryApply(new EndPhaseAction(FactionId.UndergroundDuchy)));
+
+        Assert.Equal(FactionId.LordOfTheHundreds, engine.CurrentTurn);
+        Assert.Equal(TurnPhase.Birdsong, engine.CurrentPhase);
+        Assert.True(engine.TryApply(new SelectMoodAction(FactionId.LordOfTheHundreds, MoodType.Relentless)));
+        Assert.True(engine.TryApply(new EndPhaseAction(FactionId.LordOfTheHundreds))); // → Daylight
+        Assert.True(engine.TryApply(new EndPhaseAction(FactionId.LordOfTheHundreds))); // → Evening (Oppress) → Vòng 2
+
+        Assert.Equal(FactionId.MarquiseCat, engine.CurrentTurn);
+        Assert.Equal(2, s.RoundNumber);
     }
 }

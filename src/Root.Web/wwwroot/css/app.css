@@ -1,11 +1,13 @@
 :root {
     --bg: #14201a;
-    --panel: rgba(30, 24, 16, 0.86);
+    --panel: rgba(30, 24, 16, 0.88);
     --panel-border: #6b4f2a;
     --text: #f4ead5;
     --muted: #c9b99a;
     --cat: #e07b39;
     --eyrie: #3566b0;
+    --duchy: #b8845a;
+    --hundreds: #d63845;
     --fox: #c9483b;
     --rabbit: #e6c25a;
     --mouse: #e38a3c;
@@ -22,7 +24,7 @@ html, body {
     background: var(--bg);
     color: var(--text);
     font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
-    font-size: 14px;
+    font-size: 13.5px;
 }
 
 /* ------------------------------------------------------------------ Layout */
@@ -38,12 +40,12 @@ html, body {
 }
 
 .hud-left, .hud-right {
-    position: absolute; top: 76px; bottom: 76px;
-    display: flex; flex-direction: column; gap: 10px;
+    position: absolute; top: 68px; bottom: 72px;
+    display: flex; flex-direction: column; gap: 8px;
     pointer-events: none;
 }
-.hud-left { left: 12px; width: 330px; }
-.hud-right { right: 12px; width: 280px; }
+.hud-left { left: 12px; width: 345px; overflow-y: auto; padding-right: 4px; pointer-events: auto; }
+.hud-right { right: 12px; width: 290px; }
 .hud-left > *, .hud-right > * { pointer-events: auto; }
 
 /* ------------------------------------------------------------------ Buttons */
@@ -51,107 +53,146 @@ html, body {
 .btn {
     background: #3b2e1d; color: var(--text);
     border: 1px solid var(--panel-border); border-radius: 8px;
-    padding: 7px 12px; font: inherit; cursor: pointer;
+    padding: 6px 11px; font: inherit; cursor: pointer;
     transition: background .15s, transform .05s;
 }
 .btn:hover:not(:disabled) { background: #514027; }
 .btn:active:not(:disabled) { transform: translateY(1px); }
 .btn:disabled { opacity: .45; cursor: not-allowed; }
 .btn.active { background: var(--accent); color: #2b1d0e; border-color: var(--accent); font-weight: 600; }
+.btn.active-outline { border-color: var(--accent); color: var(--accent); font-weight: 600; }
 .btn.primary { background: #4c7a34; border-color: #6fa04f; font-weight: 600; }
-.btn.primary:hover { background: #5d9141; }
+.btn.primary:hover:not(:disabled) { background: #5d9141; }
 .btn.ghost { background: transparent; }
 .btn.tiny { padding: 2px 8px; }
 
 /* ------------------------------------------------------------------ TopBanner */
 
 .top-banner {
-    position: absolute; top: 0; left: 0; right: 0; height: 60px;
+    position: absolute; top: 0; left: 0; right: 0; height: 58px;
     display: flex; align-items: center; gap: 16px; padding: 0 16px;
-    background: linear-gradient(180deg, rgba(20,14,8,.95), rgba(20,14,8,.75));
+    background: linear-gradient(180deg, rgba(20,14,8,.95), rgba(20,14,8,.78));
     border-bottom: 3px solid var(--panel-border);
+    z-index: 10;
 }
 .top-banner.faction-MarquiseCat { border-bottom-color: var(--cat); }
 .top-banner.faction-EyrieDynasty { border-bottom-color: var(--eyrie); }
-.tb-left { display: flex; gap: 12px; align-items: baseline; }
-.tb-logo { font-weight: 800; letter-spacing: 3px; font-size: 1.2rem; color: var(--accent); }
+.top-banner.faction-UndergroundDuchy { border-bottom-color: var(--duchy); }
+.top-banner.faction-LordOfTheHundreds { border-bottom-color: var(--hundreds); }
+.tb-left { display: flex; gap: 10px; align-items: center; }
+.tb-logo { font-weight: 800; letter-spacing: 3px; font-size: 1.15rem; color: var(--accent); }
 .tb-round { color: var(--muted); }
-.tb-center { flex: 1; display: flex; gap: 14px; align-items: center; justify-content: center; }
-.tb-faction { font-weight: 700; font-size: 1.05rem; }
+.tb-player {
+    background: #2e2418; border: 1px solid var(--panel-border);
+    padding: 2px 8px; border-radius: 999px; font-size: .78rem; color: var(--accent); font-weight: 600;
+}
+.tb-center { flex: 1; display: flex; gap: 12px; align-items: center; justify-content: center; overflow: hidden; }
+.tb-faction { font-weight: 700; font-size: 1.02rem; white-space: nowrap; }
 .tb-phases { display: flex; gap: 4px; }
-.tb-phase { padding: 3px 10px; border-radius: 12px; background: #2a2116; color: var(--muted); font-size: .85rem; }
+.tb-phase { padding: 3px 9px; border-radius: 12px; background: #2a2116; color: var(--muted); font-size: .8rem; }
 .tb-phase.active { background: var(--accent); color: #2b1d0e; font-weight: 700; }
-.tb-hint { color: var(--text); font-style: italic; }
+.tb-hint { color: var(--text); font-style: italic; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tb-right { display: flex; gap: 6px; }
 .tb-error {
-    position: absolute; top: 66px; left: 50%; transform: translateX(-50%);
+    position: absolute; top: 64px; left: 50%; transform: translateX(-50%);
     background: #8e2b22; border: 1px solid #d1584c; padding: 8px 14px; border-radius: 8px;
-    cursor: pointer; box-shadow: 0 6px 20px rgba(0,0,0,.4); max-width: 70vw;
+    cursor: pointer; box-shadow: 0 6px 20px rgba(0,0,0,.4); max-width: 70vw; z-index: 25;
 }
 .tb-error .x { margin-left: 10px; opacity: .7; }
 
 /* ------------------------------------------------------------------ ActionBar */
 
 .action-bar {
-    position: absolute; left: 0; right: 0; bottom: 0; min-height: 64px;
-    display: flex; align-items: center; gap: 8px; padding: 10px 16px; flex-wrap: wrap;
-    background: linear-gradient(0deg, rgba(20,14,8,.95), rgba(20,14,8,.75));
+    position: absolute; left: 0; right: 0; bottom: 0; min-height: 62px;
+    display: flex; align-items: center; gap: 8px; padding: 8px 16px; flex-wrap: wrap;
+    background: linear-gradient(0deg, rgba(20,14,8,.95), rgba(20,14,8,.78));
     border-top: 3px solid var(--panel-border);
+    z-index: 10;
 }
 .ab-spacer { flex: 1; }
 .ab-info { color: var(--muted); }
 .ab-info b { color: var(--accent); }
-.ab-stepper { display: inline-flex; align-items: center; gap: 6px; margin-right: 8px; }
+.ab-stepper { display: inline-flex; align-items: center; gap: 5px; margin-right: 4px; }
 .ab-stepper span { min-width: 18px; text-align: center; font-weight: 700; }
 .ab-select {
     background: #2a2116; color: var(--text); border: 1px solid var(--panel-border);
-    border-radius: 6px; padding: 6px; font: inherit; margin-right: 8px;
+    border-radius: 6px; padding: 5px 7px; font: inherit;
+}
+.ab-check {
+    display: inline-flex; align-items: center; gap: 4px;
+    background: #2a2116; border: 1px solid var(--panel-border);
+    border-radius: 6px; padding: 5px 8px; cursor: pointer;
 }
 
 /* ------------------------------------------------------------------ FactionHud */
 
 .faction-hud {
-    background: var(--panel); border: 2px solid var(--panel-border); border-radius: 12px;
-    padding: 10px 12px; opacity: .75; transition: opacity .2s;
+    background: var(--panel); border: 2px solid var(--panel-border); border-radius: 11px;
+    padding: 8px 10px; opacity: .78; transition: opacity .2s;
     backdrop-filter: blur(4px);
 }
 .faction-hud.active { opacity: 1; }
 .faction-hud.faction-MarquiseCat.active { border-color: var(--cat); }
 .faction-hud.faction-EyrieDynasty.active { border-color: var(--eyrie); }
+.faction-hud.faction-UndergroundDuchy.active { border-color: var(--duchy); }
+.faction-hud.faction-LordOfTheHundreds.active { border-color: var(--hundreds); }
 .fh-header { display: flex; justify-content: space-between; align-items: center; }
-.fh-name { font-weight: 700; }
-.fh-vp { font-size: 1.4rem; font-weight: 800; color: var(--accent); }
-.fh-vp small { font-size: .7rem; color: var(--muted); }
-.fh-vpbar { height: 5px; background: #2a2116; border-radius: 3px; margin: 6px 0; overflow: hidden; }
+.fh-name { font-weight: 700; display: flex; align-items: center; gap: 6px; }
+.p-badge {
+    font-size: .7rem; padding: 1px 6px; border-radius: 6px;
+    background: rgba(242, 193, 78, .18); color: var(--accent); border: 1px solid rgba(242, 193, 78, .4);
+}
+.fh-vp { font-size: 1.25rem; font-weight: 800; color: var(--accent); }
+.fh-vp small { font-size: .68rem; color: var(--muted); }
+.fh-vpbar { height: 5px; background: #2a2116; border-radius: 3px; margin: 5px 0; overflow: hidden; }
 .fh-vpbar div { height: 100%; background: var(--accent); }
 .faction-MarquiseCat .fh-vpbar div { background: var(--cat); }
 .faction-EyrieDynasty .fh-vpbar div { background: var(--eyrie); }
-.fh-stats { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--muted); }
+.faction-UndergroundDuchy .fh-vpbar div { background: var(--duchy); }
+.faction-LordOfTheHundreds .fh-vpbar div { background: var(--hundreds); }
+.fh-stats { display: flex; flex-wrap: wrap; gap: 3px 10px; color: var(--muted); font-size: .8rem; }
 
-.decree { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 8px; }
-.decree-col { background: #241c12; border-radius: 6px; padding: 4px; min-height: 60px; display: flex; flex-direction: column; gap: 3px; }
+.minister-strip { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.pill {
+    background: #2c2216; color: var(--text); border: 1px solid var(--panel-border);
+    border-radius: 999px; padding: 3px 8px; font-size: .73rem; cursor: pointer;
+}
+.pill:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+.pill.highlight { background: #4a3717; border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.pill.used, .pill:disabled { opacity: .48; cursor: default; }
+
+.decree { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 6px; }
+.decree-col { background: #241c12; border-radius: 6px; padding: 4px; min-height: 54px; display: flex; flex-direction: column; gap: 3px; }
 .decree-col.cursor { outline: 2px solid var(--accent); }
 .decree-title {
-    background: none; border: none; color: var(--muted); font: inherit; font-size: .75rem;
+    background: none; border: none; color: var(--muted); font: inherit; font-size: .72rem;
     font-weight: 700; text-transform: uppercase; cursor: pointer; padding: 2px;
 }
 .decree-title:not(:disabled):hover { color: var(--accent); }
 .decree-title:disabled { cursor: default; }
 
-.hand { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+.hand { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 7px; }
+.card-wrap { display: inline-flex; align-items: stretch; gap: 2px; }
 
 .card {
-    border-radius: 5px; padding: 3px 6px; font-size: .75rem; color: #1c140a;
+    border-radius: 5px; padding: 3px 6px; font-size: .73rem; color: #1c140a;
     border: 1px solid rgba(0,0,0,.3); font-family: inherit; text-align: left;
 }
 button.card { cursor: pointer; }
-button.card:disabled { cursor: default; opacity: .9; }
+button.card:disabled { cursor: default; opacity: .92; }
 .card.suit-Fox { background: var(--fox); color: #fff; }
 .card.suit-Rabbit { background: var(--rabbit); }
 .card.suit-Mouse { background: var(--mouse); }
 .card.suit-Bird { background: var(--bird); }
 .card.vizier { font-style: italic; border-style: dashed; }
 .card.done { opacity: .4; text-decoration: line-through; }
-.card.selected { outline: 3px solid #fff; transform: translateY(-2px); }
+.card.selected { outline: 2.5px solid #fff; transform: translateY(-2px); }
+
+.craft-btn {
+    background: #2f4b26; color: #e8f5e1; border: 1px solid #6fa04f;
+    border-radius: 5px; font-size: .68rem; padding: 2px 5px; cursor: pointer;
+}
+.craft-btn:hover { background: #3f6633; }
 
 /* ------------------------------------------------------------------ Right panel */
 
@@ -160,7 +201,7 @@ button.card:disabled { cursor: default; opacity: .9; }
 }
 .clearing-info h4 { margin: 0 0 6px; }
 .clearing-info small { color: var(--muted); font-weight: normal; }
-.game-log { flex: 1; overflow-y: auto; font-size: .78rem; color: var(--muted); display: flex; flex-direction: column; gap: 3px; }
+.game-log { flex: 1; overflow-y: auto; font-size: .77rem; color: var(--muted); display: flex; flex-direction: column; gap: 3px; }
 .game-log div:first-child { color: var(--text); }
 
 /* ------------------------------------------------------------------ Boot / error */
@@ -186,6 +227,6 @@ button.card:disabled { cursor: default; opacity: .9; }
 #blazor-error-ui .dismiss { cursor: pointer; position: absolute; right: 0.75rem; top: 0.5rem; }
 
 @media (max-width: 900px) {
-    .hud-left { width: 260px; }
+    .hud-left { width: 265px; }
     .hud-right { display: none; }
 }

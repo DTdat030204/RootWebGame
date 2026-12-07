@@ -1,13 +1,30 @@
-@* Nút Move, Battle, Build, Recruit, End Phase *@
+@* Thanh hành động theo từng phe & từng pha *@
 <nav class="action-bar">
     @if (Engine.State.IsGameOver)
     {
-        <span class="ab-info">Ván đấu đã kết thúc.</span>
+        <span class="ab-info">Ván đấu đã kết thúc. Chọn chế độ ở góc phải trên để chơi ván mới.</span>
     }
-    else if (IsEyrieBirdsong)
+    else if (Engine.CurrentTurn == FactionId.EyrieDynasty && Engine.CurrentPhase == TurnPhase.Birdsong)
     {
-        <span class="ab-info">Chọn lá bài trên tay rồi chọn cột Decree (tối đa 2 lá, 1 lá Bird).</span>
+        <span class="ab-info">Chọn lá bài trên tay rồi bấm tên cột Decree (tối đa 2 lá, tối đa 1 lá Bird).</span>
+        <span class="ab-spacer"></span>
         <button class="btn primary" @onclick="OnEndPhase">Xong Birdsong ▶</button>
+    }
+    else if (Engine.CurrentTurn == FactionId.LordOfTheHundreds && Engine.CurrentPhase == TurnPhase.Birdsong)
+    {
+        @if (Engine.State.Hundreds.WarlordClearingId is null)
+        {
+            <button class="btn @Active(InteractionMode.Anoint)" @onclick="() => SetMode(InteractionMode.Anoint)">👑 Anoint Warlord</button>
+        }
+        <span class="ab-info">
+            Chọn 1 thẻ <b>Mood</b> ở bảng Chuột Lửa bên trái
+            @if (Engine.State.Hundreds.ActiveMood is MoodType mood)
+            {
+                <span>— Đã chọn: <b>@mood</b></span>
+            }
+        </span>
+        <span class="ab-spacer"></span>
+        <button class="btn primary" disabled="@(!Engine.State.Hundreds.MoodChosenThisTurn)" @onclick="OnEndPhase">Xong Birdsong ▶</button>
     }
     else if (Engine.CurrentPhase == TurnPhase.Daylight)
     {
@@ -18,7 +35,22 @@
             <button class="btn tiny" @onclick="() => ChangeCount(1)">+</button>
         </span>
 
+        @if (Engine.CurrentTurn == FactionId.LordOfTheHundreds)
+        {
+            <label class="ab-check" title="Di chuyển kèm tướng lĩnh Warlord">
+                <input type="checkbox" checked="@IncludeWarlord"
+                       @onchange="e => IncludeWarlordChanged.InvokeAsync(e.Value is true)" />
+                👑 Warlord
+            </label>
+        }
+
         <button class="btn @Active(InteractionMode.Battle)" @onclick="() => SetMode(InteractionMode.Battle)">⚔ Battle</button>
+        <select class="ab-select" title="Mục tiêu ưu tiên khi bãi có nhiều phe địch" value="@TargetDefender" @onchange="OnDefenderChanged">
+            @foreach (var enemy in EnemyFactions)
+            {
+                <option value="@enemy">vs @ShortName(enemy)</option>
+            }
+        </select>
 
         <button class="btn @Active(InteractionMode.Build)" @onclick="() => SetMode(InteractionMode.Build)">🏠 Build</button>
         @if (Engine.CurrentTurn == FactionId.MarquiseCat)
@@ -30,18 +62,40 @@
                     <option value="@t">@t (@(cost?.ToString() ?? "hết") gỗ)</option>
                 }
             </select>
-        }
-
-        @if (Engine.CurrentTurn == FactionId.MarquiseCat)
-        {
-            <button class="btn" disabled="@Engine.State.Marquise.RecruitedThisTurn" @onclick="OnCatRecruit">➕ Recruit</button>
-            <span class="ab-info">Hành động còn lại: <b>@Engine.State.Marquise.ActionsRemaining</b>
+            <button class="btn" disabled="@Engine.State.Marquise.RecruitedThisTurn" @onclick="OnInstantRecruit">➕ Recruit</button>
+            <span class="ab-info">Hành động: <b>@Engine.State.Marquise.ActionsRemaining</b>
                 @if (Engine.State.Marquise.HasPendingMarchMove) { <em>(+1 bước March)</em> }
             </span>
         }
-        else
+        else if (Engine.CurrentTurn == FactionId.EyrieDynasty)
         {
             <button class="btn @Active(InteractionMode.Recruit)" @onclick="() => SetMode(InteractionMode.Recruit)">➕ Recruit</button>
+        }
+        else if (Engine.CurrentTurn == FactionId.UndergroundDuchy)
+        {
+            <select class="ab-select" value="@BuildType" @onchange="OnBuildTypeChanged">
+                @foreach (var t in DuchyBuildings)
+                {
+                    <option value="@t">@t (@Engine.State.Duchy.BuildingsPlaced[t]/3)</option>
+                }
+            </select>
+            <button class="btn @Active(InteractionMode.Dig)" @onclick="() => SetMode(InteractionMode.Dig)">🚇 Dig Tunnel</button>
+            <button class="btn" @onclick="OnInstantRecruit" title="Tuyển 1 quân vào Burrow">➕ Recruit (Burrow)</button>
+            <button class="btn ghost" @onclick="OnSelectBurrow" title="Chọn Hang ngầm Burrow làm điểm đi/đến">🕳 Burrow (@Engine.Board.Burrow.Warriors[FactionId.UndergroundDuchy])</button>
+            <span class="ab-info">
+                Hành động: <b>@Engine.State.Duchy.ActionsRemaining</b>
+                @if (Engine.State.Duchy.FreeMoves + Engine.State.Duchy.FreeBattles + Engine.State.Duchy.FreeBuilds > 0)
+                {
+                    <em>(+Free M:@Engine.State.Duchy.FreeMoves B:@Engine.State.Duchy.FreeBattles Bd:@Engine.State.Duchy.FreeBuilds)</em>
+                }
+            </span>
+        }
+        else if (Engine.CurrentTurn == FactionId.LordOfTheHundreds)
+        {
+            <button class="btn @Active(InteractionMode.InciteMob)" @onclick="() => SetMode(InteractionMode.InciteMob)">🔥 Incite Mob</button>
+            <span class="ab-info">
+                Command: <b>@Engine.State.Hundreds.CommandActionsRemaining</b> · Warlord: <b>@Engine.State.Hundreds.WarlordActionsRemaining</b>
+            </span>
         }
 
         <span class="ab-spacer"></span>
@@ -51,19 +105,25 @@
 
 @code {
     private static readonly BuildingType[] CatBuildings = { BuildingType.Sawmill, BuildingType.Workshop, BuildingType.Recruiter };
+    private static readonly BuildingType[] DuchyBuildings = { BuildingType.Citadel, BuildingType.Market };
 
     [Parameter, EditorRequired] public GameEngine Engine { get; set; } = default!;
     [Parameter] public InteractionMode Mode { get; set; }
     [Parameter] public EventCallback<InteractionMode> ModeChanged { get; set; }
     [Parameter] public int MoveCount { get; set; } = 1;
     [Parameter] public EventCallback<int> MoveCountChanged { get; set; }
+    [Parameter] public bool IncludeWarlord { get; set; } = true;
+    [Parameter] public EventCallback<bool> IncludeWarlordChanged { get; set; }
     [Parameter] public BuildingType BuildType { get; set; } = BuildingType.Sawmill;
     [Parameter] public EventCallback<BuildingType> BuildTypeChanged { get; set; }
-    [Parameter] public EventCallback OnCatRecruit { get; set; }
+    [Parameter] public FactionId TargetDefender { get; set; }
+    [Parameter] public EventCallback<FactionId> TargetDefenderChanged { get; set; }
+    [Parameter] public EventCallback OnInstantRecruit { get; set; }
+    [Parameter] public EventCallback OnSelectBurrow { get; set; }
     [Parameter] public EventCallback OnEndPhase { get; set; }
 
-    private bool IsEyrieBirdsong =>
-        Engine.CurrentTurn == FactionId.EyrieDynasty && Engine.CurrentPhase == TurnPhase.Birdsong;
+    private IEnumerable<FactionId> EnemyFactions =>
+        Engine.State.TurnOrder.Where(f => f != Engine.CurrentTurn);
 
     private string Active(InteractionMode m) => Mode == m ? "active" : "";
 
@@ -73,4 +133,16 @@
 
     private Task OnBuildTypeChanged(ChangeEventArgs e) =>
         Enum.TryParse<BuildingType>(e.Value?.ToString(), out var t) ? BuildTypeChanged.InvokeAsync(t) : Task.CompletedTask;
+
+    private Task OnDefenderChanged(ChangeEventArgs e) =>
+        Enum.TryParse<FactionId>(e.Value?.ToString(), out var f) ? TargetDefenderChanged.InvokeAsync(f) : Task.CompletedTask;
+
+    private static string ShortName(FactionId f) => f switch
+    {
+        FactionId.MarquiseCat => "🐱 Mèo",
+        FactionId.EyrieDynasty => "🦅 Chim",
+        FactionId.UndergroundDuchy => "🐾 Chuột Chũi",
+        FactionId.LordOfTheHundreds => "🔥 Chuột Lửa",
+        _ => f.ToString()
+    };
 }

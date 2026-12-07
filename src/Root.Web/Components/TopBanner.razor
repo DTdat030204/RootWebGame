@@ -1,14 +1,15 @@
-@* Thanh thông báo bước đi hiện tại *@
+@* Thanh thông báo bước đi hiện tại và phân quyền 2 người chơi / 4 phe *@
 <header class="top-banner faction-@Engine.CurrentTurn">
     <div class="tb-left">
         <span class="tb-logo">🌲 ROOT</span>
         <span class="tb-round">Vòng @Engine.State.RoundNumber</span>
+        <span class="tb-player">Người chơi @Engine.State.GetControllingPlayer(Engine.CurrentTurn)</span>
     </div>
 
     <div class="tb-center">
         @if (Engine.State.IsGameOver)
         {
-            <strong>🏆 @FactionName(Engine.State.Winner!.Value) chiến thắng!</strong>
+            <strong>🏆 @FactionName(Engine.State.Winner!.Value) (Người chơi @Engine.State.GetControllingPlayer(Engine.State.Winner!.Value)) chiến thắng!</strong>
         }
         else
         {
@@ -16,7 +17,7 @@
             <span class="tb-phases">
                 @foreach (var phase in Enum.GetValues<TurnPhase>())
                 {
-                    <span class="tb-phase @(phase == Engine.CurrentPhase ? "active" : "")">@PhaseName(phase)</span>
+                    <span class="tb-phase @(phase == Engine.CurrentPhase ? "active" : "")">@phase</span>
                 }
             </span>
             <span class="tb-hint">@Hint</span>
@@ -24,7 +25,8 @@
     </div>
 
     <div class="tb-right">
-        <button class="btn ghost" @onclick="OnNewGame">Ván mới</button>
+        <button class="btn ghost @(FourFactionMode ? "active-outline" : "")" @onclick="() => OnNewGame.InvokeAsync(true)" title="2 người chơi, mỗi người điều khiển 2 phe">4 Phe (2P)</button>
+        <button class="btn ghost @(!FourFactionMode ? "active-outline" : "")" @onclick="() => OnNewGame.InvokeAsync(false)" title="Chế độ cổ điển Mèo vs Chim">2 Phe</button>
     </div>
 
     @if (!string.IsNullOrEmpty(Error))
@@ -35,23 +37,18 @@
 
 @code {
     [Parameter, EditorRequired] public GameEngine Engine { get; set; } = default!;
+    [Parameter] public bool FourFactionMode { get; set; } = true;
     [Parameter] public string? Hint { get; set; }
     [Parameter] public string? Error { get; set; }
     [Parameter] public EventCallback OnDismissError { get; set; }
-    [Parameter] public EventCallback OnNewGame { get; set; }
+    [Parameter] public EventCallback<bool> OnNewGame { get; set; }
 
     public static string FactionName(FactionId f) => f switch
     {
         FactionId.MarquiseCat => "🐱 Marquise de Cat",
         FactionId.EyrieDynasty => "🦅 Eyrie Dynasties",
+        FactionId.UndergroundDuchy => "🐾 Underground Duchy",
+        FactionId.LordOfTheHundreds => "🔥 Lord of the Hundreds",
         _ => f.ToString()
-    };
-
-    private static string PhaseName(TurnPhase p) => p switch
-    {
-        TurnPhase.Birdsong => "Birdsong",
-        TurnPhase.Daylight => "Daylight",
-        TurnPhase.Evening => "Evening",
-        _ => p.ToString()
     };
 }

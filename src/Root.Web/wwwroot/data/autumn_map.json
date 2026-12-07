@@ -1,7 +1,9 @@
 {
-  "name": "Autumn (simplified)",
+  "name": "Autumn",
   "catKeepClearing": 1,
   "eyrieStartClearing": 2,
+  "duchyStartClearing": 3,
+  "hundredsStartClearing": 4,
   "clearings": [
     { "id": 1,  "suit": "Fox",    "slots": 1, "x": 12, "y": 12, "connections": [5, 10, 11] },
     { "id": 5,  "suit": "Rabbit", "slots": 2, "x": 38, "y": 8,  "connections": [1, 9, 11] },
