@@ -3,6 +3,9 @@ using Root.Core.Models;
 
 namespace Root.Core.Factions;
 
+/// <summary>Hiệu ứng cộng thêm/giảm trừ sát thương trong chiến đấu (vd: Mood Wrathful / Stubborn của Warlord).</summary>
+public readonly record struct BattleModifiers(int BonusHitsDealt = 0, int HitsIgnored = 0);
+
 /// <summary>Interface chuẩn cho mọi phe. Engine điều phối pha, phe quyết định luật riêng.</summary>
 public interface IFactionLogic
 {
@@ -25,4 +28,7 @@ public interface IFactionLogic
 
     /// <summary>Evening: ghi điểm, rút bài.</summary>
     void OnEvening(GameEngine engine);
+
+    /// <summary>Hook tuỳ chọn cho BattleResolver để lấy buff chiến đấu của phe mà không nhân bản logic xúc xắc.</summary>
+    BattleModifiers GetBattleModifiers(GameState state, int clearingId, bool isAttacker) => default;
 }

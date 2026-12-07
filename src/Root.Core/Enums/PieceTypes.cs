@@ -1,10 +1,75 @@
 namespace Root.Core.Enums;
 
 /// <summary>Loại công trình chiếm 1 ô xây (building slot) trong bãi trống.</summary>
-public enum BuildingType { Sawmill, Workshop, Recruiter, Roost }
+public enum BuildingType
+{
+    Sawmill,
+    Workshop,
+    Recruiter,
+    Roost,
+    Citadel,
+    Market,
+    Stronghold
+}
 
 /// <summary>Token không chiếm ô xây và không tính vào quyền kiểm soát (Rule).</summary>
-public enum TokenType { Wood, Keep }
+public enum TokenType
+{
+    Wood,
+    Keep,
+    Tunnel,
+    Mob
+}
+
+/// <summary>Trang bị có thể chế tạo (Craft) hoặc cướp vào Hoard của Chuột Lửa.</summary>
+public enum ItemType
+{
+    Sword,
+    Boot,
+    Bag,
+    Tea,
+    Coin,
+    Crossbow,
+    Hammer
+}
 
 /// <summary>4 cột của Decree (Sắc lệnh) phe Chim, giải quyết từ trái sang phải.</summary>
 public enum DecreeColumn { Recruit, Move, Battle, Build }
+
+/// <summary>3 cấp bậc Hội đồng Bộ trưởng (Underground Duchy). Giá trị số = số lá bài cần lộ để Sway.</summary>
+public enum MinisterRank
+{
+    Squire = 2,
+    Noble = 3,
+    Lord = 4
+}
+
+/// <summary>Danh sách 9 Bộ trưởng của Chuột Chũi chia theo 3 cấp bậc.</summary>
+public enum MinisterId
+{
+    // Squires (2 cards, 1 VP)
+    Foremole,
+    Captain,
+    Marshal,
+
+    // Nobles (3 cards, 2 VP)
+    Brigadier,
+    Banker,
+    Mayor,
+
+    // Lords (4 cards, 3 VP)
+    DuchessOfMud,
+    BaronOfDirt,
+    EarlOfStone
+}
+
+/// <summary>Các thẻ tâm lý (Moods) của Warlord phe Chuột Lửa (Lord of the Hundreds).</summary>
+public enum MoodType
+{
+    Wrathful,
+    Stubborn,
+    Relentless,
+    Bitter,
+    Rowdy,
+    Lavish
+}

@@ -8,12 +8,13 @@ namespace Root.Core;
 
 /// <summary>
 /// State Machine điều phối lượt: Birdsong → Daylight → Evening → phe kế tiếp.
-/// Mọi thay đổi trạng thái đều phải đi qua <see cref="TryApply"/> để được kiểm tra hợp lệ.
+/// Mọi thay đổi trạng thái đều phải đi qua <see cref="TryApply"/> để được kiểm tra hợp lệ và phát GameEvent.
 /// </summary>
 public class GameEngine
 {
     private readonly Dictionary<FactionId, IFactionLogic> _factions;
     private readonly Random _rng;
+    private readonly List<GameEvent> _lastEvents = new();
 
     public GameState State { get; }
     public BoardMap Board { get; }
@@ -24,28 +25,69 @@ public class GameEngine
     public TurnPhase CurrentPhase => State.CurrentPhase;
     public IReadOnlyDictionary<FactionId, IFactionLogic> Factions => _factions;
 
+    /// <summary>Danh sách Domain Events phát sinh trong lần gọi <see cref="TryApply"/> gần nhất.</summary>
+    public IReadOnlyList<GameEvent> LastEvents => _lastEvents;
+
     /// <summary>Phát ra sau mỗi hành động thành công (UI dùng để render lại).</summary>
     public event Action? StateChanged;
 
-    public static IFactionLogic[] DefaultFactions() => new IFactionLogic[] { new MarquiseCatLogic(), new EyrieDynastyLogic() };
+    /// <summary>Phát ra cho từng thay đổi trạng thái chi tiết (State Diff / Event stream).</summary>
+    public event Action<GameEvent>? DomainEventPublished;
 
-    public GameEngine(IEnumerable<Clearing> clearings, FactionId firstPlayer = FactionId.MarquiseCat,
-        IDiceRoller? dice = null, int? seed = null)
-        : this(new GameState(clearings), firstPlayer, dice, seed) { }
+    public static IFactionLogic[] DefaultFactions() =>
+        new IFactionLogic[] { new MarquiseCatLogic(), new EyrieDynastyLogic() };
 
-    public GameEngine(GameState state, FactionId firstPlayer = FactionId.MarquiseCat,
-        IDiceRoller? dice = null, int? seed = null)
+    public static IFactionLogic[] AllFactionLogics() =>
+        DefaultFactions()
+            .Concat(new IFactionLogic[] { new UndergroundDuchyLogic() })
+            .Concat(CreateExtraFactions())
+            .ToArray();
+
+    private static IEnumerable<IFactionLogic> CreateExtraFactions()
+    {
+        // Hook mở rộng cho phe thứ 4 (LordOfTheHundredsLogic) khi đăng ký trong cùng assembly.
+        var extraType = typeof(GameEngine).Assembly.GetType("Root.Core.Factions.LordOfTheHundredsLogic");
+        if (extraType is not null && Activator.CreateInstance(extraType) is IFactionLogic logic)
+            yield return logic;
+    }
+
+    public GameEngine(
+        IEnumerable<Clearing> clearings,
+        FactionId firstPlayer = FactionId.MarquiseCat,
+        IDiceRoller? dice = null,
+        int? seed = null,
+        IEnumerable<FactionId>? activeFactions = null)
+        : this(new GameState(clearings), firstPlayer, dice, seed, activeFactions) { }
+
+    public GameEngine(
+        GameState state,
+        FactionId firstPlayer = FactionId.MarquiseCat,
+        IDiceRoller? dice = null,
+        int? seed = null,
+        IEnumerable<FactionId>? activeFactions = null)
     {
         State = state;
-        Board = new BoardMap(state.Clearings);
+        Board = new BoardMap(state.Clearings, state.Burrow);
         _rng = seed.HasValue ? new Random(seed.Value) : new Random();
         Dice = dice ?? new RandomDiceRoller(seed);
-        _factions = DefaultFactions().ToDictionary(f => f.Id);
+        _factions = AllFactionLogics().ToDictionary(f => f.Id);
 
+        // Khởi tạo sẵn FactionState cho mọi phe đã cài đặt để tránh thiếu key khi tương tác chéo trong test.
         foreach (var f in _factions.Values)
             if (!state.Factions.ContainsKey(f.Id)) state.Factions[f.Id] = f.CreateState();
 
-        if (state.TurnOrder.Count == 0) state.TurnOrder.AddRange(_factions.Keys);
+        if (activeFactions is not null)
+        {
+            state.TurnOrder.Clear();
+            state.TurnOrder.AddRange(activeFactions.Where(_factions.ContainsKey));
+        }
+        else if (state.TurnOrder.Count == 0)
+        {
+            var defaultOrder = new List<FactionId> { FactionId.MarquiseCat, FactionId.EyrieDynasty };
+            if (!defaultOrder.Contains(firstPlayer) && _factions.ContainsKey(firstPlayer))
+                defaultOrder.Insert(0, firstPlayer);
+            state.TurnOrder.AddRange(defaultOrder);
+        }
 
         if (state.Deck.Count == 0 && state.DiscardPile.Count == 0)
         {
@@ -63,8 +105,10 @@ public class GameEngine
     {
         if (State.IsGameOver) return ActionResult.Fail("Ván đấu đã kết thúc.");
         if (action.Faction != State.CurrentTurn) return ActionResult.Fail("Chưa tới lượt của phe này.");
+        if (!_factions.TryGetValue(action.Faction, out var logic))
+            return ActionResult.Fail($"Phe {action.Faction} chưa được kích hoạt.");
 
-        var logic = _factions[action.Faction];
+        _lastEvents.Clear();
         ActionResult result;
 
         if (action is EndPhaseAction)
@@ -79,6 +123,7 @@ public class GameEngine
 
         if (result.Success)
         {
+            PublishEvent(new ActionAppliedEvent(action.Faction, action));
             CheckVictory();
             StateChanged?.Invoke();
         }
@@ -91,17 +136,46 @@ public class GameEngine
 
     // ------------------------------------------------------------------ Helpers cho các phe
 
-    /// <summary>Thực thi di chuyển (đã được kiểm tra hợp lệ trước).</summary>
-    public void ExecuteMove(FactionId faction, int fromId, int toId, int count)
+    public void PublishEvent(GameEvent gameEvent)
     {
-        State.Clearings[fromId].Warriors[faction] -= count;
-        State.Clearings[toId].Warriors[faction] += count;
-        AddLog($"{faction}: di chuyển {count} quân {fromId} → {toId}.");
+        _lastEvents.Add(gameEvent);
+        DomainEventPublished?.Invoke(gameEvent);
+    }
+
+    /// <summary>Thực thi di chuyển (đã kiểm tra hợp lệ trước), hỗ trợ cả Burrow và Warlord.</summary>
+    public void ExecuteMove(FactionId faction, int fromId, int toId, int count, bool includeWarlord = false)
+    {
+        var from = Board[fromId];
+        var to = Board[toId];
+
+        bool moveWarlord = faction == FactionId.LordOfTheHundreds &&
+                           from.HasWarlord &&
+                           (includeWarlord || count > from.Warriors[faction]);
+
+        int regularCount = moveWarlord ? count - 1 : count;
+        if (regularCount > 0)
+        {
+            from.Warriors[faction] -= regularCount;
+            to.Warriors[faction] += regularCount;
+        }
+
+        if (moveWarlord)
+        {
+            from.HasWarlord = false;
+            to.HasWarlord = true;
+            State.Hundreds.WarlordClearingId = toId;
+        }
+
+        string fromName = from.IsBurrow ? "Burrow" : fromId.ToString();
+        string toName = to.IsBurrow ? "Burrow" : toId.ToString();
+        string warlordNote = moveWarlord ? " (kèm Warlord)" : "";
+        AddLog($"{faction}: di chuyển {count} quân{warlordNote} {fromName} → {toName}.");
+        PublishEvent(new MovedEvent(faction, fromId, toId, count, moveWarlord));
     }
 
     public BattleResult ResolveBattle(FactionId attacker, int clearingId, FactionId defender)
     {
-        var r = BattleResolver.Resolve(State, Dice, attacker, clearingId, defender);
+        var r = BattleResolver.Resolve(State, Dice, attacker, clearingId, defender, _factions, PublishEvent);
         AddLog($"{attacker} tấn công {defender} tại bãi {clearingId}: xúc xắc {r.RollHigh}/{r.RollLow}, " +
                $"gây {r.HitsOnDefender} hit, nhận {r.HitsOnAttacker} hit.");
         return r;
@@ -135,13 +209,16 @@ public class GameEngine
     private void BeginTurn()
     {
         State.CurrentPhase = TurnPhase.Birdsong;
+        State.CraftedClearingsThisTurn.Clear();
         AddLog($"— Vòng {State.RoundNumber}: lượt của {State.CurrentTurn} —");
+        PublishEvent(new PhaseChangedEvent(State.CurrentTurn, TurnPhase.Birdsong, State.RoundNumber));
         if (_factions[State.CurrentTurn].OnBirdsong(this)) EnterDaylight();
     }
 
     private void EnterDaylight()
     {
         State.CurrentPhase = TurnPhase.Daylight;
+        PublishEvent(new PhaseChangedEvent(State.CurrentTurn, TurnPhase.Daylight, State.RoundNumber));
         _factions[State.CurrentTurn].OnDaylight(this);
     }
 
@@ -155,6 +232,7 @@ public class GameEngine
 
             case TurnPhase.Daylight:
                 State.CurrentPhase = TurnPhase.Evening;
+                PublishEvent(new PhaseChangedEvent(State.CurrentTurn, TurnPhase.Evening, State.RoundNumber));
                 _factions[State.CurrentTurn].OnEvening(this);
                 EnforceHandLimit(State.CurrentTurn);
                 CheckVictory();
@@ -191,7 +269,7 @@ public class GameEngine
     {
         if (State.IsGameOver) return;
         var winner = State.Factions.Values
-            .Where(f => f.VictoryPoints >= GameState.VictoryPointsToWin)
+            .Where(f => State.TurnOrder.Contains(f.Id) && f.VictoryPoints >= GameState.VictoryPointsToWin)
             .OrderByDescending(f => f.Id == State.CurrentTurn)
             .FirstOrDefault();
         if (winner is null) return;

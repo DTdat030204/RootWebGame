@@ -54,7 +54,9 @@ public sealed class EyrieDynastyLogic : IFactionLogic
         TurnPhase.Birdsong => action is AddToDecreeAction add
             ? AddToDecree(engine, add)
             : ActionResult.Fail("Birdsong: chỉ được thêm bài vào Decree."),
-        TurnPhase.Daylight => ResolveDecree(engine, action),
+        TurnPhase.Daylight => action is CraftAction craft
+            ? CraftResolver.TryCraft(engine, Id, craft.CardId)
+            : ResolveDecree(engine, action),
         _ => ActionResult.Fail("Không thể hành động trong Evening.")
     };
 

@@ -60,6 +60,7 @@ public sealed class MarquiseCatLogic : IFactionLogic
             return ActionResult.Fail("Mèo chỉ hành động trong Daylight.");
 
         var cat = engine.State.Marquise;
+        if (action is CraftAction craft) return CraftResolver.TryCraft(engine, Id, craft.CardId);
         if (action is MoveAction move) return Move(engine, cat, move);
 
         if (cat.ActionsRemaining <= 0) return ActionResult.Fail("Đã hết hành động trong lượt.");
