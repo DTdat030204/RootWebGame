@@ -37,24 +37,15 @@ public class GameEngine
     public static IFactionLogic[] DefaultFactions() =>
         new IFactionLogic[] { new MarquiseCatLogic(), new EyrieDynastyLogic() };
 
-    public static IFactionLogic[] AllFactionLogics() =>
-        new IFactionLogic[]
-        {
-            new MarquiseCatLogic(),
-            new EyrieDynastyLogic(),
-            new UndergroundDuchyLogic(),
-            new LordOfTheHundredsLogic(),
-            new CorvidConspiracyLogic()
-        }
-        .Concat(CreateExtraFactions())
-        .ToArray();
-
-    private static IEnumerable<IFactionLogic> CreateExtraFactions()
+    public static IFactionLogic[] AllFactionLogics() => new IFactionLogic[]
     {
-        var lizardType = typeof(GameEngine).Assembly.GetType("Root.Core.Factions.LizardCultLogic");
-        if (lizardType is not null && Activator.CreateInstance(lizardType) is IFactionLogic logic)
-            yield return logic;
-    }
+        new MarquiseCatLogic(),
+        new EyrieDynastyLogic(),
+        new UndergroundDuchyLogic(),
+        new LordOfTheHundredsLogic(),
+        new CorvidConspiracyLogic(),
+        new LizardCultLogic()
+    };
 
     public GameEngine(
         IEnumerable<Clearing> clearings,

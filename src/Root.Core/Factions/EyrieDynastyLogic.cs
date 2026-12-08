@@ -251,7 +251,7 @@ public sealed class EyrieDynastyLogic : IFactionLogic
 
         foreach (var column in eyrie.Decree.Values)
         {
-            foreach (var d in column.Where(d => !d.IsVizier)) engine.State.DiscardPile.Add(d.Card);
+            foreach (var d in column.Where(d => !d.IsVizier)) engine.State.DiscardCard(d.Card);
             column.RemoveAll(d => !d.IsVizier);
         }
         eyrie.DecreeCompleted = true;

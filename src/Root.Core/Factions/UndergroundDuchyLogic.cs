@@ -173,7 +173,7 @@ public sealed class UndergroundDuchyLogic : IFactionLogic
             return ActionResult.Fail($"Cần bỏ 1 lá bài khớp chất {target.Suit} (chưa dùng để lộ) để đào Tunnel.");
 
         duchy.Hand.Remove(cardToSpend);
-        engine.State.DiscardPile.Add(cardToSpend);
+        engine.State.DiscardCard(cardToSpend);
 
         target.Tokens.Add(new Token(Id, TokenType.Tunnel));
         duchy.TunnelSupply--;
@@ -297,7 +297,7 @@ public sealed class UndergroundDuchyLogic : IFactionLogic
                 if (spend is null)
                     return ActionResult.Fail("Banker cần bỏ 1 lá bài chưa lộ trên tay để ghi +1 VP.");
                 duchy.Hand.Remove(spend);
-                engine.State.DiscardPile.Add(spend);
+                engine.State.DiscardCard(spend);
                 duchy.VictoryPoints += 1;
                 engine.AddLog($"Chuột Chũi (Banker): bỏ {spend.Name} ⇒ +1 VP.");
                 return ActionResult.Ok();

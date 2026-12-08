@@ -16,19 +16,19 @@ Hỗ trợ đầy đủ **4 phe quân sự** trên bản đồ **Autumn gốc** 
 flowchart LR
     subgraph Browser["Trình duyệt (Static Hosting)"]
         UI["Root.Web<br/>Blazor WASM (.razor HUD)"]
-        Core["Root.Core<br/>Luật chơi 4 Phe C# thuần"]
+        Core["Root.Core<br/>Luật chơi 6 Phe C# thuần"]
         JS["board3d.js<br/>Three.js 3D Renderer"]
         UI -->|"GameAction"| Core
         Core -->|"GameEvent Diff + Snapshot"| UI
         UI -->|"JS Interop (updateState / highlight)"| JS
         JS -->|"DotNetObjectReference (OnClearingClicked)"| UI
     end
-    Tests["Root.Core.Tests<br/>xUnit (45 tests)"] --> Core
+    Tests["Root.Core.Tests<br/>xUnit (55 tests)"] --> Core
 ```
 
-- **`Root.Core`** *(Class Library)*: Lõi luật chơi C# thuần — đồ thị bản đồ (kèm Hang ngầm `The Burrow` và cạnh nối động `Tunnel`), quyền kiểm soát (*Rule*), xúc xắc, `BattleResolver`, `CraftResolver`, `PieceRemoval`, luật riêng 4 phe, và state machine điều phối lượt phát `GameEvent`. Không phụ thuộc trình duyệt hay UI.
+- **`Root.Core`** *(Class Library)*: Lõi luật chơi C# thuần — đồ thị bản đồ (kèm Hang ngầm `The Burrow` và cạnh nối động `Tunnel`), quyền kiểm soát (*Rule* + *Gardens Rule*), xúc xắc, `BattleResolver`, `CraftResolver`, `PieceRemoval`, luật riêng của **6 phe**, và state machine điều phối lượt phát `GameEvent`. Không phụ thuộc trình duyệt hay UI.
 - **`Root.Web`** *(Blazor WebAssembly)*: Chạy C# trực tiếp trên trình duyệt; HUD 2D viết bằng Razor/CSS, cảnh 3D dựng bằng Three.js (chỉ nhận snapshot DTO để vẽ — không chứa logic game).
-- **`Root.Core.Tests`** *(xUnit)*: 45 unit tests chạy trong < 300ms, dùng xúc xắc cố định và bản đồ giả lập để kiểm chứng luật của cả 4 phe và các tương tác chéo.
+- **`Root.Core.Tests`** *(xUnit)*: 55 unit tests chạy trong < 300ms, dùng xúc xắc cố định và bản đồ giả lập để kiểm chứng luật của cả 6 phe và các tương tác chéo.
 
 ---
 
@@ -84,6 +84,13 @@ RootWebGame/
   - **Hoard (`Command` & `Prowess`)**: Trang bị chế tạo hoặc cướp được đưa vào bảng Hoard, tăng trực tiếp số hành động `Command` và sức tuyển quân `Prowess`.
   - **Moods State Machine**: Đầu mỗi Birdsong chọn 1 trong 6 thẻ Mood (`Wrathful`, `Stubborn`, `Relentless`, `Bitter`, `Rowdy`, `Lavish`) không lặp lại thẻ lượt trước (trừ khi các thẻ khác đều đã bị khóa bởi Hoard).
   - **Mob & Raze + Oppress**: Token `Mob` tự động kích hoạt `Raze` đầu lượt sau (phá sạch nhà & token địch, cướp trang bị vào Hoard, kích hoạt luôn *Price of Failure* nếu phá nhà Chuột Chũi); cuối lượt ghi điểm `Oppress` theo số bãi trống độc chiếm hoàn toàn.
+- **🐦‍⬛ Corvid Conspiracy (Tộc Quạ)** *(đã hoàn thiện trong `Root.Core`, chờ gắn vào màn hình Lobby chọn phe)*:
+  - **Plot Tokens & Flip**: Đặt 4 loại Plot (`Bomb`, `Snare`, `Extortion`, `Raid`) ở trạng thái úp mặt với chi phí quân Quạ tăng dần trong lượt; lật ngửa ở Daylight ghi VP theo tổng số Plot đang ngửa và kích hoạt hiệu ứng riêng.
+  - **Expose, Nimble & Embedded Agents**: Phe đối thủ có thể đoán loại Plot úp mặt bằng lá bài khớp chất (đúng gỡ Plot +1 VP, sai nộp lá bài đó cho Quạ); Quạ di chuyển bỏ qua Rule (*Nimble*) và gây +1 Hit khi phòng thủ tại ô có Plot úp mặt.
+- **🦎 Lizard Cult (Tộc Thằn Lằn)** *(đã hoàn thiện trong `Root.Core`, chờ gắn vào màn hình Lobby chọn phe)*:
+  - **The Outcast & Hated Outcast**: Chồng bài `LostSouls` tự động xoay vòng `OutcastSuit` và trạng thái `HatedOutcast` (giảm 1 Acolyte cho mọi nghi thức âm mưu) vào mỗi Birdsong.
+  - **Gardens Rule & Rituals**: Bãi có `Garden` tự động thuộc quyền kiểm soát của Thằn Lằn; hỗ trợ đầy đủ `Crusade`, `Convert`, `Sanctify` bằng `Acolytes` tại bãi Outcast cùng `Build`, `Recruit`, `Sacrifice` (bài Bird) và `ScoreGardens`.
+  - **Revenge & Fear of the Faithful**: Lính Thằn Lằn tử trận khi phòng thủ biến thành `Acolytes`; mất `Garden` bị mất bài trên tay vào `LostSouls` (cộng thêm Acolyte tử đạo nếu ở bãi `HatedOutcast`).
 
 ---
 

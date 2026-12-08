@@ -366,7 +366,7 @@ public sealed class LordOfTheHundredsLogic : IFactionLogic
             return ActionResult.Fail($"Cần bỏ 1 lá bài khớp chất {target.Suit} để đặt token Mob.");
 
         hundreds.Hand.Remove(card);
-        engine.State.DiscardPile.Add(card);
+        engine.State.DiscardCard(card);
         target.Tokens.Add(new Token(Id, TokenType.Mob));
         hundreds.MobSupply--;
         engine.AddLog($"Chuột Lửa: bỏ {card.Name} đặt token Mob tại bãi {target.Id}.");
