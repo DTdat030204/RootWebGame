@@ -52,6 +52,13 @@
     </div>
 
     <div class="tb-right">
+        @if (Engine.MatchPhase != MatchPhase.Lobby)
+        {
+            <button class="btn ghost" @onclick="OnResetCamera"
+                    title="Thu camera mượt về góc nhìn tổng quát toàn bản đồ (Phím Space / Esc hoặc click vùng rừng trống)">
+                🗺 Toàn cảnh
+            </button>
+        }
         @if (!IsOnlineRoom || IsRoomHost)
         {
             <button class="btn ghost" @onclick="OnOpenSetupLobby"
@@ -90,6 +97,7 @@
     [Parameter] public EventCallback OnOpenSetupLobby { get; set; }
     [Parameter] public EventCallback OnCopyRoomLink { get; set; }
     [Parameter] public EventCallback OnLeaveRoom { get; set; }
+    [Parameter] public EventCallback OnResetCamera { get; set; }
 
     public static string FactionName(FactionId f) => f switch
     {

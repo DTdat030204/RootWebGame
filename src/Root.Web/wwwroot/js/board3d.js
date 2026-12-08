@@ -1,5 +1,6 @@
-// board3d.js — CHỈ VẼ CẢNH 3D. Tuyệt đối không chứa logic game (mọi luật chơi nằm trong Root.Core C#).
-// C# gọi: initBoard(host, map, dotnetRef) → updateState(snapshot) → highlight(selected, targets) → disposeBoard()
+// board3d.js — CHỈ VẼ CẢNH 3D & ĐIỀU KHIỂN CAMERA CHIẾN THUẬT. Tuyệt đối không chứa logic game (mọi luật chơi nằm trong Root.Core C#).
+// C# gọi: initBoard(host, map, dotnetRef) → updateState(snapshot) → highlight(selected, targets)
+//         → focusClearing(id) / resetCameraOverview() → disposeBoard()
 // JS gọi ngược: dotnetRef.invokeMethodAsync('OnClearingClicked', id)  (id = 0 là Hang ngầm The Burrow)
 
 import * as THREE from 'https://esm.sh/three@0.170.0';
@@ -7,8 +8,26 @@ import { OrbitControls } from 'https://esm.sh/three@0.170.0/examples/jsm/control
 import { GLTFLoader } from 'https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js';
 import { buildExtrudedMeepleFromImage } from './meeple3d.js';
 
-const SCALE = 0.22;            // map 0..100 → world ~ -11..11
+const SCALE = 0.22;            // map 0..100 → world ~ -11..11 (Burrow x=-14 → -14.08)
 const CLEARING_RADIUS = 1.48;
+
+// --- Thông số Camera chiến thuật cố định góc nhìn (phong cách Root Digital) ---
+const CAM_FOV = 42;
+// Góc nghiêng ~56° từ mặt bàn nhìn xuống từ hướng Nam (+Z) về Bắc (-Z), không xoay lệch trục
+const CAM_OFFSET_DIR = new THREE.Vector3(0, 0.8290, 0.5592).normalize();
+const OVERVIEW_TARGET = new THREE.Vector3(-1.35, 0, 0.25);
+const OVERVIEW_DISTANCE = 31.5;
+const FOCUS_DISTANCE = 19.5;
+const MIN_DISTANCE = 11.5;
+const MAX_DISTANCE = 34.5;
+
+// Giới hạn vùng kéo Pan trên mặt phẳng bàn cờ (bao trọn cả 12 Clearing + Hang ngầm The Burrow)
+const PAN_BOUNDS = {
+    minX: -14.8,
+    maxX: 10.4,
+    minZ: -9.8,
+    maxZ: 9.6
+};
 
 const SUIT_COLORS = {
     Fox: 0xc9483b,
@@ -50,7 +69,6 @@ const BUILDING_ICONS = {
 };
 
 // Cấu hình thư mục & tiền tố ảnh meeple 2D theo từng phe trong wwwroot/models/<folder>/.
-// Hệ thống tự quét cả file gốc (<prefix>.png) lẫn các biến thể (<prefix>_1.png .. _6.png).
 const MEEPLE_IMAGE_CONFIG = {
     MarquiseCat: { folder: 'cat', prefix: 'Cat_meeple', maxVariants: 6, height: 0.66, sideColor: 0xb0622f },
     EyrieDynasty: { folder: 'bird', prefix: 'Eyrie_meeple', maxVariants: 6, height: 0.68, sideColor: 0x1e3f78 },
@@ -61,7 +79,6 @@ const MEEPLE_IMAGE_CONFIG = {
     LizardCult: { folder: 'lizard', prefix: 'Lizard_meeple', maxVariants: 6, height: 0.64, sideColor: 0x82b078 }
 };
 
-// Cấu hình sẵn đường dẫn ảnh công trình & token trong từng thư mục phe (nếu chưa có ảnh sẽ tự vẽ khối thủ tục)
 const BUILDING_IMAGE_CONFIG = {
     Sawmill: { url: 'models/cat/Sawmill.png', height: 0.56, sideColor: 0xb0622f },
     Workshop: { url: 'models/cat/Workshop.png', height: 0.56, sideColor: 0xb0622f },
@@ -87,7 +104,7 @@ let ctx = null;
 export async function initBoard(host, map, dotnetRef) {
     disposeBoard();
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -95,25 +112,42 @@ export async function initBoard(host, map, dotnetRef) {
     host.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x1d2b1f);
-    scene.fog = new THREE.Fog(0x1d2b1f, 34, 68);
+    scene.background = new THREE.Color(0x233620);
+    scene.fog = new THREE.Fog(0x233620, 46, 92);
 
-    const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 220);
-    camera.position.set(-1, 24, 19);
+    const camera = new THREE.PerspectiveCamera(CAM_FOV, 1, 0.2, 200);
+    camera.position.copy(OVERVIEW_TARGET).addScaledVector(CAM_OFFSET_DIR, OVERVIEW_DISTANCE);
 
     const controls = new OrbitControls(camera, renderer.domElement);
-    controls.target.set(-1, 0, 1);
+    controls.target.copy(OVERVIEW_TARGET);
+    controls.enableRotate = false;          // Khoá hoàn toàn xoay tự do
+    controls.enablePan = true;
+    controls.enableZoom = true;
+    controls.screenSpacePanning = false;    // Pan trượt thuần trên mặt phẳng bàn cờ XZ (Y luôn = 0)
     controls.enableDamping = true;
-    controls.maxPolarAngle = Math.PI * 0.43;
-    controls.minDistance = 8;
-    controls.maxDistance = 44;
+    controls.dampingFactor = 0.09;
+    controls.panSpeed = 0.95;
+    controls.zoomSpeed = 0.9;
+    controls.minDistance = MIN_DISTANCE;
+    controls.maxDistance = MAX_DISTANCE;
+    controls.mouseButtons = {
+        LEFT: THREE.MOUSE.PAN,
+        MIDDLE: THREE.MOUSE.DOLLY,
+        RIGHT: THREE.MOUSE.PAN
+    };
+    controls.touches = {
+        ONE: THREE.TOUCH.PAN,
+        TWO: THREE.TOUCH.DOLLY_PAN
+    };
 
-    scene.add(new THREE.HemisphereLight(0xfff4d6, 0x2a3a22, 0.95));
-    const sun = new THREE.DirectionalLight(0xffffff, 1.65);
-    sun.position.set(-12, 22, 10);
+    // Ánh sáng ấm áp mùa thu kiểu Root Digital
+    scene.add(new THREE.HemisphereLight(0xfff3d1, 0x2c4024, 1.0));
+    const sun = new THREE.DirectionalLight(0xfff7e6, 1.65);
+    sun.position.set(-15, 28, 14);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
-    Object.assign(sun.shadow.camera, { left: -20, right: 18, top: 18, bottom: -18 });
+    sun.shadow.bias = -0.0004;
+    Object.assign(sun.shadow.camera, { left: -28, right: 24, top: 24, bottom: -24, near: 4, far: 75 });
     scene.add(sun);
 
     const tunnelLinks = new THREE.Group();
@@ -124,6 +158,13 @@ export async function initBoard(host, map, dotnetRef) {
         clearings: new Map(),   // id → { mesh, rim, ring, pieces: Group, pos, slots, rulerBadge, isBurrow }
         tunnelLinks,
         pulse: 0, frame: 0,
+        lastTime: performance.now(),
+        camDistance: OVERVIEW_DISTANCE,
+        camAnim: {
+            active: false,
+            target: OVERVIEW_TARGET.clone(),
+            distance: OVERVIEW_DISTANCE
+        },
         warriorTemplate: null,
         factionTemplates: new Map(),
         buildingTemplates: new Map(),
@@ -139,38 +180,112 @@ export async function initBoard(host, map, dotnetRef) {
     ctx.disposers.push(() => ro.disconnect());
     resize();
 
+    // Tương tác chuột / cảm ứng & phím tắt toàn cảnh
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
     let down = null;
-    const onDown = e => { down = { x: e.clientX, y: e.clientY }; };
-    const onUp = e => {
-        if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) return;
-        const id = pick(e, raycaster, pointer);
-        if (id !== null) ctx.dotnetRef.invokeMethodAsync('OnClearingClicked', id);
+
+    const cancelAutoCam = () => {
+        if (ctx) ctx.camAnim.active = false;
+    };
+
+    const onDown = e => {
+        down = { x: e.clientX, y: e.clientY, dragging: false };
     };
     const onMove = e => {
-        renderer.domElement.style.cursor = pick(e, raycaster, pointer) !== null ? 'pointer' : 'grab';
+        if (down && !down.dragging && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) {
+            down.dragging = true;
+            cancelAutoCam();
+        }
+        renderer.domElement.style.cursor = down?.dragging
+            ? 'grabbing'
+            : (pick(e, raycaster, pointer) !== null ? 'pointer' : 'grab');
     };
+    const onUp = e => {
+        const wasClick = down && !down.dragging && Math.hypot(e.clientX - down.x, e.clientY - down.y) <= 6;
+        down = null;
+        if (!wasClick) return;
+
+        const id = pick(e, raycaster, pointer);
+        if (id !== null) {
+            focusClearing(id);
+            ctx.dotnetRef.invokeMethodAsync('OnClearingClicked', id);
+        } else {
+            // Click vào khoảng rừng trống bên ngoài ô → thu mượt camera về góc nhìn toàn cảnh
+            resetCameraOverview();
+        }
+    };
+    const onWheel = () => cancelAutoCam();
+    const onTouchStart = e => { if (e.touches.length >= 2) cancelAutoCam(); };
+    const onKeyDown = e => {
+        const tag = document.activeElement?.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+        if (e.code === 'Space' || e.code === 'Escape') {
+            if (e.code === 'Space') e.preventDefault();
+            resetCameraOverview();
+        }
+    };
+
     renderer.domElement.addEventListener('pointerdown', onDown);
-    renderer.domElement.addEventListener('pointerup', onUp);
     renderer.domElement.addEventListener('pointermove', onMove);
+    renderer.domElement.addEventListener('pointerup', onUp);
+    renderer.domElement.addEventListener('wheel', onWheel, { passive: true });
+    renderer.domElement.addEventListener('touchstart', onTouchStart, { passive: true });
+    window.addEventListener('keydown', onKeyDown);
+
     ctx.disposers.push(() => {
         renderer.domElement.removeEventListener('pointerdown', onDown);
-        renderer.domElement.removeEventListener('pointerup', onUp);
         renderer.domElement.removeEventListener('pointermove', onMove);
+        renderer.domElement.removeEventListener('pointerup', onUp);
+        renderer.domElement.removeEventListener('wheel', onWheel);
+        renderer.domElement.removeEventListener('touchstart', onTouchStart);
+        window.removeEventListener('keydown', onKeyDown);
     });
 
-    const loop = () => {
+    const loop = now => {
         ctx.frame = requestAnimationFrame(loop);
-        ctx.pulse += 0.05;
+        const dt = Math.min(0.08, Math.max(0.001, (now - ctx.lastTime) / 1000));
+        ctx.lastTime = now;
+
+        ctx.pulse += dt * 3.0;
         for (const c of ctx.clearings.values()) {
             if (c.ring.visible && c.ring.userData.target)
                 c.ring.material.opacity = 0.45 + 0.35 * Math.sin(ctx.pulse * 2);
         }
-        controls.update();
+
+        updateStrategyCamera(dt);
         renderer.render(scene, camera);
     };
-    loop();
+    loop(performance.now());
+}
+
+/**
+ * Đưa camera lướt mượt (lerp/easing) tới gần ô Clearing đang tương tác và zoom tới cự ly vừa vặn
+ * (nhìn rõ quân cờ trên ô nhưng vẫn thấy trọn các bãi kề xung quanh).
+ */
+export function focusClearing(clearingId) {
+    if (!ctx) return;
+    const c = ctx.clearings.get(clearingId);
+    if (!c) return;
+
+    const currentDist = ctx.camera.position.distanceTo(ctx.controls.target);
+    // Nếu người chơi đang ở góc nhìn xa hơn FOCUS_DISTANCE thì phóng mượt vào; nếu đã zoom gần hơn thì giữ mức gần của họ
+    const desiredDist = Math.max(MIN_DISTANCE, Math.min(currentDist, FOCUS_DISTANCE));
+    const clampedTarget = clampTargetToBoard(c.pos.clone().setY(0), desiredDist);
+
+    ctx.camAnim.target.copy(clampedTarget);
+    ctx.camAnim.distance = desiredDist;
+    ctx.camAnim.active = true;
+}
+
+/**
+ * Thu mượt camera về góc nhìn bao quát toàn bộ bản đồ chiến thuật ban đầu.
+ */
+export function resetCameraOverview() {
+    if (!ctx) return;
+    ctx.camAnim.target.copy(OVERVIEW_TARGET);
+    ctx.camAnim.distance = OVERVIEW_DISTANCE;
+    ctx.camAnim.active = true;
 }
 
 export function updateState(snapshot) {
@@ -186,7 +301,6 @@ export function updateState(snapshot) {
         c.rulerBadge.material.color.set(cs.ruler ? (FACTION_COLORS[cs.ruler] ?? 0x555555) : 0x555555);
         c.rulerBadge.visible = !!cs.ruler;
 
-        // Vẽ đường nối ngầm trực quan giữa The Burrow (id = 0) và mọi bãi trống đang có Tunnel
         if (cs.tunnel && burrow && !c.isBurrow) {
             drawTunnelArc(burrow.pos, c.pos);
         }
@@ -228,32 +342,92 @@ export function disposeBoard() {
     ctx = null;
 }
 
-// ----------------------------------------------------------------------------- dựng bàn cờ
+// ----------------------------------------------------------------------------- điều khiển & khoá vùng Camera
+
+function clampTargetToBoard(target, distance) {
+    // Khi thu ra xa dần về MAX_DISTANCE, thu hẹp biên độ pan một chút để không bao giờ kéo lệch hẳn bản đồ
+    const zoomOutRatio = THREE.MathUtils.clamp((distance - FOCUS_DISTANCE) / (MAX_DISTANCE - FOCUS_DISTANCE), 0, 1);
+    const shrinkX = zoomOutRatio * 3.2;
+    const shrinkZ = zoomOutRatio * 2.6;
+
+    target.x = THREE.MathUtils.clamp(target.x, PAN_BOUNDS.minX + shrinkX, PAN_BOUNDS.maxX - shrinkX);
+    target.y = 0;
+    target.z = THREE.MathUtils.clamp(target.z, PAN_BOUNDS.minZ + shrinkZ, PAN_BOUNDS.maxZ - shrinkZ);
+    return target;
+}
+
+function updateStrategyCamera(dt) {
+    const { camera, controls, camAnim } = ctx;
+
+    if (camAnim.active) {
+        // Nội suy mũ mượt độc lập tốc độ khung hình (exponential easing)
+        const alpha = 1 - Math.exp(-8.0 * dt);
+        const curDist = THREE.MathUtils.clamp(camera.position.distanceTo(controls.target), MIN_DISTANCE, MAX_DISTANCE);
+        const nextDist = THREE.MathUtils.lerp(curDist, camAnim.distance, alpha);
+
+        controls.target.lerp(camAnim.target, alpha);
+        clampTargetToBoard(controls.target, nextDist);
+        camera.position.copy(controls.target).addScaledVector(CAM_OFFSET_DIR, nextDist);
+
+        if (controls.target.distanceTo(camAnim.target) < 0.02 && Math.abs(nextDist - camAnim.distance) < 0.03) {
+            controls.target.copy(camAnim.target);
+            camera.position.copy(controls.target).addScaledVector(CAM_OFFSET_DIR, camAnim.distance);
+            camAnim.active = false;
+        }
+        camera.lookAt(controls.target);
+        return;
+    }
+
+    // Cho OrbitControls xử lý quán tính kéo Pan & lăn chuột Zoom
+    controls.update();
+
+    // Khoá chặt góc nhìn chéo cố định & giới hạn vùng Pan/Zoom để camera không bao giờ nghiêng hoặc trượt khỏi rừng
+    const dist = THREE.MathUtils.clamp(camera.position.distanceTo(controls.target), MIN_DISTANCE, MAX_DISTANCE);
+    clampTargetToBoard(controls.target, dist);
+    camera.position.copy(controls.target).addScaledVector(CAM_OFFSET_DIR, dist);
+    camera.lookAt(controls.target);
+}
+
+// ----------------------------------------------------------------------------- dựng bàn cờ & môi trường rừng bao quanh
 
 function toWorld(x, y) { return new THREE.Vector3((x - 50) * SCALE, 0, (y - 50) * SCALE); }
 
 function buildBoard(map) {
     const { scene } = ctx;
 
-    const table = new THREE.Mesh(
-        new THREE.BoxGeometry(28, 0.6, 26),
-        new THREE.MeshStandardMaterial({ color: 0x5b3b22, roughness: 0.9 }));
-    table.position.y = -0.35;
-    table.receiveShadow = true;
-    scene.add(table);
+    // 1. Nền rừng mở rộng bao la (che kín 100% khung hình ở mọi góc Pan và mức maxZoom)
+    const outerTerrain = new THREE.Mesh(
+        new THREE.PlaneGeometry(170, 150),
+        new THREE.MeshStandardMaterial({ color: 0x314f26, roughness: 1.0 }));
+    outerTerrain.rotation.x = -Math.PI / 2;
+    outerTerrain.position.set(-2, -0.10, -8);
+    outerTerrain.receiveShadow = true;
+    scene.add(outerTerrain);
 
-    const ground = new THREE.Mesh(
-        new THREE.PlaneGeometry(26, 24),
-        new THREE.MeshStandardMaterial({ color: 0x5d8a3f, roughness: 1 }));
-    ground.rotation.x = -Math.PI / 2;
-    ground.position.y = -0.04;
-    ground.receiveShadow = true;
-    scene.add(ground);
+    // 2. Thảm cỏ trung tâm của khu rừng chơi chính (ôm trọn cả 12 Clearing lẫn The Burrow, bo tròn mềm mại, không có cạnh bàn cắt cụt)
+    const gladeShape = makeRoundedRectShape(31.5, 25.5, 4.5);
+    const innerGlade = new THREE.Mesh(
+        new THREE.ShapeGeometry(gladeShape, 24),
+        new THREE.MeshStandardMaterial({ color: 0x58853c, roughness: 0.98 }));
+    innerGlade.rotation.x = -Math.PI / 2;
+    innerGlade.position.set(-1.8, -0.04, 0);
+    innerGlade.receiveShadow = true;
+    scene.add(innerGlade);
+
+    // Vùng thảm rêu chuyển màu mềm giữa bản đồ chính và rừng sâu xung quanh
+    const midMeadowShape = makeRoundedRectShape(44, 36, 8);
+    const midMeadow = new THREE.Mesh(
+        new THREE.ShapeGeometry(midMeadowShape, 24),
+        new THREE.MeshStandardMaterial({ color: 0x436a2f, roughness: 1.0 }));
+    midMeadow.rotation.x = -Math.PI / 2;
+    midMeadow.position.set(-1.8, -0.07, -1);
+    midMeadow.receiveShadow = true;
+    scene.add(midMeadow);
 
     const positions = new Map(map.clearings.map(c => [c.id, toWorld(c.x, c.y)]));
 
-    // Đường mòn mặt đất
-    const pathMat = new THREE.MeshStandardMaterial({ color: 0xd8c39a, roughness: 1 });
+    // 3. Đường mòn đất nối giữa các bãi trống
+    const pathMat = new THREE.MeshStandardMaterial({ color: 0xd8c39a, roughness: 0.95 });
     const drawn = new Set();
     for (const c of map.clearings) {
         if (c.isBurrow) continue;
@@ -263,7 +437,7 @@ function buildBoard(map) {
             drawn.add(key);
             const a = positions.get(c.id), b = positions.get(n);
             const len = a.distanceTo(b);
-            const path = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.04, len), pathMat);
+            const path = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.04, len), pathMat);
             path.position.copy(a).add(b).multiplyScalar(0.5);
             path.position.y = -0.01;
             path.lookAt(b.x, path.position.y, b.z);
@@ -272,7 +446,7 @@ function buildBoard(map) {
         }
     }
 
-    // Các bãi trống mặt đất + node đặc biệt Hang ngầm (The Burrow)
+    // 4. Các bãi trống mặt đất + node đặc biệt Hang ngầm (The Burrow)
     for (const c of map.clearings) {
         const pos = positions.get(c.id);
         const radius = c.isBurrow ? CLEARING_RADIUS * 1.15 : CLEARING_RADIUS;
@@ -331,7 +505,239 @@ function buildBoard(map) {
         });
     }
 
-    plantForest(positions, map);
+    // 5. Rừng cây mùa thu/thông + đồi núi thấp bao quanh 4 phía bằng InstancedMesh hiệu năng cao
+    buildSurroundingHills();
+    plantInstancedWoodland(positions, map);
+}
+
+function makeRoundedRectShape(width, height, radius) {
+    const x = -width / 2, y = -height / 2;
+    const shape = new THREE.Shape();
+    shape.moveTo(x + radius, y);
+    shape.lineTo(x + width - radius, y);
+    shape.quadraticCurveTo(x + width, y, x + width, y + radius);
+    shape.lineTo(x + width, y + height - radius);
+    shape.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+    shape.lineTo(x + radius, y + height);
+    shape.quadraticCurveTo(x, y + height, x, y + height - radius);
+    shape.lineTo(x, y + radius);
+    shape.quadraticCurveTo(x, y, x + radius, y);
+    return shape;
+}
+
+/**
+ * Dựng vòng đồi thấp và dãy núi low-poly ở vòng ngoài cùng (chỉ 2 InstancedMesh = 2 draw calls),
+ * không bao giờ lấn vào khu vực bàn cờ hay chặn raycast.
+ */
+function buildSurroundingHills() {
+    let seed = 9021;
+    const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+    const hillTransforms = [];
+    const hillColors = [];
+    const ridgeTransforms = [];
+    const ridgeColors = [];
+
+    const hillPalette = [0x2d4d25, 0x37592c, 0x3f6130, 0x4b5e32].map(c => new THREE.Color(c));
+    const ridgePalette = [0x3b4d3f, 0x485847, 0x334739, 0x545d48].map(c => new THREE.Color(c));
+    const dummy = new THREE.Object3D();
+
+    // Đồi tròn thấp quanh 4 cạnh (ngoài bán kính bàn cờ)
+    for (let i = 0; i < 64; i++) {
+        const angle = (i / 64) * Math.PI * 2 + (rand() - 0.5) * 0.08;
+        const rx = 25 + rand() * 18;
+        const rz = 20 + rand() * 16;
+        const x = -1.8 + Math.cos(angle) * rx;
+        const z = -2.0 + Math.sin(angle) * rz;
+
+        // Tránh đồi cao ở sát mép dưới (+Z gần camera) để không chắn tầm nhìn chéo
+        const isSouthEdge = z > 13.5;
+        const sx = 4.2 + rand() * 4.5;
+        const sy = isSouthEdge ? (0.45 + rand() * 0.45) : (1.1 + rand() * 1.8);
+        const sz = 3.8 + rand() * 4.2;
+
+        dummy.position.set(x, -0.25, z);
+        dummy.rotation.set(0, rand() * Math.PI, 0);
+        dummy.scale.set(sx, sy, sz);
+        dummy.updateMatrix();
+        hillTransforms.push(dummy.matrix.clone());
+        hillColors.push(hillPalette[Math.floor(rand() * hillPalette.length)]);
+    }
+
+    // Dãy núi xa ở phía Bắc / Đông / Tây làm hậu cảnh chiều sâu
+    for (let i = 0; i < 42; i++) {
+        const t = i / 41;
+        // Vòng cung từ Tây-Nam qua Bắc sang Đông-Nam (-1.15π → +0.15π)
+        const angle = THREE.MathUtils.lerp(-Math.PI * 1.12, Math.PI * 0.12, t) + (rand() - 0.5) * 0.05;
+        const rx = 40 + rand() * 16;
+        const rz = 32 + rand() * 14;
+        const x = -2.0 + Math.cos(angle) * rx;
+        const z = -4.0 + Math.sin(angle) * rz;
+
+        const rScale = 4.5 + rand() * 4.8;
+        const hScale = 3.2 + rand() * 4.6;
+
+        dummy.position.set(x, -0.3, z);
+        dummy.rotation.set(0, rand() * Math.PI * 2, 0);
+        dummy.scale.set(rScale, hScale, rScale * (0.8 + rand() * 0.4));
+        dummy.updateMatrix();
+        ridgeTransforms.push(dummy.matrix.clone());
+        ridgeColors.push(ridgePalette[Math.floor(rand() * ridgePalette.length)]);
+    }
+
+    const hillGeo = new THREE.IcosahedronGeometry(1, 1);
+    const hillMat = new THREE.MeshStandardMaterial({ roughness: 0.96, flatShading: true });
+    const hillMesh = new THREE.InstancedMesh(hillGeo, hillMat, hillTransforms.length);
+    hillTransforms.forEach((m, i) => {
+        hillMesh.setMatrixAt(i, m);
+        hillMesh.setColorAt(i, hillColors[i]);
+    });
+    hillMesh.receiveShadow = true;
+    ctx.scene.add(hillMesh);
+
+    const ridgeGeo = new THREE.ConeGeometry(1, 1.5, 6);
+    ridgeGeo.translate(0, 0.75, 0);
+    const ridgeMat = new THREE.MeshStandardMaterial({ roughness: 0.95, flatShading: true });
+    const ridgeMesh = new THREE.InstancedMesh(ridgeGeo, ridgeMat, ridgeTransforms.length);
+    ridgeTransforms.forEach((m, i) => {
+        ridgeMesh.setMatrixAt(i, m);
+        ridgeMesh.setColorAt(i, ridgeColors[i]);
+    });
+    ctx.scene.add(ridgeMesh);
+}
+
+/**
+ * Rải ~920 cây rừng (xen kẽ cây thông hai tầng & cây tán tròn mùa thu vàng/cam/đỏ/xanh)
+ * khắp các khoảng trống trên bàn cờ và dày đặc ở 4 viền ngoài bằng THREE.InstancedMesh (chỉ 3 draw calls!).
+ */
+function plantInstancedWoodland(positions, map) {
+    let seed = 1337;
+    const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+    const allClearingNodes = map.clearings.map(c => ({
+        pos: positions.get(c.id),
+        safeRadius: (c.isBurrow ? CLEARING_RADIUS * 1.15 : CLEARING_RADIUS) + 0.82
+    }));
+
+    const surfaceClearings = map.clearings.filter(c => !c.isBurrow);
+    const segs = [];
+    for (const c of surfaceClearings) {
+        for (const n of c.connections) {
+            if (positions.has(n)) segs.push([positions.get(c.id), positions.get(n)]);
+        }
+    }
+
+    // Tránh cả hành lang đường hầm hư tuyến từ Burrow vào mặt bàn để không che icon Hang ngầm
+    const burrowPos = positions.get(0);
+    if (burrowPos) {
+        segs.push([burrowPos, new THREE.Vector3(-10.5, 0, 0)]);
+    }
+
+    const pinePalette = [0x2b6330, 0x367539, 0x245429, 0x3f7d3a, 0x4b7832].map(c => new THREE.Color(c));
+    const autumnPalette = [0xd4882a, 0xc45b27, 0xe0a93b, 0x9e4722, 0x5c8235, 0x467030].map(c => new THREE.Color(c));
+
+    const trunkMatrices = [];
+    const pineMatrices = [];
+    const pineColors = [];
+    const crownMatrices = [];
+    const crownColors = [];
+
+    const dummy = new THREE.Object3D();
+
+    const tryAddTree = (x, z, isOuter) => {
+        const p = new THREE.Vector3(x, 0, z);
+        if (allClearingNodes.some(n => n.pos && n.pos.distanceTo(p) < n.safeRadius)) return false;
+        if (segs.some(([a, b]) => distToSegment(p, a, b) < 0.64)) return false;
+
+        // Ở rìa phía Nam (+Z sát camera), giữ cây thấp hơn để không chắn góc nhìn xiên từ Nam lên Bắc
+        const southDampen = z > 11.5 ? 0.68 : 1.0;
+        const baseScale = isOuter
+            ? (0.95 + rand() * 1.05) * southDampen
+            : (0.68 + rand() * 0.52);
+
+        const rotY = rand() * Math.PI * 2;
+        const isAutumnBroadleaf = rand() < (isOuter ? 0.36 : 0.44);
+
+        // Thân cây
+        dummy.position.set(x, 0, z);
+        dummy.rotation.set(0, rotY, 0);
+        dummy.scale.setScalar(baseScale);
+        dummy.updateMatrix();
+        trunkMatrices.push(dummy.matrix.clone());
+
+        if (isAutumnBroadleaf) {
+            dummy.position.set(x, 0.82 * baseScale, z);
+            dummy.rotation.set(rand() * 0.15, rotY, rand() * 0.15);
+            dummy.scale.set(baseScale * (0.95 + rand() * 0.25), baseScale * (0.88 + rand() * 0.3), baseScale * (0.95 + rand() * 0.25));
+            dummy.updateMatrix();
+            crownMatrices.push(dummy.matrix.clone());
+            crownColors.push(autumnPalette[Math.floor(rand() * autumnPalette.length)]);
+        } else {
+            dummy.position.set(x, 0.38 * baseScale, z);
+            dummy.rotation.set(0, rotY, 0);
+            dummy.scale.set(baseScale, baseScale * (0.95 + rand() * 0.28), baseScale);
+            dummy.updateMatrix();
+            pineMatrices.push(dummy.matrix.clone());
+            pineColors.push(pinePalette[Math.floor(rand() * pinePalette.length)]);
+        }
+        return true;
+    };
+
+    // Đợt 1: Cây trang trí xen giữa các bãi trống bên trong bản đồ chơi (~200 cây)
+    let innerPlanted = 0;
+    for (let tries = 0; tries < 2600 && innerPlanted < 200; tries++) {
+        const x = -1.8 + (rand() - 0.5) * 29;
+        const z = (rand() - 0.5) * 23;
+        if (tryAddTree(x, z, false)) innerPlanted++;
+    }
+
+    // Đợt 2: Rừng rậm bao quanh toàn bộ 4 phía ngoài bàn cờ (~740 cây phủ kín tầm nhìn maxZoom)
+    let outerPlanted = 0;
+    for (let tries = 0; tries < 7000 && outerPlanted < 740; tries++) {
+        const x = -2.0 + (rand() - 0.5) * 96;   // [-50 .. +46]
+        const z = -5.0 + (rand() - 0.5) * 78;   // [-44 .. +34]
+        // Chỉ đặt ở vành đai ngoài thảm cỏ chính để không làm quá dày phần trung tâm
+        const insideCore = x > -15.6 && x < 11.8 && z > -11.0 && z < 10.8;
+        if (insideCore) continue;
+        if (tryAddTree(x, z, true)) outerPlanted++;
+    }
+
+    // Khởi tạo đúng 3 InstancedMesh cho toàn bộ khu rừng
+    const trunkGeo = new THREE.CylinderGeometry(0.055, 0.095, 0.52, 6);
+    trunkGeo.translate(0, 0.26, 0);
+    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x633f21, roughness: 0.95 });
+    const trunkInst = new THREE.InstancedMesh(trunkGeo, trunkMat, trunkMatrices.length);
+    trunkMatrices.forEach((m, i) => trunkInst.setMatrixAt(i, m));
+    trunkInst.castShadow = true;
+    trunkInst.receiveShadow = true;
+    ctx.scene.add(trunkInst);
+
+    if (pineMatrices.length > 0) {
+        const pineGeo = new THREE.ConeGeometry(0.45, 1.18, 7);
+        pineGeo.translate(0, 0.59, 0);
+        const pineMat = new THREE.MeshStandardMaterial({ roughness: 0.88, flatShading: true });
+        const pineInst = new THREE.InstancedMesh(pineGeo, pineMat, pineMatrices.length);
+        pineMatrices.forEach((m, i) => {
+            pineInst.setMatrixAt(i, m);
+            pineInst.setColorAt(i, pineColors[i]);
+        });
+        pineInst.castShadow = true;
+        pineInst.receiveShadow = true;
+        ctx.scene.add(pineInst);
+    }
+
+    if (crownMatrices.length > 0) {
+        const crownGeo = new THREE.DodecahedronGeometry(0.46, 0);
+        const crownMat = new THREE.MeshStandardMaterial({ roughness: 0.88, flatShading: true });
+        const crownInst = new THREE.InstancedMesh(crownGeo, crownMat, crownMatrices.length);
+        crownMatrices.forEach((m, i) => {
+            crownInst.setMatrixAt(i, m);
+            crownInst.setColorAt(i, crownColors[i]);
+        });
+        crownInst.castShadow = true;
+        crownInst.receiveShadow = true;
+        ctx.scene.add(crownInst);
+    }
 }
 
 function drawTunnelArc(fromPos, toPos) {
@@ -356,49 +762,13 @@ function slotOffset(i, total) {
     return new THREE.Vector3(x, 0, 0.82);
 }
 
-/** Rải cây thông ngẫu nhiên (có seed) tránh bãi trống và đường mòn. */
-function plantForest(positions, map) {
-    let seed = 1337;
-    const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    const surfaceClearings = map.clearings.filter(c => !c.isBurrow);
-    const pts = surfaceClearings.map(c => positions.get(c.id));
-    const segs = [];
-    for (const c of surfaceClearings) for (const n of c.connections)
-        if (positions.has(n)) segs.push([positions.get(c.id), positions.get(n)]);
-
-    const trunkGeo = new THREE.CylinderGeometry(0.06, 0.09, 0.4, 6);
-    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x6b4423 });
-    const leafGeo = new THREE.ConeGeometry(0.42, 1.0, 7);
-    const leafMats = [0x2f6b34, 0x3a7d3b, 0x285c2e].map(c => new THREE.MeshStandardMaterial({ color: c, flatShading: true }));
-
-    let planted = 0;
-    for (let tries = 0; tries < 2500 && planted < 220; tries++) {
-        const p = new THREE.Vector3((rand() - 0.5) * 25, 0, (rand() - 0.5) * 23);
-        if (pts.some(q => q.distanceTo(p) < CLEARING_RADIUS + 0.6)) continue;
-        if (segs.some(([a, b]) => distToSegment(p, a, b) < 0.55)) continue;
-        const s = 0.7 + rand() * 0.7;
-        const tree = new THREE.Group();
-        const trunk = new THREE.Mesh(trunkGeo, trunkMat);
-        trunk.position.y = 0.2;
-        const leaves = new THREE.Mesh(leafGeo, leafMats[Math.floor(rand() * leafMats.length)]);
-        leaves.position.y = 0.85;
-        trunk.castShadow = leaves.castShadow = true;
-        tree.add(trunk, leaves);
-        tree.position.copy(p);
-        tree.scale.setScalar(s);
-        tree.rotation.y = rand() * Math.PI;
-        ctx.scene.add(tree);
-        planted++;
-    }
-}
-
 function distToSegment(p, a, b) {
     const ab = new THREE.Vector3().subVectors(b, a), ap = new THREE.Vector3().subVectors(p, a);
     const t = Math.max(0, Math.min(1, ap.dot(ab) / ab.lengthSq()));
     return a.clone().addScaledVector(ab, t).distanceTo(p);
 }
 
-// ----------------------------------------------------------------------------- quân cờ, công trình & token 4 phe
+// ----------------------------------------------------------------------------- quân cờ, công trình & token 6 phe
 
 function placePieces(c, cs) {
     const baseY = c.isBurrow ? 0.29 : 0.14;
@@ -576,7 +946,6 @@ function addWarriors(c, count, faction, xOffset, zOffset, baseY) {
 }
 
 function makeWarrior(faction, index = 0, clearingId = 0) {
-    // 1. Ưu tiên dùng danh sách biến thể meeple gỗ 3D đúc từ ảnh PNG của phe đó
     const variants = ctx.factionTemplates.get(faction);
     if (variants && variants.length > 0) {
         const variantIdx = Math.abs(clearingId * 7 + index * 3) % variants.length;
@@ -585,14 +954,12 @@ function makeWarrior(faction, index = 0, clearingId = 0) {
         return m;
     }
 
-    // 2. Fallback sang file warrior.glb chung nếu có
     if (ctx.warriorTemplate) {
         const m = ctx.warriorTemplate.clone(true);
         m.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.color.set(FACTION_COLORS[faction]); } });
         return m;
     }
 
-    // 3. Fallback sang meeple thủ tục mặc định
     const mat = new THREE.MeshStandardMaterial({ color: FACTION_COLORS[faction] ?? 0xcccccc, roughness: 0.6 });
     const g = new THREE.Group();
     const body = new THREE.Mesh(new THREE.LatheGeometry([
@@ -716,6 +1083,7 @@ function pick(e, raycaster, pointer) {
     pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
     pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
     raycaster.setFromCamera(pointer, ctx.camera);
+    // Chỉ raycast đúng mặt đĩa và viền của các Clearing — cây cối/đồi núi rìa không bao giờ chặn click!
     const targets = [...ctx.clearings.values()].flatMap(c => [c.mesh, c.rim]);
     const hit = raycaster.intersectObjects(targets, false)[0];
     return hit ? hit.object.userData.clearingId : null;

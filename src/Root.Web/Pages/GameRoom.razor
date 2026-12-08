@@ -26,7 +26,8 @@
                    OnDismissError="Session.ClearError"
                    OnOpenSetupLobby="OpenSetupLobby"
                    OnCopyRoomLink="Session.CopyRoomLinkAsync"
-                   OnLeaveRoom="LeaveRoomAsync" />
+                   OnLeaveRoom="LeaveRoomAsync"
+                   OnResetCamera="ResetCameraOverviewAsync" />
 
         @if (Engine.MatchPhase == MatchPhase.Lobby)
         {
@@ -123,7 +124,7 @@
                        @bind-SelectedPlotType="_selectedPlotType"
                        @bind-TargetDefender="_targetDefender"
                        OnInstantRecruit="InstantRecruit"
-                       OnSelectBurrow="() => OnClearingClicked(BoardMap.BurrowId)"
+                       OnSelectBurrow="SelectBurrowFromHudAsync"
                        OnAutoSetupCurrent="AutoSetupCurrent"
                        OnAutoSetupAll="AutoSetupAll"
                        OnEndPhase="EndPhase" />
@@ -204,13 +205,27 @@
 
     // ------------------------------------------------------------------ Lobby & BoardSetup Commands
 
-    private void OpenSetupLobby()
+    private async Task OpenSetupLobby()
     {
         int players = Engine?.State.Setup.PlayerCount ?? 2;
         int perPlayer = Engine?.State.Setup.FactionsPerPlayer ?? 2;
         Session.ResetToLobby(players, perPlayer);
         _mode = InteractionMode.None;
         _selected = null;
+        await Three.ResetCameraOverviewAsync();
+    }
+
+    private async Task ResetCameraOverviewAsync()
+    {
+        if (_mode == InteractionMode.None)
+            _selected = null;
+        await Three.ResetCameraOverviewAsync();
+    }
+
+    private async Task SelectBurrowFromHudAsync()
+    {
+        await Three.FocusClearingAsync(BoardMap.BurrowId);
+        await OnClearingClicked(BoardMap.BurrowId);
     }
 
     private async Task LeaveRoomAsync()
@@ -425,7 +440,7 @@
         Session.Apply(new RecruitAction(Engine.CurrentTurn));
     }
 
-    private void EndPhase()
+    private async Task EndPhase()
     {
         if (Engine is null) return;
         var prevTurn = Engine.CurrentTurn;
@@ -434,7 +449,11 @@
             _mode = InteractionMode.None;
             _selected = null;
             _activeHandCardId = null;
-            if (Engine.CurrentTurn != prevTurn) SyncDefaultsForTurn();
+            if (Engine.CurrentTurn != prevTurn)
+            {
+                SyncDefaultsForTurn();
+                await Three.ResetCameraOverviewAsync();
+            }
         }
     }
 

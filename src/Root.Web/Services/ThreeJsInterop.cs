@@ -32,6 +32,18 @@ public sealed class ThreeJsInterop(IJSRuntime js) : IAsyncDisposable
         await _module.InvokeVoidAsync("highlight", selected, targets.ToArray());
     }
 
+    public async Task FocusClearingAsync(int clearingId)
+    {
+        if (_module is null || !IsInitialized) return;
+        await _module.InvokeVoidAsync("focusClearing", clearingId);
+    }
+
+    public async Task ResetCameraOverviewAsync()
+    {
+        if (_module is null || !IsInitialized) return;
+        await _module.InvokeVoidAsync("resetCameraOverview");
+    }
+
     public async ValueTask DisposeAsync()
     {
         if (_module is null) return;
