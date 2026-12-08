@@ -227,7 +227,12 @@ public sealed class LordOfTheHundredsLogic : IFactionLogic
             foreach (var t in enemyTokens)
                 PieceRemoval.DestroyToken(state, c, t);
 
-            int vpGained = enemyBuildings.Count + enemyTokens.Count;
+            var enemyPlots = c.Plots.ToList();
+            foreach (var p in enemyPlots)
+                PieceRemoval.DestroyPlot(state, c, p, byExposure: false, engine.PublishEvent);
+
+            int totalTokensDestroyed = enemyTokens.Count + enemyPlots.Count;
+            int vpGained = enemyBuildings.Count + totalTokensDestroyed;
             hundreds.VictoryPoints += vpGained;
 
             var looted = new List<ItemType>();
@@ -259,8 +264,8 @@ public sealed class LordOfTheHundredsLogic : IFactionLogic
             if (vpGained > 0 || looted.Count > 0)
             {
                 string lootText = looted.Count > 0 ? $", cướp [{string.Join(", ", looted)}] vào Hoard" : "";
-                engine.AddLog($"Chuột Lửa — MOB RAZE tại bãi {c.Id}: phá {enemyBuildings.Count} nhà, {enemyTokens.Count} token (+{vpGained} VP{lootText}).");
-                engine.PublishEvent(new MobRazedEvent(c.Id, enemyBuildings.Count, enemyTokens.Count, looted));
+                engine.AddLog($"Chuột Lửa — MOB RAZE tại bãi {c.Id}: phá {enemyBuildings.Count} nhà, {totalTokensDestroyed} token (+{vpGained} VP{lootText}).");
+                engine.PublishEvent(new MobRazedEvent(c.Id, enemyBuildings.Count, totalTokensDestroyed, looted));
             }
         }
     }

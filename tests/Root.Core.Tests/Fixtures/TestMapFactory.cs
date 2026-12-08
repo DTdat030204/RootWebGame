@@ -42,6 +42,12 @@ public static class TestMapFactory
         return c;
     }
 
+    public static Clearing WithPlot(this Clearing c, PlotType type, bool isRevealed = false)
+    {
+        c.Plots.Add(new PlotToken(type, isRevealed));
+        return c;
+    }
+
     /// <summary>Engine với Mèo đi trước (Birdsong tự động → đang ở Daylight).</summary>
     public static GameEngine CatEngine(List<Clearing> map, params (int, int)[] dice) =>
         new(map, FactionId.MarquiseCat, dice.Length > 0 ? new Rules.FixedDiceRoller(dice) : null, seed: 42);
@@ -59,4 +65,14 @@ public static class TestMapFactory
     public static GameEngine HundredsEngine(List<Clearing> map, params (int, int)[] dice) =>
         new(map, FactionId.LordOfTheHundreds, dice.Length > 0 ? new Rules.FixedDiceRoller(dice) : null, seed: 42,
             activeFactions: new[] { FactionId.LordOfTheHundreds, FactionId.MarquiseCat, FactionId.UndergroundDuchy });
+
+    /// <summary>Engine với Tộc Quạ đi trước (Birdsong tự động → đang ở Daylight).</summary>
+    public static GameEngine CorvidEngine(List<Clearing> map, params (int, int)[] dice) =>
+        new(map, FactionId.CorvidConspiracy, dice.Length > 0 ? new Rules.FixedDiceRoller(dice) : null, seed: 42,
+            activeFactions: new[] { FactionId.CorvidConspiracy, FactionId.MarquiseCat });
+
+    /// <summary>Engine với Tộc Thằn Lằn đi trước (Birdsong cập nhật Outcast tự động → đang ở Daylight).</summary>
+    public static GameEngine LizardEngine(List<Clearing> map, params (int, int)[] dice) =>
+        new(map, FactionId.LizardCult, dice.Length > 0 ? new Rules.FixedDiceRoller(dice) : null, seed: 42,
+            activeFactions: new[] { FactionId.LizardCult, FactionId.MarquiseCat });
 }

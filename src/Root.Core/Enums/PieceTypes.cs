@@ -9,7 +9,8 @@ public enum BuildingType
     Roost,
     Citadel,
     Market,
-    Stronghold
+    Stronghold,
+    Garden
 }
 
 /// <summary>Token không chiếm ô xây và không tính vào quyền kiểm soát (Rule).</summary>
@@ -19,6 +20,15 @@ public enum TokenType
     Keep,
     Tunnel,
     Mob
+}
+
+/// <summary>4 loại Plot (Âm mưu) của Tộc Quạ (Corvid Conspiracy).</summary>
+public enum PlotType
+{
+    Bomb,
+    Snare,
+    Extortion,
+    Raid
 }
 
 /// <summary>Trang bị có thể chế tạo (Craft) hoặc cướp vào Hoard của Chuột Lửa.</summary>

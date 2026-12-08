@@ -2,7 +2,7 @@ using Root.Core.Enums;
 
 namespace Root.Core.Models;
 
-/// <summary>Thông tin 1 bãi trống (hoặc node đặc biệt The Burrow): chất, số ô xây, quân lính, công trình, token.</summary>
+/// <summary>Thông tin 1 bãi trống (hoặc node đặc biệt The Burrow): chất, số ô xây, quân lính, công trình, token, plot.</summary>
 public class Clearing
 {
     public const int BurrowId = 0;
@@ -30,6 +30,9 @@ public class Clearing
     public List<Building> Buildings { get; } = new();
 
     public List<Token> Tokens { get; } = new();
+
+    /// <summary>Các Plot token (úp hoặc ngửa) của Tộc Quạ (Corvid Conspiracy) tại bãi trống này.</summary>
+    public List<PlotToken> Plots { get; } = new();
 
     /// <summary>Trang bị nằm tại bãi trống (vd: phế tích Ruin), có thể bị Mob cướp khi Raze.</summary>
     public List<ItemType> Items { get; } = new();
@@ -63,20 +66,35 @@ public class Clearing
     public bool HasBuilding(FactionId owner, BuildingType type) =>
         Buildings.Any(b => b.Owner == owner && b.Type == type);
 
-    /// <summary>Hiện diện = quân lính hiệu lực (kể cả Warlord) + công trình (token KHÔNG tính).</summary>
+    public bool HasPlot(bool? isRevealed = null) =>
+        isRevealed.HasValue ? Plots.Any(p => p.IsRevealed == isRevealed.Value) : Plots.Count > 0;
+
+    public bool HasRevealedPlot(PlotType type) =>
+        Plots.Any(p => p.IsRevealed && p.Type == type);
+
+    public bool IsLockedBySnareFor(FactionId faction) =>
+        faction != FactionId.CorvidConspiracy && HasRevealedPlot(PlotType.Snare);
+
+    /// <summary>Hiện diện = quân lính hiệu lực (kể cả Warlord) + công trình (token &amp; plot KHÔNG tính).</summary>
     public int Presence(FactionId faction) => EffectiveWarriors(faction) + CountBuildings(faction);
 
     public bool HasAnyPiece(FactionId faction) =>
-        EffectiveWarriors(faction) > 0 || CountBuildings(faction) > 0 || Tokens.Any(t => t.Owner == faction);
+        EffectiveWarriors(faction) > 0 ||
+        CountBuildings(faction) > 0 ||
+        Tokens.Any(t => t.Owner == faction) ||
+        (faction == FactionId.CorvidConspiracy && Plots.Count > 0);
 
     /// <summary>
-    /// Luật Root: phe có tổng (quân lính + công trình) lớn nhất kiểm soát (Rule) bãi trống.
-    /// Hoà thì không ai kiểm soát — trừ phe Chim (Lords of the Forest) thắng khi hoà.
-    /// Riêng Hang ngầm (The Burrow) luôn thuộc quyền kiểm soát tuyệt đối của Underground Duchy.
+    /// Luật Root:
+    /// - Hang ngầm (The Burrow) luôn thuộc quyền kiểm soát của Underground Duchy.
+    /// - Bãi trống có Garden luôn thuộc quyền kiểm soát của Lizard Cult (Gardens Rule).
+    /// - Ngược lại, phe có tổng (quân lính + công trình) lớn nhất kiểm soát (Rule) bãi trống;
+    ///   hoà thì không ai kiểm soát — trừ phe Chim (Lords of the Forest) thắng khi hoà.
     /// </summary>
     public FactionId? GetRuler()
     {
         if (IsBurrow) return FactionId.UndergroundDuchy;
+        if (HasBuilding(FactionId.LizardCult, BuildingType.Garden)) return FactionId.LizardCult;
 
         int best = 0;
         var leaders = new List<FactionId>();

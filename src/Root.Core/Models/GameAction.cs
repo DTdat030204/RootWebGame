@@ -16,10 +16,17 @@ public sealed record BattleAction(FactionId Faction, int ClearingId, FactionId D
 
 public sealed record BuildAction(FactionId Faction, int ClearingId, BuildingType Building) : GameAction(Faction);
 
-/// <summary>Mèo: bỏ qua ClearingId (tuyển ở mọi Recruiter). Chim: bắt buộc ClearingId có Roost. Chuột Chũi: tuyển vào Burrow.</summary>
-public sealed record RecruitAction(FactionId Faction, int? ClearingId = null) : GameAction(Faction);
+/// <summary>
+/// Tuyển quân theo từng phe:
+/// Mèo (tại mọi Recruiter), Chim (tại Roost chỉ định), Chuột Chũi (vào Burrow),
+/// Quạ (bỏ bài tuyển ở mọi bãi cùng chất), Thằn Lằn (lộ bài tuyển 1 quân tại bãi khớp chất).
+/// </summary>
+public sealed record RecruitAction(
+    FactionId Faction,
+    int? ClearingId = null,
+    int? CardId = null) : GameAction(Faction);
 
-/// <summary>Chế tạo trang bị từ lá bài trên tay (áp dụng cho cả 4 phe).</summary>
+/// <summary>Chế tạo trang bị từ lá bài trên tay.</summary>
 public sealed record CraftAction(FactionId Faction, int CardId) : GameAction(Faction);
 
 /// <summary>Chim (Birdsong): đặt 1 lá bài từ tay vào 1 cột Decree.</summary>
@@ -56,6 +63,64 @@ public sealed record InciteMobAction(
     FactionId Faction,
     int ClearingId,
     int? CardId = null) : GameAction(Faction);
+
+// --- Corvid Conspiracy Actions ---
+
+/// <summary>Tộc Quạ: hy sinh số quân Quạ tương ứng tại bãi trống để đặt 1 Plot token úp mặt (IsRevealed = false).</summary>
+public sealed record PlacePlotAction(
+    FactionId Faction,
+    int ClearingId,
+    PlotType PlotType) : GameAction(Faction);
+
+/// <summary>Tộc Quạ: lật ngửa 1 Plot úp mặt tại bãi đang có quân Quạ (IsRevealed = true), ghi điểm và kích hoạt hiệu ứng.</summary>
+public sealed record FlipPlotAction(FactionId Faction, int ClearingId) : GameAction(Faction);
+
+/// <summary>Tộc Quạ (Trick): tráo đổi vị trí 2 Plot cùng trạng thái (cùng úp hoặc cùng ngửa) trên bản đồ.</summary>
+public sealed record TrickAction(
+    FactionId Faction,
+    int ClearingIdA,
+    int ClearingIdB) : GameAction(Faction);
+
+/// <summary>
+/// Phe đối thủ thực hiện Expose 1 Plot úp mặt của Tộc Quạ tại bãi có quân/nhà/token của mình kèm 1 lá bài khớp chất:
+/// đoán đúng ⇒ gỡ Plot (+1 VP, giữ bài); đoán sai ⇒ phải đưa lá bài đó cho Tộc Quạ.
+/// </summary>
+public sealed record ExposePlotAction(
+    FactionId Faction,
+    int ClearingId,
+    PlotType GuessedPlot,
+    int CardId) : GameAction(Faction);
+
+// --- Lizard Cult Actions ---
+
+/// <summary>
+/// Tộc Thằn Lằn (Crusade Ritual): tốn Acolytes tại bãi thuộc OutcastSuit để đánh trận tại chỗ
+/// hoặc di chuyển sang bãi kề (kèm tuỳ chọn đánh trận luôn tại bãi đích).
+/// </summary>
+public sealed record CrusadeAction(
+    FactionId Faction,
+    int FromClearingId,
+    int? MoveToClearingId = null,
+    int MoveCount = 0,
+    FactionId? BattleDefender = null) : GameAction(Faction);
+
+/// <summary>Tộc Thằn Lằn (Convert Ritual): tốn Acolytes tại bãi thuộc OutcastSuit để cải đạo 1 lính địch thành lính Thằn Lằn.</summary>
+public sealed record ConvertAction(
+    FactionId Faction,
+    int ClearingId,
+    FactionId TargetEnemy) : GameAction(Faction);
+
+/// <summary>Tộc Thằn Lằn (Sanctify Ritual): tốn Acolytes tại bãi thuộc OutcastSuit để biến 1 công trình địch thành Garden.</summary>
+public sealed record SanctifyAction(
+    FactionId Faction,
+    int ClearingId,
+    FactionId TargetEnemy) : GameAction(Faction);
+
+/// <summary>Tộc Thằn Lằn (Sacrifice Ritual): lộ 1 lá bài Bird để đưa 1 chiến binh từ kho sang hộp Acolytes.</summary>
+public sealed record SacrificeAction(FactionId Faction, int CardId) : GameAction(Faction);
+
+/// <summary>Tộc Thằn Lằn (Score Ritual): bỏ 1 lá bài chất Fox/Rabbit/Mouse để ghi VP theo số Garden chất đó.</summary>
+public sealed record ScoreGardensAction(FactionId Faction, int CardId) : GameAction(Faction);
 
 /// <summary>Kết thúc pha hiện tại (Birdsong → Daylight → Evening → lượt kế tiếp).</summary>
 public sealed record EndPhaseAction(FactionId Faction) : GameAction(Faction);

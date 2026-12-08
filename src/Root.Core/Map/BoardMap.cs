@@ -152,7 +152,9 @@ public sealed class BoardMap
             return ActionResult.Fail("Hai bãi trống không nối đường với nhau.");
         if (from.EffectiveWarriors(faction) < count)
             return ActionResult.Fail("Không đủ quân tại bãi xuất phát.");
-        if (from.GetRuler() != faction && to.GetRuler() != faction)
+        if (from.IsLockedBySnareFor(faction))
+            return ActionResult.Fail("Bãi xuất phát đang có bẫy Snare đã lật của Tộc Quạ — không thể di chuyển quân ra ngoài.");
+        if (faction != FactionId.CorvidConspiracy && from.GetRuler() != faction && to.GetRuler() != faction)
             return ActionResult.Fail("Phải kiểm soát bãi xuất phát hoặc bãi đích.");
         return ActionResult.Ok();
     }

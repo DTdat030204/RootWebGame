@@ -37,13 +37,24 @@ public class GameEngine
     public static IFactionLogic[] DefaultFactions() =>
         new IFactionLogic[] { new MarquiseCatLogic(), new EyrieDynastyLogic() };
 
-    public static IFactionLogic[] AllFactionLogics() => new IFactionLogic[]
+    public static IFactionLogic[] AllFactionLogics() =>
+        new IFactionLogic[]
+        {
+            new MarquiseCatLogic(),
+            new EyrieDynastyLogic(),
+            new UndergroundDuchyLogic(),
+            new LordOfTheHundredsLogic(),
+            new CorvidConspiracyLogic()
+        }
+        .Concat(CreateExtraFactions())
+        .ToArray();
+
+    private static IEnumerable<IFactionLogic> CreateExtraFactions()
     {
-        new MarquiseCatLogic(),
-        new EyrieDynastyLogic(),
-        new UndergroundDuchyLogic(),
-        new LordOfTheHundredsLogic()
-    };
+        var lizardType = typeof(GameEngine).Assembly.GetType("Root.Core.Factions.LizardCultLogic");
+        if (lizardType is not null && Activator.CreateInstance(lizardType) is IFactionLogic logic)
+            yield return logic;
+    }
 
     public GameEngine(
         IEnumerable<Clearing> clearings,
@@ -109,6 +120,10 @@ public class GameEngine
         {
             result = logic.TryEndPhase(this);
             if (result.Success) AdvancePhase();
+        }
+        else if (action is ExposePlotAction expose)
+        {
+            result = CorvidConspiracyLogic.TryHandleExpose(this, expose);
         }
         else
         {
@@ -254,7 +269,7 @@ public class GameEngine
         var hand = State.Factions[faction].Hand;
         while (hand.Count > GameState.HandLimit)
         {
-            State.DiscardPile.Add(hand[^1]);
+            State.DiscardCard(hand[^1]);
             hand.RemoveAt(hand.Count - 1);
         }
     }

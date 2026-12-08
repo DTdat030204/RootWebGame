@@ -5,5 +5,7 @@ public enum FactionId
     MarquiseCat,
     EyrieDynasty,
     UndergroundDuchy,
-    LordOfTheHundreds
+    LordOfTheHundreds,
+    CorvidConspiracy,
+    LizardCult
 }

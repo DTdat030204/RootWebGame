@@ -162,6 +162,57 @@ public sealed class HundredsState : FactionState
     }
 }
 
+public sealed class CorvidState : FactionState
+{
+    public const int ActionsPerTurn = 3;
+    public const int PlotsPerType = 2;
+
+    public override FactionId Id => FactionId.CorvidConspiracy;
+
+    /// <summary>Kho chứa 8 Plot token (mỗi loại Bomb, Snare, Extortion, Raid có 2 token).</summary>
+    public Dictionary<PlotType, int> PlotSupply { get; } =
+        Enum.GetValues<PlotType>().ToDictionary(p => p, _ => PlotsPerType);
+
+    public int ActionsRemaining { get; set; }
+    public int PlotsPlacedThisTurn { get; set; }
+    public bool RecruitedThisTurn { get; set; }
+}
+
+public sealed class LizardState : FactionState
+{
+    public const int MaxGardensPerSuit = 5;
+
+    public override FactionId Id => FactionId.LizardCult;
+
+    /// <summary>Số công trình Garden đã xây theo từng chất (Fox, Rabbit, Mouse).</summary>
+    public Dictionary<Suit, int> GardensPlaced { get; } = new()
+    {
+        { Suit.Fox, 0 },
+        { Suit.Rabbit, 0 },
+        { Suit.Mouse, 0 }
+    };
+
+    /// <summary>Chất Kẻ Bị Ruồng Bỏ (Outcast) hiện tại của Tộc Thằn Lằn.</summary>
+    public Suit OutcastSuit { get; set; } = Suit.Fox;
+
+    /// <summary>True nếu Outcast hiện đang ở trạng thái Hated Outcast (giảm 1 Acolyte cho mọi Conspiracy).</summary>
+    public bool IsHatedOutcast { get; set; }
+
+    public Suit? HatedOutcastSuit => IsHatedOutcast ? OutcastSuit : null;
+
+    /// <summary>Số tín đồ tử đạo (Acolytes) dùng để thực thi các nghi thức Crusade / Convert / Sanctify.</summary>
+    public int Acolytes { get; set; }
+
+    /// <summary>Chồng bài Tử Sĩ (Lost Souls) dùng để tính OutcastSuit vào đầu lượt kế tiếp.</summary>
+    public List<Card> LostSouls { get; } = new();
+
+    /// <summary>Các lá bài đã lộ (Reveal) trong lượt hiện tại để thực hiện Ritual — trả về tay ở Evening.</summary>
+    public HashSet<int> RevealedCardIds { get; } = new();
+
+    /// <summary>Các chất Garden đã ghi điểm (Score Gardens) trong lượt hiện tại (mỗi chất tối đa 1 lần/lượt).</summary>
+    public HashSet<Suit> ScoredSuitsThisTurn { get; } = new();
+}
+
 /// <summary>Toàn bộ trạng thái ván đấu hiện tại.</summary>
 public sealed class GameState
 {
@@ -205,6 +256,24 @@ public sealed class GameState
         Clearings = clearings.ToDictionary(c => c.Id);
     }
 
+    /// <summary>
+    /// Bỏ 1 lá bài: nếu ván đấu có mặt Lizard Cult thì bài đi vào chồng LostSouls trước khi xả sang DiscardPile ở Birdsong;
+    /// ngược lại đi thẳng vào DiscardPile.
+    /// </summary>
+    public void DiscardCard(Card card)
+    {
+        if (TurnOrder.Contains(FactionId.LizardCult) &&
+            Factions.TryGetValue(FactionId.LizardCult, out var fs) &&
+            fs is LizardState lizard)
+        {
+            lizard.LostSouls.Add(card);
+        }
+        else
+        {
+            DiscardPile.Add(card);
+        }
+    }
+
     public int GetControllingPlayer(FactionId faction) =>
         FactionControllers.TryGetValue(faction, out int p) ? p : ((int)faction % 2) + 1;
 
@@ -212,4 +281,6 @@ public sealed class GameState
     public EyrieState Eyrie => (EyrieState)Factions[FactionId.EyrieDynasty];
     public DuchyState Duchy => (DuchyState)Factions[FactionId.UndergroundDuchy];
     public HundredsState Hundreds => (HundredsState)Factions[FactionId.LordOfTheHundreds];
+    public CorvidState Corvid => (CorvidState)Factions[FactionId.CorvidConspiracy];
+    public LizardState Lizard => (LizardState)Factions[FactionId.LizardCult];
 }

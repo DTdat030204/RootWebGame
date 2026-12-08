@@ -43,3 +43,43 @@ public sealed record MobRazedEvent(
     IReadOnlyList<ItemType> LootedItems) : GameEvent;
 
 public sealed record OppressScoredEvent(int OppressedClearings, int PointsScored) : GameEvent;
+
+// --- Corvid Conspiracy Events ---
+public sealed record PlotPlacedEvent(int ClearingId, PlotType PlotType, int WarriorsSacrificed) : GameEvent;
+
+public sealed record PlotFlippedEvent(int ClearingId, PlotType PlotType, int FlipPointsScored) : GameEvent;
+
+public sealed record PlotExposedEvent(
+    FactionId Exposer,
+    int ClearingId,
+    PlotType GuessedPlot,
+    bool GuessedCorrectly) : GameEvent;
+
+public sealed record PlotRemovedEvent(
+    int ClearingId,
+    PlotType PlotType,
+    bool WasRevealed,
+    bool ByExposure) : GameEvent;
+
+public sealed record PlotsSwappedEvent(int ClearingIdA, int ClearingIdB) : GameEvent;
+
+// --- Lizard Cult Events ---
+public sealed record OutcastChangedEvent(
+    Suit PreviousSuit,
+    bool PreviousHated,
+    Suit NewSuit,
+    bool IsHated) : GameEvent;
+
+public sealed record LizardRitualPerformedEvent(
+    string RitualName,
+    int? ClearingId,
+    int AcolytesSpent,
+    int PointsScored) : GameEvent;
+
+public sealed record AcolytesGainedEvent(int Count, int TotalAcolytes, string Reason) : GameEvent;
+
+public sealed record GardenLostReactionEvent(
+    int ClearingId,
+    Suit ClearingSuit,
+    int? DiscardedCardId,
+    int BonusAcolytesGained) : GameEvent;

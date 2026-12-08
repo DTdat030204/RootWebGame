@@ -7,6 +7,21 @@ public sealed record Building(FactionId Owner, BuildingType Type);
 public sealed record Token(FactionId Owner, TokenType Type);
 
 /// <summary>
+/// Token Âm mưu (Plot) của Tộc Quạ đặt tại Clearing: có trạng thái úp mặt (IsRevealed = false) hoặc ngửa mặt (true).
+/// </summary>
+public sealed class PlotToken
+{
+    public PlotType Type { get; set; }
+    public bool IsRevealed { get; set; }
+
+    public PlotToken(PlotType type, bool isRevealed = false)
+    {
+        Type = type;
+        IsRevealed = isRevealed;
+    }
+}
+
+/// <summary>
 /// Thực thể tướng lĩnh đặc biệt của phe Lord of the Hundreds.
 /// Tính là 1 Warrior trong chiến đấu & kiểm soát vùng (Rule), có thể hồi sinh qua cơ chế Anoint.
 /// </summary>

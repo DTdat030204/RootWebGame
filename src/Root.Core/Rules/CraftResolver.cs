@@ -4,12 +4,13 @@ using Root.Core.Models;
 namespace Root.Core.Rules;
 
 /// <summary>
-/// Hệ thống chế tạo trang bị (Craft) dùng chung cho cả 4 phe:
-/// Mèo (Workshop), Chim (Roost), Chuột Chũi (Market / Citadel), Chuột Lửa (Stronghold / Mob).
+/// Hệ thống chế tạo trang bị (Craft) dùng chung cho cả 6 phe:
+/// Mèo (Workshop), Chim (Roost), Chuột Chũi (Market / Citadel), Chuột Lửa (Stronghold / Mob),
+/// Tộc Quạ (Plot token bất kỳ), Tộc Thằn Lằn (Garden tại bãi khớp OutcastSuit).
 /// </summary>
 public static class CraftResolver
 {
-    public static int CountCraftingPieces(Clearing clearing, FactionId faction) => faction switch
+    public static int CountCraftingPieces(GameState state, Clearing clearing, FactionId faction) => faction switch
     {
         FactionId.MarquiseCat => clearing.Buildings.Count(b => b.Owner == faction && b.Type == BuildingType.Workshop),
         FactionId.EyrieDynasty => clearing.Buildings.Count(b => b.Owner == faction && b.Type == BuildingType.Roost),
@@ -18,6 +19,10 @@ public static class CraftResolver
         FactionId.LordOfTheHundreds =>
             clearing.Buildings.Count(b => b.Owner == faction && b.Type == BuildingType.Stronghold) +
             clearing.CountTokens(faction, TokenType.Mob),
+        FactionId.CorvidConspiracy => clearing.Plots.Count,
+        FactionId.LizardCult => clearing.Suit == state.Lizard.OutcastSuit
+            ? clearing.Buildings.Count(b => b.Owner == faction && b.Type == BuildingType.Garden)
+            : 0,
         _ => 0
     };
 
@@ -37,7 +42,7 @@ public static class CraftResolver
         foreach (var c in engine.Board.Clearings)
         {
             if (requiredSuit != Suit.Bird && c.Suit != requiredSuit) continue;
-            int totalPieces = CountCraftingPieces(c, faction);
+            int totalPieces = CountCraftingPieces(state, c, faction);
             int used = state.CraftedClearingsThisTurn.Contains(c.Id) ? totalPieces : 0;
             int available = totalPieces - used;
             for (int i = 0; i < available; i++) candidateSlots.Add(c.Id);
@@ -50,7 +55,7 @@ public static class CraftResolver
             state.CraftedClearingsThisTurn.Add(cid);
 
         fs.Hand.Remove(card);
-        state.DiscardPile.Add(card);
+        state.DiscardCard(card);
         state.ItemSupply[item]--;
 
         int pointsScored = 0;

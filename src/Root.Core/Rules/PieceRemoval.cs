@@ -5,8 +5,8 @@ using Root.Core.Models;
 namespace Root.Core.Rules;
 
 /// <summary>
-/// Xử lý tập trung việc loại bỏ công trình và token trên bản đồ (dùng chung cho BattleResolver và Mob Raze)
-/// để mọi trigger liên phe (như Price of Failure của Chuột Chũi) luôn được kích hoạt nhất quán.
+/// Xử lý tập trung việc loại bỏ công trình, token và Plot trên bản đồ (dùng chung cho BattleResolver, Mob Raze, Bomb, Sanctify, Expose)
+/// để mọi trigger liên phe (Price of Failure của Chuột Chũi, Raid của Quạ, Fear of the Faithful của Thằn Lằn) luôn kích hoạt nhất quán.
 /// </summary>
 public static class PieceRemoval
 {
@@ -29,6 +29,9 @@ public static class PieceRemoval
             case HundredsState h when building.Type == BuildingType.Stronghold:
                 h.StrongholdsPlaced--;
                 break;
+            case LizardState l when building.Type == BuildingType.Garden && l.GardensPlaced.ContainsKey(clearing.Suit):
+                l.GardensPlaced[clearing.Suit] = Math.Max(0, l.GardensPlaced[clearing.Suit] - 1);
+                break;
         }
 
         emit?.Invoke(new BuildingDestroyedEvent(building.Owner, building.Type, clearing.Id));
@@ -37,6 +40,13 @@ public static class PieceRemoval
             building.Type is BuildingType.Citadel or BuildingType.Market)
         {
             MinisterCatalog.ApplyPriceOfFailure(state, emit);
+        }
+
+        if (building.Owner == FactionId.LizardCult &&
+            building.Type == BuildingType.Garden &&
+            fs is LizardState lizard)
+        {
+            ApplyLizardGardenLostReaction(state, lizard, clearing, emit);
         }
     }
 
@@ -57,5 +67,74 @@ public static class PieceRemoval
                 h.MobSupply = Math.Min(HundredsState.MaxMobs, h.MobSupply + 1);
                 break;
         }
+    }
+
+    /// <summary>
+    /// Loại bỏ 1 Plot token của Tộc Quạ khỏi bãi trống và trả về kho Plot.
+    /// Nếu là Plot Raid bị phá huỷ KHÔNG phải do Expose (vd: bị đánh sập trong Battle / Raze),
+    /// tự động đặt 1 quân Quạ vào mỗi bãi trống kề.
+    /// </summary>
+    public static void DestroyPlot(
+        GameState state,
+        Clearing clearing,
+        PlotToken plot,
+        bool byExposure = false,
+        Action<GameEvent>? emit = null)
+    {
+        if (!clearing.Plots.Remove(plot)) return;
+
+        if (state.Factions.TryGetValue(FactionId.CorvidConspiracy, out var fs) && fs is CorvidState corvid)
+        {
+            corvid.PlotSupply[plot.Type] = Math.Min(CorvidState.PlotsPerType, corvid.PlotSupply[plot.Type] + 1);
+
+            if (plot.Type == PlotType.Raid && !byExposure)
+            {
+                int spawned = 0;
+                foreach (int adjId in clearing.ConnectedClearings)
+                {
+                    if (corvid.WarriorSupply <= 0) break;
+                    if (!state.Clearings.TryGetValue(adjId, out var adj) || adj.IsBurrow) continue;
+                    if (adj.IsLockedBySnareFor(FactionId.CorvidConspiracy)) continue;
+                    adj.Warriors[FactionId.CorvidConspiracy]++;
+                    corvid.WarriorSupply--;
+                    spawned++;
+                }
+                if (spawned > 0)
+                    state.Log.Add($"Tộc Quạ (Raid): Plot Raid bị phá tại bãi {clearing.Id} ⇒ gọi {spawned} quân Quạ ở các bãi kề!");
+            }
+        }
+
+        emit?.Invoke(new PlotRemovedEvent(clearing.Id, plot.Type, plot.IsRevealed, byExposure));
+    }
+
+    private static void ApplyLizardGardenLostReaction(
+        GameState state,
+        LizardState lizard,
+        Clearing clearing,
+        Action<GameEvent>? emit)
+    {
+        int? discardedCardId = null;
+        if (lizard.Hand.Count > 0)
+        {
+            var lostCard = lizard.Hand[^1];
+            lizard.Hand.RemoveAt(lizard.Hand.Count - 1);
+            lizard.RevealedCardIds.Remove(lostCard.Id);
+            state.DiscardCard(lostCard);
+            discardedCardId = lostCard.Id;
+        }
+
+        int bonusAcolytes = 0;
+        if (lizard.IsHatedOutcast && clearing.Suit == lizard.OutcastSuit && lizard.WarriorSupply > 0)
+        {
+            lizard.WarriorSupply--;
+            lizard.Acolytes++;
+            bonusAcolytes = 1;
+            emit?.Invoke(new AcolytesGainedEvent(1, lizard.Acolytes, "Mất Garden tại bãi Hated Outcast"));
+        }
+
+        state.Log.Add($"Tộc Thằn Lằn (Fear of the Faithful): mất Garden tại bãi {clearing.Id} ({clearing.Suit})" +
+                      $"{(discardedCardId.HasValue ? ", mất 1 lá bài trên tay" : "")}" +
+                      $"{(bonusAcolytes > 0 ? $", +{bonusAcolytes} Acolyte tử đạo" : "")}.");
+        emit?.Invoke(new GardenLostReactionEvent(clearing.Id, clearing.Suit, discardedCardId, bonusAcolytes));
     }
 }

@@ -12,9 +12,8 @@ public sealed record BattleResult(
 /// <summary>
 /// Giải quyết trận đánh dùng chung cho mọi phe:
 /// kẻ tấn công lấy xúc xắc cao, phòng thủ lấy xúc xắc thấp, số hit cơ bản tối đa bằng EffectiveWarriors
-/// (bao gồm cả Warlord). Phòng thủ không có quân → +1 hit (Defenseless). Hỗ trợ BattleModifiers (Moods).
-/// Hit loại quân lính thường trước, sau đó Warlord (nếu hết quân thường), tiếp theo là công trình rồi token.
-/// Mỗi công trình/token bị phá = +1 VP.
+/// (bao gồm cả Warlord). Phòng thủ không có quân → +1 hit (Defenseless). Hỗ trợ BattleModifiers (Moods / Embedded Agents).
+/// Hit loại quân lính thường trước, sau đó Warlord, công trình, rồi token / Plot. Mỗi công trình/token/Plot bị phá = +1 VP.
 /// </summary>
 public static class BattleResolver
 {
@@ -59,8 +58,8 @@ public static class BattleResolver
         int hitsOnDefender = Math.Max(0, rawHitsOnDefender - defMod.HitsIgnored);
         int hitsOnAttacker = Math.Max(0, rawHitsOnAttacker - atkMod.HitsIgnored);
 
-        int attackerScored = ApplyHits(state, c, defender, hitsOnDefender, emit);
-        int defenderScored = ApplyHits(state, c, attacker, hitsOnAttacker, emit);
+        int attackerScored = ApplyHits(state, c, defender, hitsOnDefender, isDefender: true, emit);
+        int defenderScored = ApplyHits(state, c, attacker, hitsOnAttacker, isDefender: false, emit);
 
         state.Factions[attacker].VictoryPoints += attackerScored;
         state.Factions[defender].VictoryPoints += defenderScored;
@@ -70,16 +69,37 @@ public static class BattleResolver
     }
 
     /// <summary>Loại quân cờ của <paramref name="victim"/>; trả về số VP đối thủ ghi được.</summary>
-    private static int ApplyHits(GameState state, Clearing c, FactionId victim, int hits, Action<GameEvent>? emit)
+    private static int ApplyHits(GameState state, Clearing c, FactionId victim, int hits, bool isDefender, Action<GameEvent>? emit)
     {
         int points = 0;
         var fs = state.Factions[victim];
 
         // 1. Quân lính thường hấp thụ sát thương trước.
         int warriorLoss = Math.Min(hits, c.Warriors[victim]);
-        c.Warriors[victim] -= warriorLoss;
-        fs.WarriorSupply += warriorLoss;
-        hits -= warriorLoss;
+        if (warriorLoss > 0)
+        {
+            c.Warriors[victim] -= warriorLoss;
+            hits -= warriorLoss;
+
+            // Revenge của Tộc Thằn Lằn: lính tử trận khi phòng thủ chuyển sang hộp Acolytes thay vì về kho thường!
+            if (isDefender && victim == FactionId.LizardCult && fs is LizardState lizard)
+            {
+                lizard.Acolytes += warriorLoss;
+                int gained = warriorLoss;
+                if (lizard.IsHatedOutcast && c.Suit == lizard.OutcastSuit && lizard.WarriorSupply > 0)
+                {
+                    lizard.WarriorSupply--;
+                    lizard.Acolytes++;
+                    gained++;
+                }
+                state.Log.Add($"Tộc Thằn Lằn (Revenge): {warriorLoss} lính tử trận phòng thủ ⇒ +{gained} Acolytes (tổng {lizard.Acolytes}).");
+                emit?.Invoke(new AcolytesGainedEvent(gained, lizard.Acolytes, "Revenge khi phòng thủ"));
+            }
+            else
+            {
+                fs.WarriorSupply += warriorLoss;
+            }
+        }
 
         // 2. Warlord chỉ bị hạ gục khi không còn quân thường của Chuột Lửa tại ô đó.
         if (hits > 0 && victim == FactionId.LordOfTheHundreds && c.HasWarlord)
@@ -90,7 +110,7 @@ public static class BattleResolver
             hits--;
         }
 
-        // 3. Công trình (+1 VP mỗi công trình bị phá; kích hoạt Price of Failure nếu là Chuột Chũi).
+        // 3. Công trình (+1 VP mỗi công trình bị phá; kích hoạt Price of Failure hoặc Fear of the Faithful).
         while (hits > 0 && c.Buildings.FirstOrDefault(x => x.Owner == victim) is { } building)
         {
             PieceRemoval.DestroyBuilding(state, c, building, emit);
@@ -98,12 +118,23 @@ public static class BattleResolver
             hits--;
         }
 
-        // 4. Token (+1 VP mỗi token bị phá).
+        // 4. Token thường (+1 VP mỗi token bị phá).
         while (hits > 0 && c.Tokens.FirstOrDefault(t => t.Owner == victim) is { } token)
         {
             PieceRemoval.DestroyToken(state, c, token);
             points++;
             hits--;
+        }
+
+        // 5. Plot token của Tộc Quạ (+1 VP mỗi Plot bị phá; Raid bị phá trong trận tự gọi quân ở bãi kề).
+        if (victim == FactionId.CorvidConspiracy)
+        {
+            while (hits > 0 && c.Plots.FirstOrDefault() is { } plot)
+            {
+                PieceRemoval.DestroyPlot(state, c, plot, byExposure: false, emit);
+                points++;
+                hits--;
+            }
         }
 
         return points;
