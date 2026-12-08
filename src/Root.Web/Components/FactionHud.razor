@@ -1,4 +1,4 @@
-@* Bảng HUD từng phe: hỗ trợ Mèo, Chim (Decree), Chuột Chũi (Burrow & Ministers) và Chuột Lửa (Hoard & Moods) *@
+@* Bảng HUD từng phe: hỗ trợ đầy đủ cả 6 phe trong Root.Core *@
 <aside class="faction-hud faction-@State.Id @(IsActive ? "active" : "")">
     <div class="fh-header">
         <span class="fh-name">
@@ -40,6 +40,20 @@
             <span title="Vị trí Warlord & Mood">
                 👑@(hundreds.WarlordClearingId?.ToString() ?? "💀")
                 @if (hundreds.ActiveMood is MoodType m) { <b>[@m]</b> }
+            </span>
+        }
+        else if (State is CorvidState corvid)
+        {
+            <span title="Plot còn trong kho">
+                💣@corvid.PlotSupply[PlotType.Bomb] 🪤@corvid.PlotSupply[PlotType.Snare] 💰@corvid.PlotSupply[PlotType.Extortion] ⚔@corvid.PlotSupply[PlotType.Raid]
+            </span>
+        }
+        else if (State is LizardState lizard)
+        {
+            <span title="Outcast hiện tại">@SuitIcon(lizard.OutcastSuit) @lizard.OutcastSuit @(lizard.IsHatedOutcast ? "🔥" : "")</span>
+            <span title="Acolytes & Lost Souls">🙏@lizard.Acolytes · 💀@lizard.LostSouls.Count</span>
+            <span title="Gardens theo chất">
+                🌿🦊@lizard.GardensPlaced[Suit.Fox] 🐰@lizard.GardensPlaced[Suit.Rabbit] 🐭@lizard.GardensPlaced[Suit.Mouse]
             </span>
         }
     </div>
@@ -121,7 +135,7 @@
     }
 
     @* Bài trên tay của phe đang đi *@
-    @if (IsActive)
+    @if (IsActive && State.Hand.Count > 0)
     {
         <div class="hand">
             @foreach (var card in State.Hand)
@@ -129,7 +143,6 @@
                 bool selected = CanSwayCards ? _swayCardIds.Contains(card.Id) : card.Id == _selectedCardId;
                 <div class="card-wrap">
                     <button class="card suit-@card.Suit @(selected ? "selected" : "")"
-                            disabled="@(!CanAddToDecree && !CanSwayCards)"
                             @onclick="() => ToggleCard(card.Id)">
                         <span class="suit-icon">@SuitIcon(card.Suit)</span> @card.Name
                     </button>
@@ -137,6 +150,19 @@
                     {
                         <button class="craft-btn" title="Craft @item (+@card.CraftPoints VP / Hoard)"
                                 @onclick="() => OnCraftCard.InvokeAsync(card.Id)">🛠@item</button>
+                    }
+                    @if (State is LizardState lz && Phase == TurnPhase.Daylight && !lz.RevealedCardIds.Contains(card.Id))
+                    {
+                        if (card.Suit == Suit.Bird)
+                        {
+                            <button class="craft-btn" title="Sacrifice: lộ bài Bird nhận +1 Acolyte"
+                                    @onclick="() => OnLizardSacrifice.InvokeAsync(card.Id)">🙏</button>
+                        }
+                        else if (lz.GardensPlaced[card.Suit] >= 2 && !lz.ScoredSuitsThisTurn.Contains(card.Suit))
+                        {
+                            <button class="craft-btn" title="Score Gardens chất @card.Suit"
+                                    @onclick="() => OnLizardScore.InvokeAsync(card.Id)">🌿+VP</button>
+                        }
                     }
                 </div>
             }
@@ -150,11 +176,14 @@
     [Parameter] public int BurrowWarriors { get; set; }
     [Parameter] public bool IsActive { get; set; }
     [Parameter] public TurnPhase Phase { get; set; }
+    [Parameter] public EventCallback<int?> SelectedCardChanged { get; set; }
     [Parameter] public EventCallback<(int CardId, DecreeColumn Column)> OnAddToDecree { get; set; }
     [Parameter] public EventCallback<(MinisterId Minister, IReadOnlyList<int> CardIds)> OnSwayMinister { get; set; }
     [Parameter] public EventCallback<MinisterId> OnUseMinister { get; set; }
     [Parameter] public EventCallback<MoodType> OnSelectMood { get; set; }
     [Parameter] public EventCallback<int> OnCraftCard { get; set; }
+    [Parameter] public EventCallback<int> OnLizardSacrifice { get; set; }
+    [Parameter] public EventCallback<int> OnLizardScore { get; set; }
 
     private int? _selectedCardId;
     private readonly HashSet<int> _swayCardIds = new();
@@ -162,16 +191,14 @@
     private bool CanAddToDecree => IsActive && State is EyrieState && Phase == TurnPhase.Birdsong;
     private bool CanSwayCards => IsActive && State is DuchyState ds && Phase == TurnPhase.Daylight && !ds.SwayedThisTurn;
 
-    private void ToggleCard(int cardId)
+    private async Task ToggleCard(int cardId)
     {
         if (CanSwayCards)
         {
             if (!_swayCardIds.Remove(cardId)) _swayCardIds.Add(cardId);
         }
-        else if (CanAddToDecree)
-        {
-            _selectedCardId = _selectedCardId == cardId ? null : cardId;
-        }
+        _selectedCardId = _selectedCardId == cardId ? null : cardId;
+        await SelectedCardChanged.InvokeAsync(_selectedCardId);
     }
 
     private async Task Sway(MinisterId minister)
@@ -185,6 +212,7 @@
     {
         if (_selectedCardId is not int id) return;
         _selectedCardId = null;
+        await SelectedCardChanged.InvokeAsync(null);
         await OnAddToDecree.InvokeAsync((id, column));
     }
 

@@ -241,13 +241,15 @@ public sealed class GameState
 
     public FactionId CurrentTurn { get; set; }
     public TurnPhase CurrentPhase { get; set; } = TurnPhase.Birdsong;
+    public MatchPhase MatchPhase { get; set; } = MatchPhase.InProgress;
+    public SetupState Setup { get; } = new();
     public int RoundNumber { get; set; } = 1;
 
     public List<Card> Deck { get; } = new();
     public List<Card> DiscardPile { get; } = new();
 
     public FactionId? Winner { get; set; }
-    public bool IsGameOver => Winner.HasValue;
+    public bool IsGameOver => Winner.HasValue || MatchPhase == MatchPhase.GameOver;
 
     public List<string> Log { get; } = new();
 

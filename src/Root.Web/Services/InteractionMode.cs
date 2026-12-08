@@ -10,5 +10,12 @@ public enum InteractionMode
     Recruit,
     Dig,
     InciteMob,
-    Anoint
+    Anoint,
+    PlacePlot,
+    FlipPlot,
+    Trick,
+    ExposePlot,
+    Crusade,
+    Convert,
+    Sanctify
 }

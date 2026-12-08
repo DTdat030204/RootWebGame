@@ -18,14 +18,19 @@ public sealed record ClearingDefView(
 
 public sealed record BuildingView(string Owner, string Type);
 
+public sealed record PlotView(string Type, bool IsRevealed);
+
 public sealed record ClearingStateView(
     int Id,
     int Cat,
     int Eyrie,
     int Duchy,
     int Hundreds,
+    int Corvid,
+    int Lizard,
     bool HasWarlord,
     IReadOnlyList<BuildingView> Buildings,
+    IReadOnlyList<PlotView> Plots,
     int Wood,
     bool Keep,
     bool Tunnel,
@@ -52,8 +57,11 @@ public static class ViewMapper
                 c.Warriors[FactionId.EyrieDynasty],
                 c.Warriors[FactionId.UndergroundDuchy],
                 c.Warriors[FactionId.LordOfTheHundreds],
+                c.Warriors[FactionId.CorvidConspiracy],
+                c.Warriors[FactionId.LizardCult],
                 c.HasWarlord,
                 c.Buildings.Select(b => new BuildingView(b.Owner.ToString(), b.Type.ToString())).ToList(),
+                c.Plots.Select(p => new PlotView(p.Type.ToString(), p.IsRevealed)).ToList(),
                 c.Tokens.Count(t => t.Type == TokenType.Wood),
                 c.Tokens.Any(t => t.Type == TokenType.Keep),
                 c.Tokens.Any(t => t.Type == TokenType.Tunnel),

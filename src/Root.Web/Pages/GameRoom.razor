@@ -4,7 +4,7 @@
 @inject GameSession Session
 @inject ThreeJsInterop Three
 
-<PageTitle>Root — Woodland Online (4 Factions)</PageTitle>
+<PageTitle>Root — Woodland Online</PageTitle>
 
 <div class="game-room">
     @* Canvas 3D luôn được render để có ElementReference cho Three.js *@
@@ -16,71 +16,97 @@
     }
     else
     {
-        <TopBanner Engine="Engine" FourFactionMode="Session.FourFactionMode"
-                   Hint="@Hint" Error="@Session.LastError"
-                   OnDismissError="Session.ClearError" OnNewGame="NewGame" />
+        <TopBanner Engine="Engine"
+                   Hint="@Hint"
+                   Error="@Session.LastError"
+                   OnDismissError="Session.ClearError"
+                   OnOpenSetupLobby="OpenSetupLobby" />
 
-        <div class="hud-left">
-            @foreach (var fs in Engine.State.TurnOrder.Select(id => Engine.State.Factions[id]))
-            {
-                <FactionHud State="fs"
-                            PlayerNumber="@Engine.State.GetControllingPlayer(fs.Id)"
-                            BurrowWarriors="@Engine.Board.Burrow.Warriors[FactionId.UndergroundDuchy]"
-                            IsActive="@(fs.Id == Engine.CurrentTurn)"
-                            Phase="Engine.CurrentPhase"
-                            OnAddToDecree="AddToDecree"
-                            OnSwayMinister="SwayMinister"
-                            OnUseMinister="UseMinister"
-                            OnSelectMood="SelectMood"
-                            OnCraftCard="CraftCard" />
-            }
-        </div>
-
-        <div class="hud-right">
-            @if (_selected is int sel && Engine.Board.TryGetNode(sel, out var c))
-            {
-                <div class="clearing-info">
-                    @if (c.IsBurrow)
-                    {
-                        <h4>🕳 Hang ngầm (The Burrow)</h4>
-                        <div>Kiểm soát: <b>UndergroundDuchy</b></div>
-                        <div>🐾 Quân Chuột Chũi: <b>@c.Warriors[FactionId.UndergroundDuchy]</b></div>
-                        <div>Nối trực tiếp tới @Engine.Board.Neighbors(BoardMap.BurrowId).Count() bãi có Tunnel.</div>
-                    }
-                    else
-                    {
-                        <h4>@FactionHud.SuitIcon(c.Suit) Bãi trống @c.Id <small>(@c.Suit)</small></h4>
-                        <div>Kiểm soát: <b>@(c.GetRuler()?.ToString() ?? "—")</b></div>
-                        <div>Ô xây: @c.Buildings.Count/@c.BuildingSlots</div>
-                        <div>
-                            🐱 @c.Warriors[FactionId.MarquiseCat]
-                            · 🦅 @c.Warriors[FactionId.EyrieDynasty]
-                            · 🐾 @c.Warriors[FactionId.UndergroundDuchy]
-                            · 🔥 @c.Warriors[FactionId.LordOfTheHundreds] @(c.HasWarlord ? "(+👑Warlord)" : "")
-                        </div>
-                        @if (c.Buildings.Count > 0) { <div>🏠 @string.Join(", ", c.Buildings.Select(b => b.Type))</div> }
-                        @if (c.Tokens.Count > 0) { <div>🪙 @string.Join(", ", c.Tokens.GroupBy(t => t.Type).Select(g => $"{g.Key}×{g.Count()}"))</div> }
-                        @if (c.Items.Count > 0) { <div>📦 Phế tích: @string.Join(", ", c.Items)</div> }
-                    }
-                </div>
-            }
-            <div class="game-log">
-                @foreach (var line in Engine.State.Log.TakeLast(16).Reverse())
+        @if (Engine.MatchPhase == MatchPhase.Lobby)
+        {
+            <SetupLobby Setup="Engine.State.Setup"
+                        Error="@Session.LastError"
+                        OnDismissError="Session.ClearError"
+                        OnConfigure="ConfigureLobby"
+                        OnAssignSlot="AssignSlot"
+                        OnStartMatch="StartMatchFromLobby" />
+        }
+        else
+        {
+            <div class="hud-left">
+                @foreach (var fs in Engine.State.TurnOrder.Select(id => Engine.State.Factions[id]))
                 {
-                    <div>@line</div>
+                    <FactionHud State="fs"
+                                PlayerNumber="@Engine.State.GetControllingPlayer(fs.Id)"
+                                BurrowWarriors="@Engine.Board.Burrow.Warriors[FactionId.UndergroundDuchy]"
+                                IsActive="@(Engine.MatchPhase == MatchPhase.InProgress && fs.Id == Engine.CurrentTurn)"
+                                Phase="Engine.CurrentPhase"
+                                SelectedCardChanged="id => _activeHandCardId = id"
+                                OnAddToDecree="AddToDecree"
+                                OnSwayMinister="SwayMinister"
+                                OnUseMinister="UseMinister"
+                                OnSelectMood="SelectMood"
+                                OnCraftCard="CraftCard"
+                                OnLizardSacrifice="LizardSacrifice"
+                                OnLizardScore="LizardScore" />
                 }
             </div>
-        </div>
 
-        <ActionBar Engine="Engine"
-                   Mode="_mode" ModeChanged="SetMode"
-                   @bind-MoveCount="_moveCount"
-                   @bind-IncludeWarlord="_includeWarlord"
-                   @bind-BuildType="_buildType"
-                   @bind-TargetDefender="_targetDefender"
-                   OnInstantRecruit="InstantRecruit"
-                   OnSelectBurrow="() => OnClearingClicked(BoardMap.BurrowId)"
-                   OnEndPhase="EndPhase" />
+            <div class="hud-right">
+                @if (_selected is int sel && Engine.Board.TryGetNode(sel, out var c))
+                {
+                    <div class="clearing-info">
+                        @if (c.IsBurrow)
+                        {
+                            <h4>🕳 Hang ngầm (The Burrow)</h4>
+                            <div>Kiểm soát: <b>UndergroundDuchy</b></div>
+                            <div>🐾 Quân Chuột Chũi: <b>@c.Warriors[FactionId.UndergroundDuchy]</b></div>
+                            <div>Nối trực tiếp tới @Engine.Board.Neighbors(BoardMap.BurrowId).Count() bãi có Tunnel.</div>
+                        }
+                        else
+                        {
+                            <h4>@FactionHud.SuitIcon(c.Suit) Bãi trống @c.Id <small>(@c.Suit)</small></h4>
+                            <div>Kiểm soát: <b>@(c.GetRuler()?.ToString() ?? "—")</b></div>
+                            <div>Ô xây: @c.Buildings.Count/@c.BuildingSlots</div>
+                            <div>
+                                🐱 @c.Warriors[FactionId.MarquiseCat]
+                                · 🦅 @c.Warriors[FactionId.EyrieDynasty]
+                                · 🐾 @c.Warriors[FactionId.UndergroundDuchy]
+                                · 🔥 @c.Warriors[FactionId.LordOfTheHundreds] @(c.HasWarlord ? "(+👑)" : "")
+                                · 🐦‍⬛ @c.Warriors[FactionId.CorvidConspiracy]
+                                · 🦎 @c.Warriors[FactionId.LizardCult]
+                            </div>
+                            @if (c.Buildings.Count > 0) { <div>🏠 @string.Join(", ", c.Buildings.Select(b => b.Type))</div> }
+                            @if (c.Tokens.Count > 0) { <div>🪙 @string.Join(", ", c.Tokens.GroupBy(t => t.Type).Select(g => $"{g.Key}×{g.Count()}"))</div> }
+                            @if (c.Plots.Count > 0)
+                            {
+                                <div>🎭 Plot: @string.Join(", ", c.Plots.Select(p => p.IsRevealed ? $"{p.Type} (Ngửa)" : "Úp mặt (?)"))</div>
+                            }
+                            @if (c.Items.Count > 0) { <div>📦 Phế tích: @string.Join(", ", c.Items)</div> }
+                        }
+                    </div>
+                }
+                <div class="game-log">
+                    @foreach (var line in Engine.State.Log.TakeLast(16).Reverse())
+                    {
+                        <div>@line</div>
+                    }
+                </div>
+            </div>
+
+            <ActionBar Engine="Engine"
+                       Mode="_mode" ModeChanged="SetMode"
+                       @bind-MoveCount="_moveCount"
+                       @bind-IncludeWarlord="_includeWarlord"
+                       @bind-BuildType="_buildType"
+                       @bind-SelectedPlotType="_selectedPlotType"
+                       @bind-TargetDefender="_targetDefender"
+                       OnInstantRecruit="InstantRecruit"
+                       OnSelectBurrow="() => OnClearingClicked(BoardMap.BurrowId)"
+                       OnAutoSetupCurrent="AutoSetupCurrent"
+                       OnAutoSetupAll="AutoSetupAll"
+                       OnEndPhase="EndPhase" />
+        }
     }
 </div>
 
@@ -90,18 +116,16 @@
 
     private InteractionMode _mode = InteractionMode.None;
     private int? _selected;
+    private int? _activeHandCardId;
     private int _moveCount = 1;
     private bool _includeWarlord = true;
     private BuildingType _buildType = BuildingType.Sawmill;
+    private PlotType _selectedPlotType = PlotType.Bomb;
     private FactionId _targetDefender = FactionId.EyrieDynasty;
 
     private GameEngine? Engine => Session.Engine;
 
-    protected override async Task OnInitializedAsync()
-    {
-        await Session.LoadAsync();
-        SyncDefaultsForTurn();
-    }
+    protected override async Task OnInitializedAsync() => await Session.LoadAsync();
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -114,7 +138,6 @@
         await SyncBoardAsync();
     }
 
-    /// <summary>Gửi snapshot trạng thái + highlight sang Three.js.</summary>
     private async Task SyncBoardAsync()
     {
         if (Engine is null) return;
@@ -122,17 +145,80 @@
         await Three.HighlightAsync(_selected, Targets());
     }
 
-    private IEnumerable<int> Targets() =>
-        _mode == InteractionMode.Move && _selected is int from && Engine is not null
-            ? Engine.Board.NeighborsFor(from, Engine.CurrentTurn).Select(n => n.Id)
-            : Enumerable.Empty<int>();
+    private IEnumerable<int> Targets()
+    {
+        if (Engine is null) return Enumerable.Empty<int>();
+        if (Engine.MatchPhase == MatchPhase.BoardSetup)
+            return Engine.GetValidSetupClearings();
 
-    // ------------------------------------------------------------------ Click từ bản đồ 3D (bao gồm Burrow Id = 0)
+        if ((_mode == InteractionMode.Move || _mode == InteractionMode.Crusade) && _selected is int from)
+            return Engine.Board.NeighborsFor(from, Engine.CurrentTurn).Select(n => n.Id);
+
+        return Enumerable.Empty<int>();
+    }
+
+    // ------------------------------------------------------------------ Lobby & BoardSetup Commands
+
+    private void OpenSetupLobby()
+    {
+        int players = Engine?.State.Setup.PlayerCount ?? 2;
+        int perPlayer = Engine?.State.Setup.FactionsPerPlayer ?? 2;
+        Session.ResetToLobby(players, perPlayer);
+        _mode = InteractionMode.None;
+        _selected = null;
+    }
+
+    private void ConfigureLobby((int PlayerCount, int FactionsPerPlayer) cfg) =>
+        Session.Apply(new ConfigureLobbyAction(cfg.PlayerCount, cfg.FactionsPerPlayer));
+
+    private void AssignSlot((int SlotIndex, FactionId Faction) args) =>
+        Session.Apply(new AssignSlotFactionAction(args.SlotIndex, args.Faction));
+
+    private void StartMatchFromLobby(bool autoPlaceAll)
+    {
+        if (Session.Apply(new StartMatchSetupAction(autoPlaceAll)))
+        {
+            _mode = InteractionMode.None;
+            _selected = null;
+            SyncDefaultsForTurn();
+        }
+    }
+
+    private void AutoSetupCurrent()
+    {
+        if (Engine?.State.Setup.CurrentSetupFaction is not FactionId f) return;
+        if (Session.Apply(new PlaceStartingPiecesAction(f, ClearingId: null)))
+            SyncDefaultsForTurn();
+    }
+
+    private void AutoSetupAll()
+    {
+        if (Session.Apply(new AutoCompleteRemainingSetupAction()))
+            SyncDefaultsForTurn();
+    }
+
+    // ------------------------------------------------------------------ Click từ bản đồ 3D
 
     [JSInvokable]
     public Task OnClearingClicked(int clearingId)
     {
-        if (Engine is null) return Task.CompletedTask;
+        if (Engine is null || Engine.MatchPhase == MatchPhase.Lobby) return Task.CompletedTask;
+
+        // Đang ở bước đặt quân ban đầu trên bản đồ 3D
+        if (Engine.MatchPhase == MatchPhase.BoardSetup)
+        {
+            if (Engine.State.Setup.CurrentSetupFaction is FactionId setupFaction)
+            {
+                if (Session.Apply(new PlaceStartingPiecesAction(setupFaction, clearingId)))
+                {
+                    _selected = clearingId;
+                    SyncDefaultsForTurn();
+                }
+            }
+            StateHasChanged();
+            return Task.CompletedTask;
+        }
+
         var me = Engine.CurrentTurn;
 
         switch (_mode)
@@ -147,8 +233,7 @@
                 break;
 
             case InteractionMode.Battle:
-                var defender = PickDefenderAt(clearingId, me);
-                Session.Apply(new BattleAction(me, clearingId, defender));
+                Session.Apply(new BattleAction(me, clearingId, PickDefenderAt(clearingId, me)));
                 _selected = clearingId;
                 break;
 
@@ -157,6 +242,7 @@
                 {
                     FactionId.EyrieDynasty => BuildingType.Roost,
                     FactionId.LordOfTheHundreds => BuildingType.Stronghold,
+                    FactionId.LizardCult => BuildingType.Garden,
                     _ => _buildType
                 };
                 Session.Apply(new BuildAction(me, clearingId, type));
@@ -164,23 +250,76 @@
                 break;
 
             case InteractionMode.Recruit:
-                Session.Apply(new RecruitAction(me, clearingId));
+                Session.Apply(new RecruitAction(me, clearingId, _activeHandCardId));
                 _selected = clearingId;
                 break;
 
             case InteractionMode.Dig:
-                Session.Apply(new DigAction(me, clearingId));
+                Session.Apply(new DigAction(me, clearingId, _activeHandCardId));
                 _selected = clearingId;
                 break;
 
             case InteractionMode.InciteMob:
-                Session.Apply(new InciteMobAction(me, clearingId));
+                Session.Apply(new InciteMobAction(me, clearingId, _activeHandCardId));
                 _selected = clearingId;
                 break;
 
             case InteractionMode.Anoint:
                 if (Session.Apply(new AnointAction(me, clearingId)))
                     _mode = InteractionMode.None;
+                _selected = clearingId;
+                break;
+
+            case InteractionMode.PlacePlot:
+                Session.Apply(new PlacePlotAction(me, clearingId, _selectedPlotType));
+                _selected = clearingId;
+                break;
+
+            case InteractionMode.FlipPlot:
+                Session.Apply(new FlipPlotAction(me, clearingId));
+                _selected = clearingId;
+                break;
+
+            case InteractionMode.Trick when _selected is int plotA && plotA != clearingId:
+                if (Session.Apply(new TrickAction(me, plotA, clearingId)))
+                    _selected = null;
+                else
+                    _selected = clearingId;
+                break;
+
+            case InteractionMode.ExposePlot:
+                var cardId = _activeHandCardId ?? FindMatchingHandCardId(me, clearingId);
+                if (cardId.HasValue)
+                    Session.Apply(new ExposePlotAction(me, clearingId, _selectedPlotType, cardId.Value));
+                else
+                    Session.Apply(new ExposePlotAction(me, clearingId, _selectedPlotType, -1));
+                _selected = clearingId;
+                break;
+
+            case InteractionMode.Crusade when _selected is int crusadeFrom:
+                if (crusadeFrom == clearingId)
+                {
+                    Session.Apply(new CrusadeAction(me, crusadeFrom, BattleDefender: PickDefenderAt(clearingId, me)));
+                    _selected = null;
+                }
+                else
+                {
+                    FactionId? def = Engine.Board.TryGet(clearingId, out var dest) &&
+                                     Engine.State.TurnOrder.Any(f => f != me && dest.HasAnyPiece(f))
+                        ? PickDefenderAt(clearingId, me)
+                        : null;
+                    if (Session.Apply(new CrusadeAction(me, crusadeFrom, clearingId, _moveCount, def)))
+                        _selected = null;
+                }
+                break;
+
+            case InteractionMode.Convert:
+                Session.Apply(new ConvertAction(me, clearingId, PickDefenderAt(clearingId, me)));
+                _selected = clearingId;
+                break;
+
+            case InteractionMode.Sanctify:
+                Session.Apply(new SanctifyAction(me, clearingId, PickDefenderAt(clearingId, me)));
                 _selected = clearingId;
                 break;
 
@@ -191,6 +330,12 @@
 
         StateHasChanged();
         return Task.CompletedTask;
+    }
+
+    private int? FindMatchingHandCardId(FactionId faction, int clearingId)
+    {
+        if (Engine is null || !Engine.Board.TryGet(clearingId, out var c)) return null;
+        return Engine.State.Factions[faction].Hand.FirstOrDefault(card => card.Matches(c.Suit))?.Id;
     }
 
     private FactionId PickDefenderAt(int clearingId, FactionId attacker)
@@ -207,7 +352,8 @@
     private void SetMode(InteractionMode mode)
     {
         _mode = mode;
-        if (mode != InteractionMode.Move) _selected = null;
+        if (mode is not (InteractionMode.Move or InteractionMode.Trick or InteractionMode.Crusade))
+            _selected = null;
     }
 
     private void InstantRecruit()
@@ -224,18 +370,20 @@
         {
             _mode = InteractionMode.None;
             _selected = null;
+            _activeHandCardId = null;
             if (Engine.CurrentTurn != prevTurn) SyncDefaultsForTurn();
         }
     }
 
     private void SyncDefaultsForTurn()
     {
-        if (Engine is null) return;
+        if (Engine is null || Engine.State.TurnOrder.Count == 0) return;
         _buildType = Engine.CurrentTurn switch
         {
             FactionId.MarquiseCat => BuildingType.Sawmill,
             FactionId.UndergroundDuchy => BuildingType.Citadel,
             FactionId.LordOfTheHundreds => BuildingType.Stronghold,
+            FactionId.LizardCult => BuildingType.Garden,
             _ => BuildingType.Roost
         };
         _targetDefender = Engine.State.TurnOrder.FirstOrDefault(f => f != Engine.CurrentTurn);
@@ -259,19 +407,20 @@
         Session.Apply(new CraftAction(Engine.CurrentTurn, cardId));
     }
 
-    private void NewGame(bool fourFactions)
-    {
-        Session.NewGame(fourFactions);
-        _mode = InteractionMode.None;
-        _selected = null;
-        SyncDefaultsForTurn();
-    }
+    private void LizardSacrifice(int cardId) =>
+        Session.Apply(new SacrificeAction(FactionId.LizardCult, cardId));
+
+    private void LizardScore(int cardId) =>
+        Session.Apply(new ScoreGardensAction(FactionId.LizardCult, cardId));
 
     private string Hint
     {
         get
         {
             if (Engine is null) return "";
+            if (Engine.MatchPhase == MatchPhase.BoardSetup)
+                return Engine.GetSetupInstruction();
+
             if (Engine.CurrentTurn == FactionId.EyrieDynasty && Engine.CurrentPhase == TurnPhase.Daylight)
             {
                 var card = EyrieDynastyLogic.CurrentDecreeCard(Engine.State.Eyrie);
@@ -290,10 +439,19 @@
                 InteractionMode.Move => $"Chọn điểm đích để di chuyển {_moveCount} quân.",
                 InteractionMode.Battle => "Chọn bãi trống có quân địch để tấn công.",
                 InteractionMode.Build => "Chọn bãi trống bạn kiểm soát để xây.",
-                InteractionMode.Recruit => "Chọn bãi có Roost để tuyển quân.",
+                InteractionMode.Recruit => "Chọn bãi trống để tuyển quân.",
                 InteractionMode.Dig => "Chọn bãi trống chưa có Tunnel để đào hầm & đưa quân từ Burrow lên.",
                 InteractionMode.InciteMob => "Chọn bãi trống có quân Chuột Lửa để bỏ bài đặt token Mob.",
                 InteractionMode.Anoint => "Chọn bãi trống có quân Chuột Lửa để phong làm Warlord mới.",
+                InteractionMode.PlacePlot => $"Chọn bãi trống có quân Quạ để đặt Plot {_selectedPlotType} úp mặt.",
+                InteractionMode.FlipPlot => "Chọn bãi có Plot úp mặt & quân Quạ để lật ngửa.",
+                InteractionMode.Trick when _selected is null => "Chọn bãi có Plot thứ nhất để tráo.",
+                InteractionMode.Trick => "Chọn bãi có Plot thứ hai (cùng úp hoặc cùng ngửa).",
+                InteractionMode.ExposePlot => $"Chọn bãi có Plot úp mặt để đoán {_selectedPlotType}.",
+                InteractionMode.Crusade when _selected is null => "Chọn bãi Outcast có quân Thằn Lằn để khởi phát Crusade.",
+                InteractionMode.Crusade => "Click lại chính bãi đó để đánh tại chỗ, hoặc click bãi kề để hành quân Crusade.",
+                InteractionMode.Convert => "Chọn bãi Outcast có quân địch để cải đạo thành quân Thằn Lằn.",
+                InteractionMode.Sanctify => "Chọn bãi Outcast có công trình địch để thánh hoá thành Garden.",
                 _ => "Chọn hành động bên dưới, hoặc click bãi trống / Burrow để xem chi tiết."
             };
         }

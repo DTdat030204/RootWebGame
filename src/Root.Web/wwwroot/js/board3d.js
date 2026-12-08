@@ -415,11 +415,25 @@ function placePieces(c, cs) {
         c.pieces.add(m);
     });
 
-    // Bố trí 4 góc phần tư trong bãi trống cho 4 phe quân sự
-    addWarriors(c, cs.cat, 'MarquiseCat', -0.54, -0.28, baseY);
-    addWarriors(c, cs.eyrie, 'EyrieDynasty', 0.54, -0.28, baseY);
-    addWarriors(c, cs.duchy, 'UndergroundDuchy', -0.54, 0.22, baseY);
-    addWarriors(c, cs.hundreds, 'LordOfTheHundreds', 0.54, 0.22, baseY);
+    // Bố trí linh hoạt theo số phe đang có quân mặt tại bãi trống (hỗ trợ đủ cả 6 phe không đè nhau)
+    const presentGroups = [
+        ['MarquiseCat', cs.cat],
+        ['EyrieDynasty', cs.eyrie],
+        ['UndergroundDuchy', cs.duchy],
+        ['LordOfTheHundreds', cs.hundreds],
+        ['CorvidConspiracy', cs.corvid],
+        ['LizardCult', cs.lizard]
+    ].filter(([, cnt]) => cnt > 0);
+
+    const presetOffsets = [
+        [-0.54, -0.28], [0.54, -0.28],
+        [-0.54,  0.22], [0.54,  0.22],
+        [ 0.0,  -0.52], [0.0,   0.38]
+    ];
+    presentGroups.forEach(([faction, cnt], idx) => {
+        const [ox, oz] = presetOffsets[idx % presetOffsets.length];
+        addWarriors(c, cnt, faction, ox, oz, baseY);
+    });
 
     // Thực thể đặc biệt The Warlord (tướng lớn đội vương miện sừng vàng)
     if (cs.hasWarlord) {
@@ -517,6 +531,24 @@ function placePieces(c, cs) {
         crate.position.copy(c.pos).add(new THREE.Vector3(0, 0.25, -0.95));
         crate.castShadow = true;
         c.pieces.add(crate);
+    }
+
+    // Plot token (úp hoặc ngửa) của Tộc Quạ
+    if (cs.plots && cs.plots.length > 0) {
+        const p = cs.plots[0];
+        const plotGroup = new THREE.Group();
+        const disc = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.24, 0.24, 0.09, 20),
+            new THREE.MeshStandardMaterial({ color: p.isRevealed ? 0x8e44ad : 0x3b2354, roughness: 0.5 }));
+        disc.position.y = 0.05;
+        disc.castShadow = true;
+        const plotIcons = { Bomb: '💣', Snare: '🪤', Extortion: '💰', Raid: '⚔' };
+        const iconText = p.isRevealed ? (plotIcons[p.type] ?? '!') : '❓';
+        const icon = makeLabel(iconText, p.isRevealed ? 0x6b469c : 0x2c1a40, 0.42);
+        icon.position.y = 0.42;
+        plotGroup.add(disc, icon);
+        plotGroup.position.copy(c.pos).add(new THREE.Vector3(0, baseY, -0.56));
+        c.pieces.add(plotGroup);
     }
 }
 

@@ -5,15 +5,14 @@ using Root.Core.Models;
 namespace Root.Web.Services;
 
 /// <summary>
-/// Giữ ván đấu hiện tại. Mặc định khởi tạo chế độ 2 người chơi (mỗi người điều khiển 2 phe — tổng 4 phe quân sự).
-/// Lắng nghe Event/State Diff từ GameEngine để tầng UI tự động đồng bộ.
+/// Giữ trạng thái ván đấu hiện tại trong bộ nhớ (in-memory).
+/// Khi mở trang hoặc bấm Thiết lập ván mới, luôn khởi tạo ở màn hình chờ chọn phe (MatchPhase.Lobby).
 /// </summary>
 public sealed class GameSession(HttpClient http)
 {
     public MapDefinition? MapDefinition { get; private set; }
     public GameEngine? Engine { get; private set; }
     public string? LastError { get; private set; }
-    public bool FourFactionMode { get; private set; } = true;
 
     public event Action<GameEvent>? DomainEventReceived;
 
@@ -24,19 +23,15 @@ public sealed class GameSession(HttpClient http)
         if (MapDefinition is not null) return;
         var json = await http.GetStringAsync("data/autumn_map.json");
         MapDefinition = MapLoader.Parse(json);
-        NewGame(fourFactions: true);
+        ResetToLobby(playerCount: 2, factionsPerPlayer: 2);
     }
 
-    public void NewGame(bool? fourFactions = null)
+    public void ResetToLobby(int playerCount = 2, int factionsPerPlayer = 2)
     {
         if (MapDefinition is null) return;
         if (Engine is not null) Engine.DomainEventPublished -= OnDomainEvent;
 
-        if (fourFactions.HasValue) FourFactionMode = fourFactions.Value;
-        Engine = FourFactionMode
-            ? GameSetup.CreateFourFaction(MapDefinition)
-            : GameSetup.CreateStandard(MapDefinition);
-
+        Engine = GameSetup.CreateLobby(MapDefinition, playerCount, factionsPerPlayer);
         Engine.DomainEventPublished += OnDomainEvent;
         LastError = null;
     }

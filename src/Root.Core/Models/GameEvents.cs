@@ -83,3 +83,16 @@ public sealed record GardenLostReactionEvent(
     Suit ClearingSuit,
     int? DiscardedCardId,
     int BonusAcolytesGained) : GameEvent;
+
+// --- Pre-Match Setup & Board Placement Events ---
+public sealed record LobbyConfiguredEvent(int PlayerCount, int FactionsPerPlayer) : GameEvent;
+
+public sealed record BoardSetupStartedEvent(
+    IReadOnlyList<FactionId> SetupOrder,
+    IReadOnlyList<FactionId> TurnOrder) : GameEvent;
+
+public sealed record FactionSetupCompletedEvent(FactionId Faction, int ClearingId) : GameEvent;
+
+public sealed record MatchStartedEvent(
+    IReadOnlyList<FactionId> TurnOrder,
+    FactionId FirstTurnFaction) : GameEvent;

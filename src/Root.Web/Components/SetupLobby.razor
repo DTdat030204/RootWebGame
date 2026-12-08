@@ -1,0 +1,167 @@
+@using Root.Core.Setup
+@* Màn hình Setup trước trận: cấu hình số người chơi, chế độ 1 hoặc 2 phe/người, chọn phe và bắt đầu bày bàn *@
+<div class="lobby-backdrop">
+    <section class="lobby-card">
+        <div class="lobby-header">
+            <div>
+                <h2>🌲 Thiết lập Trận đấu — Khu rừng Autumn</h2>
+                <p>Chọn chế độ điều khiển, phân chia các phe và khởi tạo bàn cờ theo đúng thứ tự luật Root.</p>
+            </div>
+        </div>
+
+        @if (!string.IsNullOrEmpty(Error))
+        {
+            <div class="lobby-error" @onclick="OnDismissError">⚠ @Error</div>
+        }
+
+        <div class="lobby-controls">
+            <div class="ctrl-group">
+                <label>Số phe mỗi người điều khiển:</label>
+                <div class="seg-group">
+                    <button class="btn @(Setup.FactionsPerPlayer == 1 ? "active" : "")"
+                            @onclick="() => ChangeControlMode(1)">1 Phe / Người</button>
+                    <button class="btn @(Setup.FactionsPerPlayer == 2 ? "active" : "")"
+                            @onclick="() => ChangeControlMode(2)">2 Phe / Người</button>
+                </div>
+            </div>
+
+            <div class="ctrl-group">
+                <label>Số lượng người chơi:</label>
+                <div class="seg-group">
+                    @foreach (int p in ValidPlayerCounts)
+                    {
+                        <button class="btn @(Setup.PlayerCount == p ? "active" : "")"
+                                @onclick="() => OnConfigure.InvokeAsync((p, Setup.FactionsPerPlayer))">
+                            @p Người (@(p * Setup.FactionsPerPlayer) phe)
+                        </button>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="players-grid">
+            @for (int p = 1; p <= Setup.PlayerCount; p++)
+            {
+                int playerNum = p;
+                var playerSlots = Setup.Slots.Where(s => s.PlayerNumber == playerNum).OrderBy(s => s.FactionSlotOfPlayer).ToList();
+                <div class="player-box">
+                    <div class="player-box-title">👤 Người chơi @playerNum</div>
+                    @foreach (var slot in playerSlots)
+                    {
+                        var currentSlot = slot;
+                        <div class="slot-row">
+                            @if (Setup.FactionsPerPlayer > 1)
+                            {
+                                <span class="slot-tag">Phe @currentSlot.FactionSlotOfPlayer</span>
+                            }
+                            <div class="faction-choices">
+                                @foreach (var f in Enum.GetValues<FactionId>())
+                                {
+                                    var faction = f;
+                                    bool isSelected = currentSlot.Faction == faction;
+                                    var takenBy = Setup.Slots.FirstOrDefault(s => s.SlotIndex != currentSlot.SlotIndex && s.Faction == faction);
+                                    <button class="faction-tile faction-@faction @(isSelected ? "selected" : "") @(takenBy is not null ? "taken" : "")"
+                                            title="@FactionSummary(faction)"
+                                            @onclick="() => OnAssignSlot.InvokeAsync((currentSlot.SlotIndex, faction))">
+                                        <img src="@FactionPortrait(faction)" alt="@faction" />
+                                        <div class="ft-meta">
+                                            <div class="ft-title">@TopBanner.FactionName(faction)</div>
+                                            <div class="ft-role">
+                                                @FactionRole(faction)
+                                                @if (takenBy is not null)
+                                                {
+                                                    <span class="taken-tag">· Đang ở P@(takenBy.PlayerNumber)</span>
+                                                }
+                                            </div>
+                                        </div>
+                                    </button>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+
+        <div class="setup-preview">
+            <div>
+                <span>Thứ tự đặt quân theo luật Root:</span>
+                <b>@string.Join(" → ", PreviewSetupOrder.Select(TopBanner.FactionName))</b>
+            </div>
+            <div>
+                <span>Thứ tự đi lượt trong trận:</span>
+                <b>@string.Join(" → ", PreviewTurnOrder.Select(s => $"{TopBanner.FactionName(s.Faction!.Value)} (P{s.PlayerNumber})"))</b>
+            </div>
+        </div>
+
+        <div class="lobby-actions">
+            <button class="btn" @onclick="() => OnStartMatch.InvokeAsync(false)"
+                    title="Chuyển sang bước đặt quân từng phe để tự chọn góc xuất phát trên bàn cờ 3D">
+                🎯 Bắt đầu & Tự chọn ô đặt quân
+            </button>
+            <button class="btn primary" @onclick="() => OnStartMatch.InvokeAsync(true)"
+                    title="Tự động đặt quân khởi đầu theo đúng thứ tự luật chuẩn cho tất cả phe và vào trận ngay">
+                ⚡ Bắt đầu trận (Tự động bày bàn theo luật) ▶
+            </button>
+        </div>
+    </section>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public SetupState Setup { get; set; } = default!;
+    [Parameter] public string? Error { get; set; }
+    [Parameter] public EventCallback OnDismissError { get; set; }
+    [Parameter] public EventCallback<(int PlayerCount, int FactionsPerPlayer)> OnConfigure { get; set; }
+    [Parameter] public EventCallback<(int SlotIndex, FactionId Faction)> OnAssignSlot { get; set; }
+    [Parameter] public EventCallback<bool> OnStartMatch { get; set; }
+
+    private IEnumerable<int> ValidPlayerCounts =>
+        Setup.FactionsPerPlayer == 2 ? new[] { 1, 2, 3 } : new[] { 2, 3, 4, 5, 6 };
+
+    private IReadOnlyList<FactionId> PreviewSetupOrder =>
+        FactionSetupRules.OrderBySetupRules(Setup.Slots.Where(s => s.Faction.HasValue).Select(s => s.Faction!.Value));
+
+    private IEnumerable<PlayerFactionSlot> PreviewTurnOrder =>
+        Setup.Slots.Where(s => s.Faction.HasValue);
+
+    private Task ChangeControlMode(int factionsPerPlayer)
+    {
+        int clampedPlayers = factionsPerPlayer == 2
+            ? Math.Clamp(Setup.PlayerCount, 1, 3)
+            : Math.Clamp(Setup.PlayerCount, 2, 6);
+        return OnConfigure.InvokeAsync((clampedPlayers, factionsPerPlayer));
+    }
+
+    private static string FactionPortrait(FactionId f) => f switch
+    {
+        FactionId.MarquiseCat => "models/cat/Cat_meeple.png",
+        FactionId.EyrieDynasty => "models/bird/Eyrie_meeple.png",
+        FactionId.UndergroundDuchy => "models/duchy/Duchy_meeple.png",
+        FactionId.LordOfTheHundreds => "models/hundreds/Warlord_meeple.png",
+        FactionId.CorvidConspiracy => "models/corvid/Corvid_meeple.png",
+        FactionId.LizardCult => "models/lizard/Lizard_meeple.png",
+        _ => "icon-192.png"
+    };
+
+    private static string FactionRole(FactionId f) => f switch
+    {
+        FactionId.MarquiseCat => "Quân sự · Bước A",
+        FactionId.EyrieDynasty => "Quân sự · Bước B",
+        FactionId.LizardCult => "Du kích · Bước F",
+        FactionId.UndergroundDuchy => "Quân sự · Bước H",
+        FactionId.CorvidConspiracy => "Du kích · Bước I",
+        FactionId.LordOfTheHundreds => "Quân sự · Bước J",
+        _ => ""
+    };
+
+    private static string FactionSummary(FactionId f) => f switch
+    {
+        FactionId.MarquiseCat => "Công nghiệp gỗ: xây Sawmill, Workshop, Recruiter khắp khu rừng.",
+        FactionId.EyrieDynasty => "Sắc lệnh Decree gia tăng mỗi lượt — cẩn thận vỡ trận Turmoil!",
+        FactionId.UndergroundDuchy => "Trồi lên từ Hang ngầm Burrow qua Tunnel và thuyết phục 9 Bộ trưởng.",
+        FactionId.LordOfTheHundreds => "Tướng Warlord chọn Mood, tích Hoard, đặt Mob đốt nhà & độc chiếm Oppress.",
+        FactionId.CorvidConspiracy => "Cài bẫy Plot úp mặt (Bomb, Snare, Extortion, Raid) khiến đối thủ phải đoán.",
+        FactionId.LizardCult => "Xoay vòng Outcast, dựng Garden độc chiếm quyền Rule và dùng Acolytes cải đạo.",
+        _ => ""
+    };
+}

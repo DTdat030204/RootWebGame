@@ -1,8 +1,24 @@
-@* Thanh hành động theo từng phe & từng pha *@
+@* Thanh hành động theo giai đoạn trận đấu (BoardSetup / Birdsong / Daylight) cho đủ 6 phe *@
 <nav class="action-bar">
-    @if (Engine.State.IsGameOver)
+    @if (Engine.MatchPhase == MatchPhase.BoardSetup)
     {
-        <span class="ab-info">Ván đấu đã kết thúc. Chọn chế độ ở góc phải trên để chơi ván mới.</span>
+        <div class="setup-queue-pills">
+            @for (int i = 0; i < Engine.State.Setup.SetupQueue.Count; i++)
+            {
+                var f = Engine.State.Setup.SetupQueue[i];
+                string cls = i < Engine.State.Setup.CurrentSetupIndex ? "done"
+                    : i == Engine.State.Setup.CurrentSetupIndex ? "current" : "";
+                <span class="sq-pill @cls">@(i < Engine.State.Setup.CurrentSetupIndex ? "✓ " : "")@ShortName(f)</span>
+            }
+        </div>
+        <span class="ab-info">Click ô sáng màu xanh lá trên bản đồ 3D để đặt quân khởi đầu, hoặc dùng đặt tự động:</span>
+        <span class="ab-spacer"></span>
+        <button class="btn" @onclick="OnAutoSetupCurrent">Đặt mặc định bước này</button>
+        <button class="btn primary" @onclick="OnAutoSetupAll">⚡ Tự động đặt nốt & Vào trận ▶</button>
+    }
+    else if (Engine.State.IsGameOver)
+    {
+        <span class="ab-info">Ván đấu đã kết thúc. Bấm "Thiết lập ván mới" ở góc phải trên để chọn phe lại.</span>
     }
     else if (Engine.CurrentTurn == FactionId.EyrieDynasty && Engine.CurrentPhase == TurnPhase.Birdsong)
     {
@@ -28,31 +44,39 @@
     }
     else if (Engine.CurrentPhase == TurnPhase.Daylight)
     {
-        <button class="btn @Active(InteractionMode.Move)" @onclick="() => SetMode(InteractionMode.Move)">🚶 Move</button>
-        <span class="ab-stepper" title="Số quân di chuyển">
-            <button class="btn tiny" @onclick="() => ChangeCount(-1)">−</button>
-            <span>@MoveCount</span>
-            <button class="btn tiny" @onclick="() => ChangeCount(1)">+</button>
-        </span>
-
-        @if (Engine.CurrentTurn == FactionId.LordOfTheHundreds)
+        @if (Engine.CurrentTurn != FactionId.LizardCult)
         {
-            <label class="ab-check" title="Di chuyển kèm tướng lĩnh Warlord">
-                <input type="checkbox" checked="@IncludeWarlord"
-                       @onchange="e => IncludeWarlordChanged.InvokeAsync(e.Value is true)" />
-                👑 Warlord
-            </label>
+            <button class="btn @Active(InteractionMode.Move)" @onclick="() => SetMode(InteractionMode.Move)">🚶 Move</button>
+            <span class="ab-stepper" title="Số quân di chuyển">
+                <button class="btn tiny" @onclick="() => ChangeCount(-1)">−</button>
+                <span>@MoveCount</span>
+                <button class="btn tiny" @onclick="() => ChangeCount(1)">+</button>
+            </span>
+
+            @if (Engine.CurrentTurn == FactionId.LordOfTheHundreds)
+            {
+                <label class="ab-check" title="Di chuyển kèm tướng lĩnh Warlord">
+                    <input type="checkbox" checked="@IncludeWarlord"
+                           @onchange="e => IncludeWarlordChanged.InvokeAsync(e.Value is true)" />
+                    👑 Warlord
+                </label>
+            }
+
+            <button class="btn @Active(InteractionMode.Battle)" @onclick="() => SetMode(InteractionMode.Battle)">⚔ Battle</button>
         }
 
-        <button class="btn @Active(InteractionMode.Battle)" @onclick="() => SetMode(InteractionMode.Battle)">⚔ Battle</button>
-        <select class="ab-select" title="Mục tiêu ưu tiên khi bãi có nhiều phe địch" value="@TargetDefender" @onchange="OnDefenderChanged">
+        <select class="ab-select" title="Phe mục tiêu" value="@TargetDefender" @onchange="OnDefenderChanged">
             @foreach (var enemy in EnemyFactions)
             {
                 <option value="@enemy">vs @ShortName(enemy)</option>
             }
         </select>
 
-        <button class="btn @Active(InteractionMode.Build)" @onclick="() => SetMode(InteractionMode.Build)">🏠 Build</button>
+        @if (Engine.CurrentTurn != FactionId.CorvidConspiracy)
+        {
+            <button class="btn @Active(InteractionMode.Build)" @onclick="() => SetMode(InteractionMode.Build)">🏠 Build</button>
+        }
+
         @if (Engine.CurrentTurn == FactionId.MarquiseCat)
         {
             <select class="ab-select" value="@BuildType" @onchange="OnBuildTypeChanged">
@@ -81,14 +105,8 @@
             </select>
             <button class="btn @Active(InteractionMode.Dig)" @onclick="() => SetMode(InteractionMode.Dig)">🚇 Dig Tunnel</button>
             <button class="btn" @onclick="OnInstantRecruit" title="Tuyển 1 quân vào Burrow">➕ Recruit (Burrow)</button>
-            <button class="btn ghost" @onclick="OnSelectBurrow" title="Chọn Hang ngầm Burrow làm điểm đi/đến">🕳 Burrow (@Engine.Board.Burrow.Warriors[FactionId.UndergroundDuchy])</button>
-            <span class="ab-info">
-                Hành động: <b>@Engine.State.Duchy.ActionsRemaining</b>
-                @if (Engine.State.Duchy.FreeMoves + Engine.State.Duchy.FreeBattles + Engine.State.Duchy.FreeBuilds > 0)
-                {
-                    <em>(+Free M:@Engine.State.Duchy.FreeMoves B:@Engine.State.Duchy.FreeBattles Bd:@Engine.State.Duchy.FreeBuilds)</em>
-                }
-            </span>
+            <button class="btn ghost" @onclick="OnSelectBurrow" title="Chọn Hang ngầm Burrow">🕳 Burrow (@Engine.Board.Burrow.Warriors[FactionId.UndergroundDuchy])</button>
+            <span class="ab-info">Hành động: <b>@Engine.State.Duchy.ActionsRemaining</b></span>
         }
         else if (Engine.CurrentTurn == FactionId.LordOfTheHundreds)
         {
@@ -96,6 +114,52 @@
             <span class="ab-info">
                 Command: <b>@Engine.State.Hundreds.CommandActionsRemaining</b> · Warlord: <b>@Engine.State.Hundreds.WarlordActionsRemaining</b>
             </span>
+        }
+        else if (Engine.CurrentTurn == FactionId.CorvidConspiracy)
+        {
+            <button class="btn @Active(InteractionMode.PlacePlot)" @onclick="() => SetMode(InteractionMode.PlacePlot)">🎭 Đặt Plot</button>
+            <select class="ab-select" value="@SelectedPlotType" @onchange="OnPlotTypeChanged">
+                @foreach (var pt in Enum.GetValues<PlotType>())
+                {
+                    <option value="@pt">@pt (@Engine.State.Corvid.PlotSupply[pt])</option>
+                }
+            </select>
+            <button class="btn @Active(InteractionMode.FlipPlot)" @onclick="() => SetMode(InteractionMode.FlipPlot)">💥 Lật Plot</button>
+            <button class="btn @Active(InteractionMode.Trick)" @onclick="() => SetMode(InteractionMode.Trick)">🔀 Trick</button>
+            <button class="btn @Active(InteractionMode.Recruit)" @onclick="() => SetMode(InteractionMode.Recruit)"
+                    disabled="@Engine.State.Corvid.RecruitedThisTurn">➕ Recruit</button>
+            <span class="ab-info">Hành động: <b>@Engine.State.Corvid.ActionsRemaining</b></span>
+        }
+        else if (Engine.CurrentTurn == FactionId.LizardCult)
+        {
+            <button class="btn @Active(InteractionMode.Recruit)" @onclick="() => SetMode(InteractionMode.Recruit)">➕ Recruit</button>
+            <button class="btn @Active(InteractionMode.Crusade)" @onclick="() => SetMode(InteractionMode.Crusade)">⚔ Crusade</button>
+            <span class="ab-stepper" title="Số quân Crusade">
+                <button class="btn tiny" @onclick="() => ChangeCount(-1)">−</button>
+                <span>@MoveCount</span>
+                <button class="btn tiny" @onclick="() => ChangeCount(1)">+</button>
+            </span>
+            <button class="btn @Active(InteractionMode.Convert)" @onclick="() => SetMode(InteractionMode.Convert)">🙏 Convert</button>
+            <button class="btn @Active(InteractionMode.Sanctify)" @onclick="() => SetMode(InteractionMode.Sanctify)">🌿 Sanctify</button>
+            <span class="ab-info">
+                Outcast: <b>@Engine.State.Lizard.OutcastSuit @(Engine.State.Lizard.IsHatedOutcast ? "(HATED)" : "")</b>
+                · Acolytes: <b>@Engine.State.Lizard.Acolytes</b>
+            </span>
+        }
+
+        @* Mọi phe đối thủ đều có thể Expose Plot úp mặt khi Tộc Quạ có mặt trong trận *@
+        @if (Engine.CurrentTurn != FactionId.CorvidConspiracy && Engine.State.TurnOrder.Contains(FactionId.CorvidConspiracy))
+        {
+            <button class="btn @Active(InteractionMode.ExposePlot)" @onclick="() => SetMode(InteractionMode.ExposePlot)">🔍 Expose</button>
+            @if (Mode == InteractionMode.ExposePlot)
+            {
+                <select class="ab-select" value="@SelectedPlotType" @onchange="OnPlotTypeChanged">
+                    @foreach (var pt in Enum.GetValues<PlotType>())
+                    {
+                        <option value="@pt">Đoán: @pt</option>
+                    }
+                </select>
+            }
         }
 
         <span class="ab-spacer"></span>
@@ -116,10 +180,14 @@
     [Parameter] public EventCallback<bool> IncludeWarlordChanged { get; set; }
     [Parameter] public BuildingType BuildType { get; set; } = BuildingType.Sawmill;
     [Parameter] public EventCallback<BuildingType> BuildTypeChanged { get; set; }
+    [Parameter] public PlotType SelectedPlotType { get; set; } = PlotType.Bomb;
+    [Parameter] public EventCallback<PlotType> SelectedPlotTypeChanged { get; set; }
     [Parameter] public FactionId TargetDefender { get; set; }
     [Parameter] public EventCallback<FactionId> TargetDefenderChanged { get; set; }
     [Parameter] public EventCallback OnInstantRecruit { get; set; }
     [Parameter] public EventCallback OnSelectBurrow { get; set; }
+    [Parameter] public EventCallback OnAutoSetupCurrent { get; set; }
+    [Parameter] public EventCallback OnAutoSetupAll { get; set; }
     [Parameter] public EventCallback OnEndPhase { get; set; }
 
     private IEnumerable<FactionId> EnemyFactions =>
@@ -134,6 +202,9 @@
     private Task OnBuildTypeChanged(ChangeEventArgs e) =>
         Enum.TryParse<BuildingType>(e.Value?.ToString(), out var t) ? BuildTypeChanged.InvokeAsync(t) : Task.CompletedTask;
 
+    private Task OnPlotTypeChanged(ChangeEventArgs e) =>
+        Enum.TryParse<PlotType>(e.Value?.ToString(), out var pt) ? SelectedPlotTypeChanged.InvokeAsync(pt) : Task.CompletedTask;
+
     private Task OnDefenderChanged(ChangeEventArgs e) =>
         Enum.TryParse<FactionId>(e.Value?.ToString(), out var f) ? TargetDefenderChanged.InvokeAsync(f) : Task.CompletedTask;
 
@@ -143,6 +214,8 @@
         FactionId.EyrieDynasty => "🦅 Chim",
         FactionId.UndergroundDuchy => "🐾 Chuột Chũi",
         FactionId.LordOfTheHundreds => "🔥 Chuột Lửa",
+        FactionId.CorvidConspiracy => "🐦‍⬛ Quạ",
+        FactionId.LizardCult => "🦎 Thằn Lằn",
         _ => f.ToString()
     };
 }

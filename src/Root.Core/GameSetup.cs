@@ -2,12 +2,14 @@ using Root.Core.Enums;
 using Root.Core.Map;
 using Root.Core.Models;
 using Root.Core.Rules;
+using Root.Core.Setup;
 
 namespace Root.Core;
 
 /// <summary>
-/// Bày bàn chuẩn cho cả chế độ 2 phe cổ điển (Mèo vs Chim) và chế độ 2 người chơi điều khiển 4 phe quân sự
-/// trên bản đồ Autumn gốc (Mèo, Chim, Chuột Chũi, Chuột Lửa).
+/// Khởi tạo trận đấu:
+/// - <see cref="CreateLobby(MapDefinition,int,int,int?,IDiceRoller?)"/>: Tạo ván ở trạng thái chờ chọn phe trước trận (<see cref="MatchPhase.Lobby"/>).
+/// - <see cref="CreateStandard"/> &amp; <see cref="CreateFourFaction"/>: Lối tắt bày bàn sẵn để chạy test nhanh.
 /// </summary>
 public static class GameSetup
 {
@@ -21,7 +23,50 @@ public static class GameSetup
         FactionId.LordOfTheHundreds
     };
 
-    /// <summary>Chế độ 2 phe cơ bản (giữ tương thích ngược cho ván Mèo vs Chim).</summary>
+    /// <summary>
+    /// Tạo ván mới ở trạng thái <see cref="MatchPhase.Lobby"/> trên bản đồ <paramref name="map"/>,
+    /// chưa vào Birdsong cho tới khi người chơi chọn phe và hoàn tất bước bày bàn theo thứ tự luật.
+    /// </summary>
+    public static GameEngine CreateLobby(
+        MapDefinition map,
+        int playerCount = 2,
+        int factionsPerPlayer = 2,
+        int? seed = null,
+        IDiceRoller? dice = null)
+    {
+        var clearings = MapLoader.CreateClearings(map);
+        var corners = new[]
+        {
+            map.CatKeepClearing,
+            map.EyrieStartClearing,
+            map.DuchyStartClearing,
+            map.HundredsStartClearing
+        }.Distinct().ToList();
+
+        return CreateLobby(clearings, playerCount, factionsPerPlayer, corners, seed, dice);
+    }
+
+    public static GameEngine CreateLobby(
+        IEnumerable<Clearing> clearings,
+        int playerCount = 2,
+        int factionsPerPlayer = 1,
+        IEnumerable<int>? mapCorners = null,
+        int? seed = null,
+        IDiceRoller? dice = null)
+    {
+        var state = new GameState(clearings)
+        {
+            MatchPhase = MatchPhase.Lobby,
+            RoundNumber = 0
+        };
+        if (mapCorners is not null)
+            state.Setup.MapCornerClearings.AddRange(mapCorners);
+
+        FactionSetupRules.ConfigureSlots(state.Setup, playerCount, factionsPerPlayer);
+        return new GameEngine(state, FactionId.MarquiseCat, dice, seed);
+    }
+
+    /// <summary>Chế độ 2 phe cơ bản vào trận ngay (giữ tương thích ngược cho ván Mèo vs Chim).</summary>
     public static GameEngine CreateStandard(MapDefinition map, int? seed = null, IDiceRoller? dice = null)
     {
         var state = new GameState(MapLoader.CreateClearings(map));
@@ -39,16 +84,13 @@ public static class GameSetup
     }
 
     /// <summary>
-    /// Chế độ 2 người chơi (mỗi người điều khiển 2 phe — tổng 4 phe quân sự trên bản đồ Autumn):
-    /// Người chơi 1: Marquise de Cat + Underground Duchy.
-    /// Người chơi 2: Eyrie Dynasties + Lord of the Hundreds.
+    /// Chế độ 2 người chơi (mỗi người điều khiển 2 phe — tổng 4 phe quân sự trên bản đồ Autumn) vào trận ngay.
     /// </summary>
     public static GameEngine CreateFourFaction(MapDefinition map, int? seed = null, IDiceRoller? dice = null)
     {
         var state = new GameState(MapLoader.CreateClearings(map));
         foreach (var f in GameEngine.AllFactionLogics()) state.Factions[f.Id] = f.CreateState();
 
-        // Phân chia 2 người chơi, xen kẽ lượt P1 → P2 → P1 → P2.
         state.FactionControllers[FactionId.MarquiseCat] = 1;
         state.FactionControllers[FactionId.EyrieDynasty] = 2;
         state.FactionControllers[FactionId.UndergroundDuchy] = 1;
@@ -128,7 +170,6 @@ public static class GameSetup
         var duchy = state.Duchy;
         var corner = state.Clearings[cornerId];
 
-        // Đặt 1 Tunnel + 2 quân tại góc xuất phát, 2 quân ở tối đa 2 bãi kề, và 2 quân dự bị trong Burrow.
         corner.Tokens.Add(new Token(FactionId.UndergroundDuchy, TokenType.Tunnel));
         duchy.TunnelSupply--;
 
@@ -162,7 +203,6 @@ public static class GameSetup
 
     private static void SeedRuinItems(GameState state)
     {
-        // Đặt 4 trang bị phế tích ở các bãi trung tâm nhiều ô xây để Mob Raze có thể cướp trong ván 4 phe.
         var ruinItems = new[] { ItemType.Bag, ItemType.Boot, ItemType.Hammer, ItemType.Sword };
         var centerClearings = state.Clearings.Values
             .Where(c => c.BuildingSlots >= 2)

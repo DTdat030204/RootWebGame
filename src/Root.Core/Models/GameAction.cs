@@ -125,6 +125,30 @@ public sealed record ScoreGardensAction(FactionId Faction, int CardId) : GameAct
 /// <summary>Kết thúc pha hiện tại (Birdsong → Daylight → Evening → lượt kế tiếp).</summary>
 public sealed record EndPhaseAction(FactionId Faction) : GameAction(Faction);
 
+// --- Pre-Match Lobby & Rule-Ordered Board Setup Actions ---
+
+/// <summary>Cấu hình số người chơi và số phe mỗi người điều khiển (1 hoặc 2) tại màn hình Lobby.</summary>
+public sealed record ConfigureLobbyAction(
+    int PlayerCount,
+    int FactionsPerPlayer) : GameAction(FactionId.MarquiseCat);
+
+/// <summary>Gán phe cho một slot người chơi tại màn hình Lobby.</summary>
+public sealed record AssignSlotFactionAction(
+    int SlotIndex,
+    FactionId? ChosenFaction) : GameAction(FactionId.MarquiseCat);
+
+/// <summary>Chốt danh sách phe tại Lobby và bắt đầu bước bày bàn theo thứ tự luật Root (có thể chọn đặt tự động toàn bộ).</summary>
+public sealed record StartMatchSetupAction(
+    bool AutoPlaceAll = false) : GameAction(FactionId.MarquiseCat);
+
+/// <summary>Đặt quân/công trình/token khởi đầu cho phe đang tới lượt Setup (ClearingId = null sẽ đặt mặc định theo luật).</summary>
+public sealed record PlaceStartingPiecesAction(
+    FactionId Faction,
+    int? ClearingId = null) : GameAction(Faction);
+
+/// <summary>Tự động đặt quân khởi đầu theo luật chuẩn cho toàn bộ các phe còn lại trong hàng đợi Setup rồi vào trận.</summary>
+public sealed record AutoCompleteRemainingSetupAction() : GameAction(FactionId.MarquiseCat);
+
 public readonly record struct ActionResult(bool Success, string? Error)
 {
     public static ActionResult Ok() => new(true, null);

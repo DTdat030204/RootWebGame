@@ -1,15 +1,36 @@
-@* Thanh thông báo bước đi hiện tại và phân quyền 2 người chơi / 4 phe *@
+@* Thanh thông báo trạng thái ván đấu (Lobby / Bày bàn Setup / Trong trận / Kết thúc) *@
 <header class="top-banner faction-@Engine.CurrentTurn">
     <div class="tb-left">
         <span class="tb-logo">🌲 ROOT</span>
-        <span class="tb-round">Vòng @Engine.State.RoundNumber</span>
-        <span class="tb-player">Người chơi @Engine.State.GetControllingPlayer(Engine.CurrentTurn)</span>
+        @if (Engine.MatchPhase == MatchPhase.Lobby)
+        {
+            <span class="tb-round">Màn hình chờ</span>
+        }
+        else if (Engine.MatchPhase == MatchPhase.BoardSetup)
+        {
+            <span class="tb-round">Setup @(Engine.State.Setup.CurrentSetupIndex + 1)/@Engine.State.Setup.SetupQueue.Count</span>
+            <span class="tb-player">Người chơi @Engine.State.GetControllingPlayer(Engine.CurrentTurn)</span>
+        }
+        else
+        {
+            <span class="tb-round">Vòng @Engine.State.RoundNumber</span>
+            <span class="tb-player">Người chơi @Engine.State.GetControllingPlayer(Engine.CurrentTurn)</span>
+        }
     </div>
 
     <div class="tb-center">
-        @if (Engine.State.IsGameOver)
+        @if (Engine.State.IsGameOver && Engine.State.Winner is FactionId winner)
         {
-            <strong>🏆 @FactionName(Engine.State.Winner!.Value) (Người chơi @Engine.State.GetControllingPlayer(Engine.State.Winner!.Value)) chiến thắng!</strong>
+            <strong>🏆 @FactionName(winner) (Người chơi @Engine.State.GetControllingPlayer(winner)) chiến thắng!</strong>
+        }
+        else if (Engine.MatchPhase == MatchPhase.Lobby)
+        {
+            <span class="tb-hint">Chọn chế độ người chơi & các phe tham chiến để bắt đầu bày bàn.</span>
+        }
+        else if (Engine.MatchPhase == MatchPhase.BoardSetup)
+        {
+            <span class="tb-faction">🛠 Đặt quân: @FactionName(Engine.CurrentTurn)</span>
+            <span class="tb-hint">@Hint</span>
         }
         else
         {
@@ -25,11 +46,12 @@
     </div>
 
     <div class="tb-right">
-        <button class="btn ghost @(FourFactionMode ? "active-outline" : "")" @onclick="() => OnNewGame.InvokeAsync(true)" title="2 người chơi, mỗi người điều khiển 2 phe">4 Phe (2P)</button>
-        <button class="btn ghost @(!FourFactionMode ? "active-outline" : "")" @onclick="() => OnNewGame.InvokeAsync(false)" title="Chế độ cổ điển Mèo vs Chim">2 Phe</button>
+        <button class="btn ghost" @onclick="OnOpenSetupLobby" title="Quay về màn hình chọn phe cho ván mới">
+            ⚙ Thiết lập ván mới
+        </button>
     </div>
 
-    @if (!string.IsNullOrEmpty(Error))
+    @if (!string.IsNullOrEmpty(Error) && Engine.MatchPhase != MatchPhase.Lobby)
     {
         <div class="tb-error" @onclick="OnDismissError">⚠ @Error <span class="x">✕</span></div>
     }
@@ -37,11 +59,10 @@
 
 @code {
     [Parameter, EditorRequired] public GameEngine Engine { get; set; } = default!;
-    [Parameter] public bool FourFactionMode { get; set; } = true;
     [Parameter] public string? Hint { get; set; }
     [Parameter] public string? Error { get; set; }
     [Parameter] public EventCallback OnDismissError { get; set; }
-    [Parameter] public EventCallback<bool> OnNewGame { get; set; }
+    [Parameter] public EventCallback OnOpenSetupLobby { get; set; }
 
     public static string FactionName(FactionId f) => f switch
     {
@@ -49,6 +70,8 @@
         FactionId.EyrieDynasty => "🦅 Eyrie Dynasties",
         FactionId.UndergroundDuchy => "🐾 Underground Duchy",
         FactionId.LordOfTheHundreds => "🔥 Lord of the Hundreds",
+        FactionId.CorvidConspiracy => "🐦‍⬛ Corvid Conspiracy",
+        FactionId.LizardCult => "🦎 Lizard Cult",
         _ => f.ToString()
     };
 }
