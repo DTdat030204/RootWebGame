@@ -11,15 +11,30 @@ import { buildExtrudedMeepleFromImage } from './meeple3d.js';
 const SCALE = 0.22;            // map 0..100 → world ~ -11..11 (Burrow x=-14 → -14.08)
 const CLEARING_RADIUS = 1.48;
 
-// --- Thông số Camera chiến thuật cố định góc nhìn (phong cách Root Digital) ---
+// --- Thông số Camera chiến thuật (phong cách Root Digital: trên cao khi toàn cảnh, hạ thấp góc nhìn khi zoom/focus ô) ---
 const CAM_FOV = 42;
-// Góc nghiêng ~56° từ mặt bàn nhìn xuống từ hướng Nam (+Z) về Bắc (-Z), không xoay lệch trục
-const CAM_OFFSET_DIR = new THREE.Vector3(0, 0.8290, 0.5592).normalize();
+const OVERVIEW_ELEVATION_DEG = 56;  // Góc cao bao quát toàn bộ bàn cờ
+const FOCUS_ELEVATION_DEG = 37;     // Hạ thấp góc nhìn xuống ~37° khi bấm focus vào Clearing để thấy rõ chiều sâu quân cờ & rừng
+const MIN_ELEVATION_DEG = 32;       // Góc thấp nhất khi zoom sát tối đa
 const OVERVIEW_TARGET = new THREE.Vector3(-1.35, 0, 0.25);
 const OVERVIEW_DISTANCE = 31.5;
-const FOCUS_DISTANCE = 19.5;
+const FOCUS_DISTANCE = 17.5;
 const MIN_DISTANCE = 11.5;
 const MAX_DISTANCE = 34.5;
+const _camDir = new THREE.Vector3();
+
+function getCameraOffsetDir(distance, out = _camDir) {
+    let elevDeg;
+    if (distance >= FOCUS_DISTANCE) {
+        const t = THREE.MathUtils.smoothstep(distance, FOCUS_DISTANCE, OVERVIEW_DISTANCE);
+        elevDeg = THREE.MathUtils.lerp(FOCUS_ELEVATION_DEG, OVERVIEW_ELEVATION_DEG, t);
+    } else {
+        const t = THREE.MathUtils.smoothstep(distance, MIN_DISTANCE, FOCUS_DISTANCE);
+        elevDeg = THREE.MathUtils.lerp(MIN_ELEVATION_DEG, FOCUS_ELEVATION_DEG, t);
+    }
+    const rad = THREE.MathUtils.degToRad(elevDeg);
+    return out.set(0, Math.sin(rad), Math.cos(rad));
+}
 
 // Giới hạn vùng kéo Pan trên mặt phẳng bàn cờ (bao trọn cả 12 Clearing + Hang ngầm The Burrow)
 const PAN_BOUNDS = {
@@ -113,10 +128,10 @@ export async function initBoard(host, map, dotnetRef) {
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x233620);
-    scene.fog = new THREE.Fog(0x233620, 46, 92);
+    scene.fog = new THREE.Fog(0x233620, 44, 96);
 
-    const camera = new THREE.PerspectiveCamera(CAM_FOV, 1, 0.2, 200);
-    camera.position.copy(OVERVIEW_TARGET).addScaledVector(CAM_OFFSET_DIR, OVERVIEW_DISTANCE);
+    const camera = new THREE.PerspectiveCamera(CAM_FOV, 1, 0.2, 220);
+    camera.position.copy(OVERVIEW_TARGET).addScaledVector(getCameraOffsetDir(OVERVIEW_DISTANCE), OVERVIEW_DISTANCE);
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.target.copy(OVERVIEW_TARGET);
@@ -360,18 +375,18 @@ function updateStrategyCamera(dt) {
     const { camera, controls, camAnim } = ctx;
 
     if (camAnim.active) {
-        // Nội suy mũ mượt độc lập tốc độ khung hình (exponential easing)
-        const alpha = 1 - Math.exp(-8.0 * dt);
+        // Nội suy mũ mượt độc lập tốc độ khung hình: vừa lướt tới ô, vừa zoom gần và hạ thấp góc nhìn xuống
+        const alpha = 1 - Math.exp(-7.5 * dt);
         const curDist = THREE.MathUtils.clamp(camera.position.distanceTo(controls.target), MIN_DISTANCE, MAX_DISTANCE);
         const nextDist = THREE.MathUtils.lerp(curDist, camAnim.distance, alpha);
 
         controls.target.lerp(camAnim.target, alpha);
         clampTargetToBoard(controls.target, nextDist);
-        camera.position.copy(controls.target).addScaledVector(CAM_OFFSET_DIR, nextDist);
+        camera.position.copy(controls.target).addScaledVector(getCameraOffsetDir(nextDist), nextDist);
 
         if (controls.target.distanceTo(camAnim.target) < 0.02 && Math.abs(nextDist - camAnim.distance) < 0.03) {
             controls.target.copy(camAnim.target);
-            camera.position.copy(controls.target).addScaledVector(CAM_OFFSET_DIR, camAnim.distance);
+            camera.position.copy(controls.target).addScaledVector(getCameraOffsetDir(camAnim.distance), camAnim.distance);
             camAnim.active = false;
         }
         camera.lookAt(controls.target);
@@ -381,10 +396,10 @@ function updateStrategyCamera(dt) {
     // Cho OrbitControls xử lý quán tính kéo Pan & lăn chuột Zoom
     controls.update();
 
-    // Khoá chặt góc nhìn chéo cố định & giới hạn vùng Pan/Zoom để camera không bao giờ nghiêng hoặc trượt khỏi rừng
+    // Khoá hướng xoay ngang, tự động hạ/nâng góc nghiêng theo cự ly Zoom và kẹp vùng Pan trong khu rừng
     const dist = THREE.MathUtils.clamp(camera.position.distanceTo(controls.target), MIN_DISTANCE, MAX_DISTANCE);
     clampTargetToBoard(controls.target, dist);
-    camera.position.copy(controls.target).addScaledVector(CAM_OFFSET_DIR, dist);
+    camera.position.copy(controls.target).addScaledVector(getCameraOffsetDir(dist), dist);
     camera.lookAt(controls.target);
 }
 
@@ -395,12 +410,12 @@ function toWorld(x, y) { return new THREE.Vector3((x - 50) * SCALE, 0, (y - 50) 
 function buildBoard(map) {
     const { scene } = ctx;
 
-    // 1. Nền rừng mở rộng bao la (che kín 100% khung hình ở mọi góc Pan và mức maxZoom)
+    // 1. Nền rừng mở rộng bao la (che kín 100% khung hình cả khi toàn cảnh lẫn khi hạ thấp góc nhìn focus)
     const outerTerrain = new THREE.Mesh(
-        new THREE.PlaneGeometry(170, 150),
+        new THREE.PlaneGeometry(220, 200),
         new THREE.MeshStandardMaterial({ color: 0x314f26, roughness: 1.0 }));
     outerTerrain.rotation.x = -Math.PI / 2;
-    outerTerrain.position.set(-2, -0.10, -8);
+    outerTerrain.position.set(-2, -0.10, -22);
     outerTerrain.receiveShadow = true;
     scene.add(outerTerrain);
 
@@ -646,7 +661,13 @@ function plantInstancedWoodland(positions, map) {
 
     const tryAddTree = (x, z, isOuter) => {
         const p = new THREE.Vector3(x, 0, z);
-        if (allClearingNodes.some(n => n.pos && n.pos.distanceTo(p) < n.safeRadius)) return false;
+        for (const n of allClearingNodes) {
+            if (!n.pos) continue;
+            if (n.pos.distanceTo(p) < n.safeRadius) return false;
+            // Chừa thoáng mặt phía Nam (+Z, hướng ống kính nhìn vào) để khi camera hạ thấp góc 37° không có ngọn cây chắn trước mặt ô
+            const dz = z - n.pos.z;
+            if (dz > 0 && dz < n.safeRadius + 0.85 && Math.abs(x - n.pos.x) < n.safeRadius * 0.88) return false;
+        }
         if (segs.some(([a, b]) => distToSegment(p, a, b) < 0.64)) return false;
 
         // Ở rìa phía Nam (+Z sát camera), giữ cây thấp hơn để không chắn góc nhìn xiên từ Nam lên Bắc
@@ -691,11 +712,11 @@ function plantInstancedWoodland(positions, map) {
         if (tryAddTree(x, z, false)) innerPlanted++;
     }
 
-    // Đợt 2: Rừng rậm bao quanh toàn bộ 4 phía ngoài bàn cờ (~740 cây phủ kín tầm nhìn maxZoom)
+    // Đợt 2: Rừng rậm bao quanh toàn bộ 4 phía ngoài bàn cờ (~820 cây phủ sâu về hậu cảnh phía Bắc khi hạ góc cam)
     let outerPlanted = 0;
-    for (let tries = 0; tries < 7000 && outerPlanted < 740; tries++) {
-        const x = -2.0 + (rand() - 0.5) * 96;   // [-50 .. +46]
-        const z = -5.0 + (rand() - 0.5) * 78;   // [-44 .. +34]
+    for (let tries = 0; tries < 8000 && outerPlanted < 820; tries++) {
+        const x = -2.0 + (rand() - 0.5) * 108;  // [-56 .. +52]
+        const z = -10.0 + (rand() - 0.5) * 92;  // [-56 .. +36]
         // Chỉ đặt ở vành đai ngoài thảm cỏ chính để không làm quá dày phần trung tâm
         const insideCore = x > -15.6 && x < 11.8 && z > -11.0 && z < 10.8;
         if (insideCore) continue;
