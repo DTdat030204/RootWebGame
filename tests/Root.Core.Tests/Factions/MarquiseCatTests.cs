@@ -163,4 +163,61 @@ public class MarquiseCatTests
 
         Assert.False(engine.TryMove(Cat, 1, 2, 1));
     }
+
+    [Fact]
+    public void HawksForHire_SpendsBirdCard_ToGainExtraAction_AndRejectsNonBirdCards()
+    {
+        var map = TestMapFactory.Line();
+        map.Get(1).With(Cat, 1);
+        var engine = TestMapFactory.CatEngine(map);
+        var cat = engine.State.Marquise;
+
+        cat.Hand.Clear();
+        var foxCard = new Card(901, Suit.Fox, "Fox Test");
+        var birdCard = new Card(902, Suit.Bird, "Bird Test");
+        cat.Hand.AddRange(new[] { foxCard, birdCard });
+        cat.ActionsRemaining = 0;
+
+        // Không được dùng lá không phải Bird
+        Assert.False(engine.TryApply(new HawksForHireAction(Cat, foxCard.Id)).Success);
+        Assert.Equal(0, cat.ActionsRemaining);
+
+        // Bỏ lá Bird → nhận ngay +1 Action kể cả khi đang 0 Action
+        var ok = engine.TryApply(new HawksForHireAction(Cat, birdCard.Id));
+        Assert.True(ok.Success, ok.Error);
+        Assert.Equal(1, cat.ActionsRemaining);
+        Assert.DoesNotContain(birdCard, cat.Hand);
+        Assert.Contains(birdCard, engine.State.DiscardPile);
+    }
+
+    [Fact]
+    public void Overwork_SpendsMatchingCard_PlacesWoodAtSawmill_AndCostsOneAction()
+    {
+        var map = TestMapFactory.Line(); // 1:Fox, 2:Rabbit, 3:Mouse, 4:Fox
+        map.Get(1).With(Cat, 1, BuildingType.Sawmill);
+        map.Get(2).With(Cat, 1); // không có Sawmill
+        var engine = TestMapFactory.CatEngine(map);
+        var cat = engine.State.Marquise;
+
+        int woodAt1Before = map.Get(1).CountTokens(Cat, TokenType.Wood);
+        int supplyBefore = cat.WoodSupply;
+
+        cat.Hand.Clear();
+        var rabbitCard = new Card(910, Suit.Rabbit, "Rabbit Card");
+        var foxCard = new Card(911, Suit.Fox, "Fox Card");
+        cat.Hand.AddRange(new[] { rabbitCard, foxCard });
+
+        // Sai bãi (bãi 2 không có Sawmill) hoặc sai chất bài (Rabbit không khớp bãi 1 Fox) đều bị từ chối
+        Assert.False(engine.TryApply(new OverworkAction(Cat, 2, rabbitCard.Id)).Success);
+        Assert.False(engine.TryApply(new OverworkAction(Cat, 1, rabbitCard.Id)).Success);
+        Assert.Equal(3, cat.ActionsRemaining);
+
+        // Đúng bãi có Sawmill + đúng lá Fox → đặt +1 gỗ, trừ 1 kho gỗ, tốn 1 Action
+        var ok = engine.TryApply(new OverworkAction(Cat, 1, foxCard.Id));
+        Assert.True(ok.Success, ok.Error);
+        Assert.Equal(woodAt1Before + 1, map.Get(1).CountTokens(Cat, TokenType.Wood));
+        Assert.Equal(supplyBefore - 1, cat.WoodSupply);
+        Assert.Equal(2, cat.ActionsRemaining);
+        Assert.DoesNotContain(foxCard, cat.Hand);
+    }
 }

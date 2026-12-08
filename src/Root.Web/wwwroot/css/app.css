@@ -767,3 +767,464 @@ button.card:disabled { cursor: default; opacity: .92; }
     .board-modal { padding: 16px 20px; }
     .bm-arrow { display: none; }
 }
+
+
+/* ==================================================================
+   MARQUISE DE CAT — Dedicated Root Digital HUD & Player Board
+   (Links directly to wwwroot/models/cat/ui/*.png with built-in fallbacks)
+   ================================================================== */
+
+/* 1. Góc trái dưới: Khung cam Mèo + Chân dung + Vòng nguyệt quế VP + 3 icon dọc */
+.cat-left-card {
+    display: flex; align-items: center; gap: 14px;
+    padding: 8px 18px 8px 10px;
+    min-width: 205px; min-height: 118px;
+    background-color: #d67123;
+    background-image: radial-gradient(circle at 20% 20%, rgba(255, 200, 120, .22), transparent 60%);
+    background-size: cover; background-position: center;
+    border: 3px solid #1e1208; border-radius: 8px;
+    box-shadow: 0 10px 26px rgba(0,0,0,.6), inset 0 0 0 2px rgba(255, 196, 112, .25);
+}
+.cat-left-card.is-turn {
+    box-shadow: 0 0 0 2.5px var(--accent), 0 10px 26px rgba(0,0,0,.65);
+}
+
+.cat-hero-btn {
+    position: relative; width: 100px; height: 104px; flex-shrink: 0;
+    background: none; border: none; padding: 0; cursor: pointer;
+    transition: transform .14s ease;
+}
+.cat-hero-btn:hover { transform: scale(1.06) translateY(-2px); }
+.cat-hero-img {
+    width: 100%; height: 100%; object-fit: contain;
+    filter: drop-shadow(0 4px 6px rgba(0,0,0,.55));
+    border: none !important; background: transparent !important;
+}
+
+.cat-laurel-vp {
+    position: absolute; left: -10px; bottom: -8px;
+    width: 42px; height: 42px; border-radius: 50%;
+    background-color: #cab98b;
+    background-size: contain; background-repeat: no-repeat; background-position: center;
+    border: 2.5px solid #1e1208;
+    box-shadow: 0 3px 7px rgba(0,0,0,.55), inset 0 0 0 2px #8d7c49;
+    display: grid; place-items: center;
+}
+.cat-laurel-vp span {
+    font-family: Georgia, "Times New Roman", serif;
+    font-weight: 900; font-size: 1.25rem; color: #191108; line-height: 1;
+}
+
+.cat-metrics {
+    display: flex; flex-direction: column; gap: 6px;
+}
+.cat-metric-row {
+    display: flex; align-items: center; gap: 10px;
+}
+.cm-icon {
+    position: relative; width: 31px; height: 31px; border-radius: 50%;
+    background: #2b1a0c; border: 2px solid #140c05;
+    display: grid; place-items: center; overflow: hidden; flex-shrink: 0;
+}
+.cm-fb { font-size: 1rem; line-height: 1; }
+.cm-icon img {
+    position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain;
+}
+.cm-num {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 1.3rem; font-weight: 700; color: #fff7ea;
+    min-width: 24px; text-align: right;
+    text-shadow: 0 2px 3px rgba(0,0,0,.65);
+}
+
+/* 2. Góc phải dưới: Khung 7 ô hành động của Mèo (6 ô nhỏ + 1 ô lớn + Mặt trời đếm Action) */
+.cat-tray-wrap {
+    position: absolute; right: 14px; bottom: 14px; z-index: 14;
+    display: flex; flex-direction: column; align-items: flex-end; gap: 10px;
+}
+
+.cat-action-tray {
+    position: relative;
+    display: flex; align-items: stretch; gap: 8px;
+    padding: 10px;
+    background-color: #da7525;
+    background-size: cover; background-position: center;
+    border: 3px solid #1c1107; border-radius: 9px;
+    box-shadow: 0 12px 28px rgba(0,0,0,.65), inset 0 0 0 2px rgba(255, 198, 120, .25);
+}
+.cat-action-tray.locked { opacity: .68; }
+
+.cat-sun-wrap {
+    position: absolute; right: 8px; top: -32px;
+    display: flex; align-items: center; justify-content: center;
+    pointer-events: auto;
+}
+.cat-sun-rays {
+    position: absolute; right: -18px; top: -22px;
+    width: 86px; height: 86px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 241, 140, .92) 32%, rgba(247, 192, 56, .45) 58%, transparent 72%);
+    pointer-events: none; z-index: 0;
+}
+.cat-sun-rays img { width: 100%; height: 100%; object-fit: contain; }
+.cat-action-count {
+    position: relative; z-index: 2;
+    min-width: 42px; height: 42px; padding: 0 6px; border-radius: 50%;
+    background: #cc6518; color: #190f05;
+    border: 2.5px solid #1c1107;
+    box-shadow: 0 3px 8px rgba(0,0,0,.5);
+    display: grid; place-items: center;
+    font-family: Georgia, "Times New Roman", serif;
+    font-weight: 900; font-size: 1.3rem;
+}
+
+.cat-small-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 52px);
+    grid-template-rows: repeat(2, 52px);
+    gap: 6px;
+    position: relative; z-index: 1;
+}
+
+.cat-act-slot {
+    position: relative; width: 52px; height: 52px; padding: 0;
+    background: #e9e4db; color: #24160a;
+    border: 2.5px solid #1b1108; border-radius: 5px;
+    box-shadow: inset 0 -3px 6px rgba(0,0,0,.18);
+    display: grid; place-items: center; cursor: pointer; overflow: hidden;
+    transition: transform .1s, filter .15s, outline .12s;
+}
+.cat-act-slot:hover:not(:disabled) {
+    transform: translateY(-2px);
+    background: #fff9ee;
+}
+.cat-act-slot.active {
+    background: #fff3c4;
+    outline: 3px solid #fff;
+    box-shadow: 0 0 14px rgba(255, 224, 102, .9);
+    z-index: 3;
+}
+.cat-act-slot:disabled {
+    background: #8a8680; color: #3d3934;
+    cursor: not-allowed; filter: grayscale(.75); opacity: .78;
+}
+.cas-fb { font-size: 1.55rem; line-height: 1; }
+.cas-fb small { font-size: .85rem; font-weight: 900; }
+.cat-act-slot img {
+    position: absolute; inset: 2px; width: calc(100% - 4px); height: calc(100% - 4px);
+    object-fit: contain;
+}
+
+.cat-big-slot {
+    position: relative; z-index: 1;
+    width: 110px; height: 110px; padding: 0;
+    background: #4e4d55; color: #fff;
+    border: 3px solid #1b1108; border-radius: 6px;
+    box-shadow: inset 0 3px 10px rgba(0,0,0,.45);
+    display: grid; place-items: center; cursor: pointer; overflow: hidden;
+    transition: background .15s, transform .1s;
+}
+.cat-big-slot:hover:not(:disabled) { background: #5e5d67; transform: scale(1.02); }
+.cat-big-slot.cancel-mode { background: #7c261e; }
+.cat-big-slot.cancel-mode:hover:not(:disabled) { background: #962f25; }
+.cat-big-slot:disabled { opacity: .55; cursor: not-allowed; }
+.cat-big-slot img {
+    position: absolute; inset: 4px; width: calc(100% - 8px); height: calc(100% - 8px);
+    object-fit: contain;
+}
+.cbs-cancel-x { font-size: 3.1rem; font-weight: 900; color: #fff2e6; text-shadow: 0 3px 8px rgba(0,0,0,.6); }
+.cbs-skip-icon {
+    position: relative; display: flex; align-items: center; justify-content: center;
+    font-size: 2.5rem; filter: drop-shadow(0 2px 5px rgba(0,0,0,.5));
+}
+.cbs-skip-icon .arr {
+    font-size: 1.9rem; margin-left: -8px; color: #fff;
+    text-shadow: 0 2px 4px #000;
+}
+
+/* 3. Khung chọn công trình 3 cột (Workshop | Sawmill | Recruiter) */
+.cat-build-picker {
+    display: grid; grid-template-columns: repeat(3, 108px); gap: 10px;
+    padding: 12px 14px;
+    background-color: #d67123;
+    background-size: cover; background-position: center;
+    border: 3px solid #1e1208; border-radius: 10px;
+    box-shadow: 0 14px 32px rgba(0,0,0,.7);
+}
+.cbp-col {
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    background: rgba(120, 56, 12, .45); color: #fff7ea;
+    border: 2px solid transparent; border-radius: 8px;
+    padding: 6px 6px 8px; cursor: pointer; font: inherit;
+    transition: transform .12s, border-color .15s, background .15s;
+}
+.cbp-col:hover:not(:disabled) {
+    transform: translateY(-2px);
+    background: rgba(165, 82, 22, .62);
+    border-color: rgba(255, 236, 179, .65);
+}
+.cbp-col.selected {
+    background: rgba(255, 224, 130, .24);
+    border-color: #fff;
+    box-shadow: 0 0 0 2px var(--accent);
+}
+.cbp-col.exhausted { opacity: .45; cursor: not-allowed; }
+
+.cbp-title {
+    font-family: Georgia, "Times New Roman", serif;
+    font-weight: 700; font-size: .95rem; color: #fff9ee;
+    text-shadow: 0 1px 3px rgba(0,0,0,.7);
+}
+.cbp-art-box {
+    position: relative; width: 78px; height: 70px;
+    background: rgba(58, 28, 8, .38); border-radius: 6px;
+    display: grid; place-items: center;
+}
+.cbp-fallback-ico { font-size: 2.3rem; }
+.cbp-art {
+    position: absolute; inset: 2px; width: calc(100% - 4px); height: calc(100% - 4px);
+    object-fit: contain;
+}
+.cbp-vp {
+    position: absolute; top: -10px; right: -10px;
+    width: 32px; height: 32px; border-radius: 50%;
+    background-color: #d6c596; background-size: contain; background-position: center;
+    border: 2px solid #1e1208; display: grid; place-items: center;
+    box-shadow: 0 2px 5px rgba(0,0,0,.5);
+}
+.cbp-vp span {
+    font-family: Georgia, "Times New Roman", serif;
+    font-weight: 900; font-size: .95rem; color: #1a1108;
+}
+
+.cbp-cost {
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    width: 68px; height: 30px;
+    background: #efeae0; color: #1a1108;
+    border: 2px solid #1b1108; border-radius: 5px;
+    font-family: Georgia, "Times New Roman", serif;
+    font-weight: 900; font-size: 1.05rem;
+}
+.cbp-wood-ico {
+    position: relative; width: 22px; height: 22px; border-radius: 50%;
+    display: grid; place-items: center; overflow: hidden;
+}
+.cbp-wood-ico .ico-fb { font-size: .85rem; }
+.cbp-wood-ico img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+
+/* Khung phụ nhỏ cho Move / Battle / Hawks / Overwork */
+.cat-subpanel {
+    max-width: 340px;
+    background: #c86419; color: #fff8ec;
+    border: 3px solid #1e1208; border-radius: 10px;
+    padding: 9px 12px; display: flex; flex-direction: column; gap: 6px;
+    box-shadow: 0 10px 24px rgba(0,0,0,.65);
+}
+.csp-badge {
+    background: #2b190b; color: var(--accent); border-radius: 6px;
+    padding: 3px 8px; font-size: .78rem; font-weight: 700;
+}
+.csp-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: .84rem; font-weight: 700; }
+.csp-stepper { display: inline-flex; align-items: center; gap: 6px; }
+.csp-stepper b { min-width: 20px; text-align: center; font-size: 1.05rem; color: #fff; }
+.csp-hint { font-size: .78rem; color: #ffeed2; }
+.csp-cards { display: flex; flex-wrap: wrap; gap: 5px; }
+
+/* 4. Bảng trò chơi đầy đủ của Mèo (Marquise de Cat Full Player Board — Hình 5) */
+.cat-board-modal {
+    position: relative; width: min(1060px, 96vw); max-height: 92vh; overflow-y: auto;
+    background-color: #9e5316;
+    background-image: radial-gradient(ellipse at 50% 15%, rgba(226, 134, 48, .42), transparent 70%);
+    background-size: cover; background-position: center;
+    border: 4px solid #190f06; border-radius: 14px;
+    padding: 20px 62px 18px;
+    box-shadow: 0 28px 70px rgba(0,0,0,.8);
+    color: #fff6e6;
+}
+
+.cbm-header {
+    display: flex; gap: 22px; align-items: center;
+}
+.cbm-hero {
+    width: 150px; height: 150px; flex-shrink: 0;
+    display: grid; place-items: center;
+}
+.cbm-hero img {
+    width: 100%; height: 100%; object-fit: contain;
+    filter: drop-shadow(0 6px 10px rgba(0,0,0,.5));
+}
+.cbm-heading { flex: 1; min-width: 0; }
+.cbm-title-line {
+    display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 10px;
+    margin-bottom: 8px;
+}
+.cbm-title-line h2 {
+    margin: 0;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 2.15rem; font-weight: 700; color: #fff;
+    text-shadow: 0 2px 5px rgba(0,0,0,.6);
+}
+.cbm-vp-pill {
+    background: rgba(28, 16, 6, .55); border: 1.5px solid rgba(255, 224, 150, .45);
+    border-radius: 999px; padding: 3px 12px; font-weight: 700; font-size: .85rem; color: #ffe7b3;
+}
+
+.cbm-traits {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px;
+}
+.cbm-trait-head {
+    display: flex; align-items: center; gap: 8px; margin-bottom: 4px;
+}
+.cbm-trait-head strong {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 1.2rem; color: #fff;
+}
+.cbm-trait-ico {
+    position: relative; width: 32px; height: 32px; border-radius: 50%;
+    background: #2b190b; border: 2px solid #120a04;
+    display: grid; place-items: center; overflow: hidden; flex-shrink: 0;
+}
+.cbm-trait-ico img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.cbm-trait p {
+    margin: 0; font-size: .86rem; line-height: 1.32; color: #f8e8ce;
+}
+
+.cbm-divider-h {
+    height: 3px; background: #261405; border-radius: 2px;
+    margin: 14px 0 16px; opacity: .85;
+}
+
+.cbm-body {
+    display: grid;
+    grid-template-columns: 1.25fr 3px 1fr;
+    gap: 22px; align-items: stretch;
+}
+.cbm-divider-v {
+    background: #261405; border-radius: 2px; opacity: .75;
+}
+
+.cbm-tracks {
+    display: flex; flex-direction: column; gap: 20px;
+}
+.cbm-track-title {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 1.05rem; font-weight: 700; margin-bottom: 4px; color: #fff8eb;
+}
+.cbm-track-line {
+    display: flex; align-items: flex-start; gap: 10px;
+}
+.cbm-bld-art {
+    position: relative; width: 56px; height: 52px; flex-shrink: 0;
+    display: grid; place-items: center; font-size: 1.9rem;
+}
+.cbm-bld-art img {
+    position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain;
+}
+
+.cbm-squares {
+    display: flex; flex-wrap: wrap; gap: 7px;
+}
+.cbm-sq-wrap {
+    position: relative; display: flex; flex-direction: column; align-items: center;
+    padding-bottom: 28px;
+}
+.cbm-sq {
+    position: relative; width: 48px; height: 48px; border-radius: 5px;
+    display: grid; place-items: center;
+    border: 2.5px solid #1c1006;
+    box-shadow: 0 2px 5px rgba(0,0,0,.4);
+}
+.cbm-sq.built {
+    background: #f5f0e4; color: #241608;
+    box-shadow: inset 0 0 0 3px #6b5230;
+}
+.cbm-sq.locked {
+    background: #593518; color: #f6ead2;
+}
+.cbm-sq-num {
+    width: 32px; height: 32px; border-radius: 50%;
+    border: 1.5px dashed rgba(196, 178, 114, .75);
+    display: grid; place-items: center;
+    font-family: Georgia, "Times New Roman", serif;
+    font-weight: 800; font-size: 1.05rem;
+}
+.cbm-sq.built .cbm-sq-num {
+    background: #594729; color: #fff7e2; border-color: #c8b678;
+}
+.cbm-sq-card {
+    position: absolute; right: -4px; bottom: -4px;
+    font-size: .78rem; filter: drop-shadow(0 1px 2px #000);
+}
+
+.cbm-next-cost {
+    position: absolute; bottom: -3px; left: 50%; transform: translateX(-50%);
+    display: flex; flex-direction: column; align-items: center; line-height: 1;
+}
+.cbm-up-arr { color: #fff; font-size: .68rem; margin-bottom: -2px; text-shadow: 0 1px 2px #000; }
+.cbm-cost-tag {
+    display: flex; align-items: center; gap: 4px;
+    background: #3d2410; color: #fff;
+    border: 1.5px solid #1b0f05; border-radius: 5px;
+    padding: 2px 6px 2px 3px;
+    font-family: Georgia, "Times New Roman", serif; font-size: .88rem;
+    box-shadow: 0 2px 5px rgba(0,0,0,.5);
+}
+.cbm-cost-ico {
+    position: relative; width: 18px; height: 18px; border-radius: 50%;
+    display: grid; place-items: center; overflow: hidden; font-size: .72rem;
+}
+.cbm-cost-ico img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+
+/* Cột phải Bảng phe Mèo */
+.cbm-right {
+    display: flex; flex-direction: column; justify-content: space-between; gap: 16px;
+    padding-top: 8px;
+}
+.cbm-slot-group { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.cbm-slot-label {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 1.15rem; font-weight: 700; color: #fff7e6;
+}
+.cbm-wood-bar {
+    width: 100%; min-height: 44px;
+    background: rgba(74, 38, 12, .65);
+    border: 2.5px solid #241306; border-radius: 6px;
+    box-shadow: inset 0 2px 6px rgba(0,0,0,.45);
+    padding: 6px 10px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px;
+}
+.cbm-bar-empty { opacity: .45; }
+.cbm-crafted-chip {
+    position: relative; width: 34px; height: 34px; border-radius: 6px;
+    background: #efe3c6; color: #241508; border: 2px solid #241306;
+    display: grid; place-items: center; font-size: 1.25rem; overflow: hidden;
+}
+.cbm-crafted-chip img { position: absolute; inset: 2px; width: calc(100% - 4px); height: calc(100% - 4px); object-fit: contain; }
+
+.cbm-bottom-badges {
+    display: flex; align-items: center; justify-content: center; gap: 26px;
+    margin-top: auto; padding-bottom: 6px;
+}
+.cbm-badge { display: flex; align-items: center; }
+.cbm-badge-ico {
+    position: relative; z-index: 2;
+    width: 52px; height: 52px; border-radius: 50%;
+    background: #2b190a; border: 3px solid #140b04;
+    display: grid; place-items: center; font-size: 1.65rem; overflow: hidden;
+    box-shadow: 0 4px 10px rgba(0,0,0,.5);
+}
+.cbm-badge-ico img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.cbm-badge-plaque {
+    margin-left: -10px; padding: 6px 18px 6px 20px;
+    background: #472a13; color: #fff;
+    border: 2.5px solid #1b0f05; border-radius: 7px;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 1.35rem; font-weight: 700;
+    box-shadow: 0 3px 8px rgba(0,0,0,.45);
+}
+
+@media (max-width: 900px) {
+    .cat-board-modal { padding: 16px 20px; }
+    .cbm-traits { grid-template-columns: 1fr; }
+    .cbm-body { grid-template-columns: 1fr; }
+    .cbm-divider-v { display: none; }
+}

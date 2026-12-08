@@ -11,6 +11,8 @@ namespace Root.Core.Models;
 [JsonDerivedType(typeof(BattleAction), "battle")]
 [JsonDerivedType(typeof(BuildAction), "build")]
 [JsonDerivedType(typeof(RecruitAction), "recruit")]
+[JsonDerivedType(typeof(HawksForHireAction), "hawksForHire")]
+[JsonDerivedType(typeof(OverworkAction), "overwork")]
 [JsonDerivedType(typeof(CraftAction), "craft")]
 [JsonDerivedType(typeof(AddToDecreeAction), "addToDecree")]
 [JsonDerivedType(typeof(DigAction), "dig")]
@@ -57,6 +59,17 @@ public sealed record BuildAction(FactionId Faction, int ClearingId, BuildingType
 public sealed record RecruitAction(
     FactionId Faction,
     int? ClearingId = null,
+    int? CardId = null) : GameAction(Faction);
+
+/// <summary>Mèo (Hawks for Hire): bỏ 1 lá bài Chim (Bird) trên tay trong Daylight để nhận thêm +1 hành động.</summary>
+public sealed record HawksForHireAction(
+    FactionId Faction,
+    int? CardId = null) : GameAction(Faction);
+
+/// <summary>Mèo (Overwork): tốn 1 hành động + bỏ 1 lá bài khớp chất bãi có Sawmill của Mèo để đặt 1 mảnh gỗ tại đó.</summary>
+public sealed record OverworkAction(
+    FactionId Faction,
+    int ClearingId,
     int? CardId = null) : GameAction(Faction);
 
 /// <summary>Chế tạo trang bị từ lá bài trên tay.</summary>

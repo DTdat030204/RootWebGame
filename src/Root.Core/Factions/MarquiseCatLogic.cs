@@ -61,6 +61,7 @@ public sealed class MarquiseCatLogic : IFactionLogic
 
         var cat = engine.State.Marquise;
         if (action is CraftAction craft) return CraftResolver.TryCraft(engine, Id, craft.CardId);
+        if (action is HawksForHireAction hawks) return HawksForHire(engine, cat, hawks);
         if (action is MoveAction move) return Move(engine, cat, move);
 
         if (cat.ActionsRemaining <= 0) return ActionResult.Fail("Đã hết hành động trong lượt.");
@@ -70,6 +71,7 @@ public sealed class MarquiseCatLogic : IFactionLogic
             BattleAction b => Battle(engine, b),
             BuildAction b => Build(engine, cat, b),
             RecruitAction => Recruit(engine, cat),
+            OverworkAction ow => Overwork(engine, cat, ow),
             _ => ActionResult.Fail($"Mèo không hỗ trợ hành động {action.GetType().Name}.")
         };
 
@@ -87,7 +89,12 @@ public sealed class MarquiseCatLogic : IFactionLogic
         return ActionResult.Ok();
     }
 
-    public void OnEvening(GameEngine engine) => engine.DrawCards(Id, 1);
+    public void OnEvening(GameEngine engine)
+    {
+        int recruiters = engine.State.Marquise.BuildingsPlaced[BuildingType.Recruiter];
+        int drawCount = 1 + (recruiters >= 3 ? 1 : 0) + (recruiters >= 5 ? 1 : 0);
+        engine.DrawCards(Id, drawCount);
+    }
 
     // ---------------------------------------------------------------- Actions
 
@@ -181,8 +188,109 @@ public sealed class MarquiseCatLogic : IFactionLogic
         return ActionResult.Ok();
     }
 
+    private ActionResult HawksForHire(GameEngine engine, MarquiseState cat, HawksForHireAction h)
+    {
+        Card? birdCard = h.CardId.HasValue
+            ? cat.Hand.FirstOrDefault(c => c.Id == h.CardId.Value)
+            : cat.Hand.FirstOrDefault(c => c.Suit == Suit.Bird);
+
+        if (birdCard is null)
+            return ActionResult.Fail("Không tìm thấy lá bài Chim (Bird) trên tay để dùng Hawks for Hire.");
+        if (birdCard.Suit != Suit.Bird)
+            return ActionResult.Fail("Hawks for Hire bắt buộc phải bỏ 1 lá bài chất Chim (Bird).");
+
+        cat.Hand.Remove(birdCard);
+        engine.State.DiscardCard(birdCard);
+        cat.ActionsRemaining++;
+        engine.AddLog($"Mèo (Hawks for Hire): bỏ lá {birdCard.Name} → +1 hành động (còn {cat.ActionsRemaining}).");
+        return ActionResult.Ok();
+    }
+
+    private ActionResult Overwork(GameEngine engine, MarquiseState cat, OverworkAction ow)
+    {
+        if (!engine.Board.TryGet(ow.ClearingId, out var target) || target.IsBurrow)
+            return ActionResult.Fail("Bãi trống không hợp lệ.");
+        if (!target.HasBuilding(Id, BuildingType.Sawmill))
+            return ActionResult.Fail("Overwork chỉ thực hiện được tại bãi trống có xưởng gỗ (Sawmill) của Mèo.");
+        if (cat.WoodSupply <= 0)
+            return ActionResult.Fail("Kho gỗ của Mèo đã hết sạch.");
+
+        Card? card = ow.CardId.HasValue
+            ? cat.Hand.FirstOrDefault(c => c.Id == ow.CardId.Value)
+            : cat.Hand.FirstOrDefault(c => c.Suit == target.Suit) ?? cat.Hand.FirstOrDefault(c => c.Suit == Suit.Bird);
+
+        if (card is null)
+            return ActionResult.Fail($"Cần có 1 lá bài khớp chất {target.Suit} (hoặc Bird) trên tay để Overwork.");
+        if (!card.Matches(target.Suit))
+            return ActionResult.Fail($"Lá bài {card.Name} ({card.Suit}) không khớp với chất {target.Suit} của bãi {ow.ClearingId}.");
+
+        cat.Hand.Remove(card);
+        engine.State.DiscardCard(card);
+        target.Tokens.Add(new Token(Id, TokenType.Wood));
+        cat.WoodSupply--;
+        engine.AddLog($"Mèo (Overwork): bỏ lá {card.Name} đặt +1 gỗ tại Sawmill bãi {ow.ClearingId}.");
+        return ActionResult.Ok();
+    }
+
     public static int? GetBuildCost(MarquiseState cat, BuildingType type) =>
         cat.BuildingsPlaced.TryGetValue(type, out int placed) && placed < MarquiseState.BuildingsPerType
             ? BuildCost[placed]
             : null;
+
+    public static int? GetNextBuildVp(MarquiseState cat, BuildingType type) =>
+        cat.BuildingsPlaced.TryGetValue(type, out int placed) &&
+        placed < MarquiseState.BuildingsPerType &&
+        BuildVictoryPoints.TryGetValue(type, out var row)
+            ? row[placed]
+            : null;
+
+    public static IReadOnlyList<int> GetValidMoveOrigins(GameEngine engine) =>
+        engine.Board.Clearings
+            .Where(c => c.Warriors[FactionId.MarquiseCat] > 0 &&
+                        engine.Board.NeighborsFor(c.Id, FactionId.MarquiseCat)
+                            .Any(n => engine.Board.CanMove(FactionId.MarquiseCat, c.Id, n.Id, 1).Success))
+            .Select(c => c.Id)
+            .ToList();
+
+    public static IReadOnlyList<int> GetValidMoveTargets(GameEngine engine, int fromId, int count) =>
+        engine.Board.NeighborsFor(fromId, FactionId.MarquiseCat)
+            .Where(n => engine.Board.CanMove(FactionId.MarquiseCat, fromId, n.Id, Math.Max(1, count)).Success)
+            .Select(n => n.Id)
+            .ToList();
+
+    public static IReadOnlyList<int> GetValidBuildClearings(GameEngine engine, BuildingType building)
+    {
+        var cat = engine.State.Marquise;
+        if (GetBuildCost(cat, building) is not int cost) return Array.Empty<int>();
+
+        return engine.Board.Clearings
+            .Where(c => c.FreeSlots > 0 &&
+                        engine.Board.Rules(FactionId.MarquiseCat, c.Id) &&
+                        engine.Board.RuledComponent(FactionId.MarquiseCat, c.Id)
+                            .Sum(src => src.CountTokens(FactionId.MarquiseCat, TokenType.Wood)) >= cost)
+            .Select(c => c.Id)
+            .ToList();
+    }
+
+    public static IReadOnlyList<int> GetValidBattleClearings(GameEngine engine) =>
+        engine.Board.Clearings
+            .Where(c => engine.State.TurnOrder.Any(enemy =>
+                enemy != FactionId.MarquiseCat &&
+                BattleResolver.Validate(engine.State, FactionId.MarquiseCat, c.Id, enemy).Success))
+            .Select(c => c.Id)
+            .ToList();
+
+    public static IReadOnlyList<int> GetValidOverworkClearings(GameEngine engine, int? selectedCardId = null)
+    {
+        var cat = engine.State.Marquise;
+        if (cat.WoodSupply <= 0 || cat.Hand.Count == 0) return Array.Empty<int>();
+
+        Card? chosen = selectedCardId.HasValue ? cat.Hand.FirstOrDefault(c => c.Id == selectedCardId.Value) : null;
+
+        return engine.Board.Clearings
+            .Where(c => c.HasBuilding(FactionId.MarquiseCat, BuildingType.Sawmill) &&
+                        (chosen is not null ? chosen.Matches(c.Suit) : cat.Hand.Any(card => card.Matches(c.Suit))))
+            .Select(c => c.Id)
+            .ToList();
+    }
 }

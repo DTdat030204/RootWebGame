@@ -17,5 +17,7 @@ public enum InteractionMode
     ExposePlot,
     Crusade,
     Convert,
-    Sanctify
+    Sanctify,
+    HawksForHire,
+    Overwork
 }

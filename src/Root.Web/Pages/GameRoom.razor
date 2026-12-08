@@ -48,17 +48,19 @@
             @if (MyFaction is FactionId my)
             {
                 var myState = Engine.State.Factions[my];
+                int woodOnBoard = Engine.Board.Clearings.Sum(cl => cl.CountTokens(FactionId.MarquiseCat, TokenType.Wood));
                 bool canInteractMyCards = Engine.MatchPhase == MatchPhase.InProgress &&
                                           my == Engine.CurrentTurn &&
                                           Session.CanLocalPlayerControl(my);
 
-                @* Góc trái dưới: thông tin cơ bản bên phe mình (bấm icon mở bảng phe đầy đủ) *@
+                @* Góc trái dưới: khung thông tin phe mình (riêng Mèo hiển thị Chân dung + Vòng nguyệt quế VP + 3 dòng Quân / Gỗ / Bài) *@
                 <MyFactionPanel State="myState"
                                 OwnedFactions="LocalOwnedFactions"
                                 OnSwitchMyFaction="SwitchPinnedMyFaction"
                                 SeatLabel="@Engine.State.GetSeatDisplayLabel(Engine.State.GetControllingPlayer(my))"
                                 IsTurn="@(my == Engine.CurrentTurn)"
                                 BurrowWarriors="@Engine.Board.Burrow.Warriors[FactionId.UndergroundDuchy]"
+                                WoodOnBoard="@woodOnBoard"
                                 OnOpenBoard="() => OpenBoard(my)" />
 
                 @* Giữa cạnh dưới: các lá bài đang cầm xòe hình quạt *@
@@ -73,21 +75,44 @@
                          OnLizardSacrifice="LizardSacrifice"
                          OnLizardScore="LizardScore" />
 
-                @* Góc phải dưới: các ô trang bị *@
-                <ItemTray Items="myState.Items" Faction="my" />
+                @* Góc phải dưới: riêng Mèo hiển thị Khung 7 ô hành động (6 ô nhỏ + 1 ô lớn Bỏ qua/Hủy X + Khung Build 3 cột) *@
+                @if (my == FactionId.MarquiseCat)
+                {
+                    <CatActionTray Engine="Engine"
+                                   CanControl="@Session.CanLocalPlayerControl(FactionId.MarquiseCat)"
+                                   Mode="_mode" ModeChanged="SetMode"
+                                   SelectedClearingId="_selected"
+                                   @bind-SelectedCardId="_activeHandCardId"
+                                   @bind-MoveCount="_moveCount"
+                                   @bind-BuildType="_buildType"
+                                   @bind-TargetDefender="_targetDefender"
+                                   OnRecruit="InstantRecruit"
+                                   OnHawksForHire="HawksForHire"
+                                   OnEndTurn="EndPhase" />
+                }
+                else
+                {
+                    <ItemTray Items="myState.Items" Faction="my" />
+                }
             }
 
-            @* Bảng phe đầy đủ khi bấm vào icon phe mình hoặc icon người chơi khác *@
+            @* Bảng phe đầy đủ khi bấm vào icon con Mèo ở góc trái hoặc icon người chơi khác *@
             @if (_boardFaction is FactionId bf && Engine.State.Factions.TryGetValue(bf, out var boardState))
             {
                 int pNum = Engine.State.GetControllingPlayer(bf);
                 bool hasKeep = Engine.Board.Clearings.Any(cl => cl.HasToken(FactionId.MarquiseCat, TokenType.Keep));
+                bool canCraftModal = Engine.MatchPhase == MatchPhase.InProgress &&
+                                     bf == Engine.CurrentTurn &&
+                                     Engine.CurrentPhase == TurnPhase.Daylight &&
+                                     Session.CanLocalPlayerControl(bf);
                 <FactionBoardModal State="boardState"
                                    Factions="Engine.State.TurnOrder"
                                    SeatLabel="@Engine.State.GetSeatDisplayLabel(pNum)"
                                    IsOwnedByLocal="@Session.CanLocalPlayerControl(bf)"
+                                   CanCraftInModal="canCraftModal"
                                    HasKeep="hasKeep"
                                    BurrowWarriors="@Engine.Board.Burrow.Warriors[FactionId.UndergroundDuchy]"
+                                   OnCraftCard="CraftCard"
                                    FactionChanged="OpenBoard"
                                    OnClose="CloseBoard">
                     <FactionHud State="boardState"
@@ -158,6 +183,22 @@
                                         : showSecretPlot ? $"Úp mặt ({p.Type})"
                                         : "Úp mặt (?)"))
                                 </div>
+                                @if (Engine.MatchPhase == MatchPhase.InProgress &&
+                                     Engine.CurrentTurn != FactionId.CorvidConspiracy &&
+                                     Session.CanLocalPlayerControl(Engine.CurrentTurn) &&
+                                     c.Plots.Any(p => !p.IsRevealed))
+                                {
+                                    <div style="display:flex;gap:4px;margin-top:5px;align-items:center;">
+                                        <select class="ab-select" value="@_selectedPlotType"
+                                                @onchange="e => { if (Enum.TryParse<PlotType>(e.Value?.ToString(), out var pt)) _selectedPlotType = pt; }">
+                                            @foreach (var pt in Enum.GetValues<PlotType>())
+                                            {
+                                                <option value="@pt">Đoán @pt</option>
+                                            }
+                                        </select>
+                                        <button class="btn tiny" @onclick="() => ExposeAtClearing(c.Id)">🔍 Expose</button>
+                                    </div>
+                                }
                             }
                             @if (c.Items.Count > 0) { <div>📦 Phế tích: @string.Join(", ", c.Items)</div> }
                         }
@@ -175,22 +216,29 @@
                 }
             </div>
 
-            <ActionBar Engine="Engine"
-                       CanControlActiveFaction="@Session.CanLocalPlayerControl(Engine.CurrentTurn)"
-                       IsRoomHost="Session.IsRoomHost"
-                       ActiveControllerLabel="@Engine.State.GetSeatDisplayLabel(Engine.State.GetControllingPlayer(Engine.CurrentTurn))"
-                       Mode="_mode" ModeChanged="SetMode"
-                       @bind-MoveCount="_moveCount"
-                       @bind-IncludeWarlord="_includeWarlord"
-                       @bind-BuildType="_buildType"
-                       @bind-SelectedPlotType="_selectedPlotType"
-                       @bind-TargetDefender="_targetDefender"
-                       OnInstantRecruit="InstantRecruit"
-                       OnSelectBurrow="SelectBurrowFromHudAsync"
-                       OnAutoSetupCurrent="AutoSetupCurrent"
-                       OnAutoSetupAll="AutoSetupAll"
-                       OnEndPhase="EndPhase"
-                       OnOpenMyBoard="OpenMyBoard" />
+            @* Khi đang ở lượt của Mèo trong trận, mọi thao tác đã nằm gọn ở Khay 7 ô góc phải dưới nên ẩn thanh ActionBar phía trên *@
+            @if (Engine.MatchPhase == MatchPhase.BoardSetup ||
+                 Engine.State.IsGameOver ||
+                 Engine.CurrentTurn != FactionId.MarquiseCat ||
+                 !Session.CanLocalPlayerControl(FactionId.MarquiseCat))
+            {
+                <ActionBar Engine="Engine"
+                           CanControlActiveFaction="@Session.CanLocalPlayerControl(Engine.CurrentTurn)"
+                           IsRoomHost="Session.IsRoomHost"
+                           ActiveControllerLabel="@Engine.State.GetSeatDisplayLabel(Engine.State.GetControllingPlayer(Engine.CurrentTurn))"
+                           Mode="_mode" ModeChanged="SetMode"
+                           @bind-MoveCount="_moveCount"
+                           @bind-IncludeWarlord="_includeWarlord"
+                           @bind-BuildType="_buildType"
+                           @bind-SelectedPlotType="_selectedPlotType"
+                           @bind-TargetDefender="_targetDefender"
+                           OnInstantRecruit="InstantRecruit"
+                           OnSelectBurrow="SelectBurrowFromHudAsync"
+                           OnAutoSetupCurrent="AutoSetupCurrent"
+                           OnAutoSetupAll="AutoSetupAll"
+                           OnEndPhase="EndPhase"
+                           OnOpenMyBoard="OpenMyBoard" />
+            }
         }
     }
 </div>
@@ -304,6 +352,22 @@
         if (!Session.CanLocalPlayerControl(Engine.CurrentTurn))
             return Enumerable.Empty<int>();
 
+        if (Engine.CurrentTurn == FactionId.MarquiseCat)
+        {
+            return _mode switch
+            {
+                InteractionMode.Move when _selected is int catFrom &&
+                                          Engine.Board.TryGet(catFrom, out var fc) &&
+                                          fc.Warriors[FactionId.MarquiseCat] > 0
+                    => MarquiseCatLogic.GetValidMoveTargets(Engine, catFrom, Math.Min(_moveCount, fc.Warriors[FactionId.MarquiseCat])),
+                InteractionMode.Move => MarquiseCatLogic.GetValidMoveOrigins(Engine),
+                InteractionMode.Build => MarquiseCatLogic.GetValidBuildClearings(Engine, _buildType),
+                InteractionMode.Battle => MarquiseCatLogic.GetValidBattleClearings(Engine),
+                InteractionMode.Overwork => MarquiseCatLogic.GetValidOverworkClearings(Engine, _activeHandCardId),
+                _ => Enumerable.Empty<int>()
+            };
+        }
+
         if ((_mode == InteractionMode.Move || _mode == InteractionMode.Crusade) && _selected is int from)
             return Engine.Board.NeighborsFor(from, Engine.CurrentTurn).Select(n => n.Id);
 
@@ -409,16 +473,38 @@
         switch (_mode)
         {
             case InteractionMode.Move when _selected is int from && from != clearingId:
-                if (Session.Apply(new MoveAction(me, from, clearingId, _moveCount, _includeWarlord)))
-                    _selected = Engine.CurrentTurn == FactionId.MarquiseCat && Engine.State.Marquise.HasPendingMarchMove
-                        ? clearingId
-                        : null;
+                int maxFrom = Engine.Board.TryGet(from, out var srcNode) ? srcNode.Warriors[me] : _moveCount;
+                int actualMove = me == FactionId.MarquiseCat ? Math.Clamp(_moveCount, 1, Math.Max(1, maxFrom)) : _moveCount;
+                if (Session.Apply(new MoveAction(me, from, clearingId, actualMove, _includeWarlord)))
+                {
+                    if (Engine.CurrentTurn == FactionId.MarquiseCat && Engine.State.Marquise.HasPendingMarchMove)
+                    {
+                        _selected = clearingId;
+                        _moveCount = Math.Min(actualMove, Math.Max(1, Engine.Map[clearingId].Warriors[FactionId.MarquiseCat]));
+                    }
+                    else
+                    {
+                        _selected = null;
+                        if (me == FactionId.MarquiseCat) _mode = InteractionMode.None;
+                    }
+                }
                 else
+                {
                     _selected = clearingId;
+                    if (Engine.Board.TryGet(clearingId, out var altOrigin) && altOrigin.Warriors[me] > 0)
+                        _moveCount = Math.Clamp(_moveCount, 1, altOrigin.Warriors[me]);
+                }
+                break;
+
+            case InteractionMode.Move:
+                _selected = _selected == clearingId ? null : clearingId;
+                if (_selected is int pickedId && Engine.Board.TryGet(pickedId, out var pickedNode) && pickedNode.Warriors[me] > 0)
+                    _moveCount = Math.Clamp(_moveCount, 1, pickedNode.Warriors[me]);
                 break;
 
             case InteractionMode.Battle:
-                Session.Apply(new BattleAction(me, clearingId, PickDefenderAt(clearingId, me)));
+                if (Session.Apply(new BattleAction(me, clearingId, PickDefenderAt(clearingId, me))) && me == FactionId.MarquiseCat)
+                    _mode = InteractionMode.None;
                 _selected = clearingId;
                 break;
 
@@ -430,7 +516,17 @@
                     FactionId.LizardCult => BuildingType.Garden,
                     _ => _buildType
                 };
-                Session.Apply(new BuildAction(me, clearingId, type));
+                if (Session.Apply(new BuildAction(me, clearingId, type)) && me == FactionId.MarquiseCat)
+                    _mode = InteractionMode.None;
+                _selected = clearingId;
+                break;
+
+            case InteractionMode.Overwork:
+                if (Session.Apply(new OverworkAction(me, clearingId, _activeHandCardId)))
+                {
+                    _activeHandCardId = null;
+                    _mode = InteractionMode.None;
+                }
                 _selected = clearingId;
                 break;
 
@@ -582,7 +678,7 @@
         if (Engine is null || Engine.State.TurnOrder.Count == 0) return;
         _buildType = Engine.CurrentTurn switch
         {
-            FactionId.MarquiseCat => BuildingType.Sawmill,
+            FactionId.MarquiseCat => BuildingType.Workshop,
             FactionId.UndergroundDuchy => BuildingType.Citadel,
             FactionId.LordOfTheHundreds => BuildingType.Stronghold,
             FactionId.LizardCult => BuildingType.Garden,
@@ -614,6 +710,20 @@
 
     private void LizardScore(int cardId) =>
         Session.Apply(new ScoreGardensAction(FactionId.LizardCult, cardId));
+
+    private void HawksForHire(int? cardId)
+    {
+        if (Session.Apply(new HawksForHireAction(FactionId.MarquiseCat, cardId)))
+            _activeHandCardId = null;
+    }
+
+    private void ExposeAtClearing(int clearingId)
+    {
+        if (Engine is null) return;
+        var me = Engine.CurrentTurn;
+        var cardId = _activeHandCardId ?? FindMatchingHandCardId(me, clearingId) ?? -1;
+        Session.Apply(new ExposePlotAction(me, clearingId, _selectedPlotType, cardId));
+    }
 
     private string Hint
     {
@@ -660,6 +770,8 @@
                 InteractionMode.Crusade => "Click lại chính bãi đó để đánh tại chỗ, hoặc click bãi kề để hành quân Crusade.",
                 InteractionMode.Convert => "Chọn bãi Outcast có quân địch để cải đạo thành quân Thằn Lằn.",
                 InteractionMode.Sanctify => "Chọn bãi Outcast có công trình địch để thánh hoá thành Garden.",
+                InteractionMode.HawksForHire => "Chọn lá bài Chim (Bird) để bỏ và nhận thêm +1 Action.",
+                InteractionMode.Overwork => "Chọn bãi có Sawmill (đang sáng xanh) để bỏ bài đặt +1 mảnh gỗ.",
                 _ => "Chọn hành động bên dưới, hoặc click bãi trống / Burrow để xem chi tiết."
             };
         }

@@ -1,0 +1,360 @@
+@* Khung 7 ô hành động góc phải dưới của phe Mèo (6 ô nhỏ 2x3 + 1 ô vuông lớn Bỏ qua / Hủy X + Khung chọn công trình Build) *@
+<div class="cat-tray-wrap">
+    @* 1. Khung nổi chọn 3 công trình khi bấm vào ô Chiếc Búa (Build) — giống hệt hình mẫu *@
+    @if (CanAct && Mode == InteractionMode.Build)
+    {
+        <div class="cat-build-picker" style="background-image:url('@FactionTheme.Cat.BuildPickerBg')">
+            @foreach (var bType in BuildOrder)
+            {
+                var type = bType;
+                int? cost = MarquiseCatLogic.GetBuildCost(Cat, type);
+                int? vp = MarquiseCatLogic.GetNextBuildVp(Cat, type);
+                int validSpots = MarquiseCatLogic.GetValidBuildClearings(Engine, type).Count;
+                bool isSelected = BuildType == type;
+                bool exhausted = cost is null;
+
+                <button class="cbp-col @(isSelected ? "selected" : "") @(exhausted ? "exhausted" : "")"
+                        disabled="@exhausted"
+                        title="@(exhausted ? $"Đã xây tối đa 6 {type}" : $"Chọn xây {type} (tốn {cost} gỗ, +{vp} VP · có {validSpots} bãi đủ điều kiện)")"
+                        @onclick="() => SelectBuilding(type)">
+                    <div class="cbp-title">@type</div>
+                    <div class="cbp-art-box">
+                        <span class="cbp-fallback-ico">@BuildingEmoji(type)</span>
+                        <img class="cbp-art" src="@FactionTheme.Cat.BuildingArt(type)" alt="@type"
+                             onerror="@FactionTheme.HideImgOnError" />
+                        @if (vp is int nextVp)
+                        {
+                            <div class="cbp-vp" style="background-image:url('@FactionTheme.Cat.LaurelVp')">
+                                <span>@nextVp</span>
+                            </div>
+                        }
+                    </div>
+                    <div class="cbp-cost">
+                        <span class="cbp-wood-ico">
+                            <span class="ico-fb">🪵</span>
+                            <img src="@FactionTheme.Cat.IconWood" alt="" onerror="@FactionTheme.HideImgOnError" />
+                        </span>
+                        <span>@(cost?.ToString() ?? "—")</span>
+                    </div>
+                </button>
+            }
+        </div>
+    }
+
+    @* 2. Khung chọn số lượng quân khi bấm vào ô Chiếc Giày (Move / March) *@
+    @if (CanAct && Mode == InteractionMode.Move)
+    {
+        <div class="cat-subpanel">
+            @if (Cat.HasPendingMarchMove)
+            {
+                <div class="csp-badge">🥾 March: Bước di chuyển thứ 2 (Miễn phí)</div>
+            }
+            @if (SelectedClearingId is int fromId && Engine.Board.TryGet(fromId, out var fromClearing) && fromClearing.Warriors[FactionId.MarquiseCat] > 0)
+            {
+                int maxW = fromClearing.Warriors[FactionId.MarquiseCat];
+                <div class="csp-row">
+                    <span>Số quân đi từ Bãi #@fromId:</span>
+                    <div class="csp-stepper">
+                        <button class="btn tiny" disabled="@(MoveCount <= 1)" @onclick="() => SetCount(MoveCount - 1, maxW)">−</button>
+                        <b>@Math.Min(MoveCount, maxW)</b>
+                        <button class="btn tiny" disabled="@(MoveCount >= maxW)" @onclick="() => SetCount(MoveCount + 1, maxW)">+</button>
+                        <button class="btn tiny" @onclick="() => SetCount(maxW, maxW)">Tất cả (@maxW)</button>
+                    </div>
+                </div>
+                <div class="csp-hint">👉 Bấm vào bãi kề đang sáng xanh để di chuyển.</div>
+            }
+            else
+            {
+                <div class="csp-hint">👉 Bấm chọn bãi xuất phát có quân Mèo (đang sáng xanh).</div>
+            }
+        </div>
+    }
+
+    @* 3. Khung chọn phe địch khi bấm vào ô Thanh Kiếm (Battle) *@
+    @if (CanAct && Mode == InteractionMode.Battle)
+    {
+        <div class="cat-subpanel">
+            <div class="csp-row">
+                <span>⚔ Mục tiêu:</span>
+                @foreach (var enemy in EnemyFactions)
+                {
+                    var target = enemy;
+                    <button class="btn tiny @(TargetDefender == target ? "active" : "")"
+                            @onclick="() => TargetDefenderChanged.InvokeAsync(target)">
+                        @ActionBar.ShortName(target)
+                    </button>
+                }
+            </div>
+            <div class="csp-hint">👉 Bấm vào bãi trống đang sáng xanh để giao tranh.</div>
+        </div>
+    }
+
+    @* 4. Khung chọn lá bài Chim khi bấm vào Hawks for Hire (nếu có nhiều lá Chim) *@
+    @if (CanAct && Mode == InteractionMode.HawksForHire)
+    {
+        <div class="cat-subpanel">
+            <div class="csp-hint">🦅 Chọn 1 lá bài Chim (Bird) để bỏ và nhận <b>+1 Action</b>:</div>
+            <div class="csp-cards">
+                @foreach (var card in BirdCards)
+                {
+                    var cid = card.Id;
+                    <button class="btn tiny primary" @onclick="() => SpendHawkCard(cid)">
+                        🐦 @card.Name (+1 Action)
+                    </button>
+                }
+            </div>
+        </div>
+    }
+
+    @* 5. Khung chọn lá bài khi bấm vào Chiếc Cưa (Overwork) *@
+    @if (CanAct && Mode == InteractionMode.Overwork)
+    {
+        <div class="cat-subpanel">
+            <div class="csp-hint">🪚 Chọn lá bài muốn bỏ rồi bấm bãi có <b>Sawmill</b> (sáng xanh) để đặt <b>+1 Gỗ</b>:</div>
+            <div class="csp-cards">
+                @foreach (var card in OverworkCandidateCards)
+                {
+                    var cid = card.Id;
+                    bool sel = SelectedCardId == cid;
+                    <button class="btn tiny @(sel ? "active" : "")"
+                            @onclick="() => SelectedCardIdChanged.InvokeAsync(sel ? null : cid)">
+                        @FactionHud.SuitIcon(card.Suit) @card.Name
+                    </button>
+                }
+            </div>
+        </div>
+    }
+
+    @* Khung chính 7 ô: 6 ô nhỏ bên trái + 1 ô lớn bên phải + Mặt trời đếm số Action *@
+    <div class="cat-action-tray @(!CanAct ? "locked" : "")"
+         style="background-image:url('@FactionTheme.Cat.ActionTrayBg')">
+
+        @* Biểu tượng Mặt trời Daylight + Huy hiệu tròn đếm số Action còn lại ở góc phải trên *@
+        <div class="cat-sun-wrap" title="Số lượt hành động còn lại trong Daylight">
+            <div class="cat-sun-rays">
+                <img src="@FactionTheme.Cat.DaylightSun" alt="" onerror="@FactionTheme.HideImgOnError" />
+            </div>
+            <div class="cat-action-count">
+                @Cat.ActionsRemaining@(Cat.HasPendingMarchMove ? "+" : "")
+            </div>
+        </div>
+
+        @* Lưới 6 ô vuông nhỏ (2 hàng x 3 cột) *@
+        <div class="cat-small-grid">
+            @* Ô 1: Chiếc giày — Move (March) *@
+            <button class="cat-act-slot @(Mode == InteractionMode.Move ? "active" : "")"
+                    disabled="@(!CanMove)"
+                    title="Move (March): Di chuyển tối đa 2 bước chỉ tốn 1 Action"
+                    @onclick="() => ToggleMode(InteractionMode.Move)">
+                <span class="cas-fb">🥾</span>
+                <img src="@FactionTheme.Cat.ActMove" alt="Move" onerror="@FactionTheme.HideImgOnError" />
+            </button>
+
+            @* Ô 2: Chiếc búa — Build *@
+            <button class="cat-act-slot @(Mode == InteractionMode.Build ? "active" : "")"
+                    disabled="@(!CanBuild)"
+                    title="Build: Chọn và xây Workshop, Sawmill hoặc Recruiter"
+                    @onclick="() => ToggleMode(InteractionMode.Build)">
+                <span class="cas-fb">🔨</span>
+                <img src="@FactionTheme.Cat.ActBuild" alt="Build" onerror="@FactionTheme.HideImgOnError" />
+            </button>
+
+            @* Ô 3: Mặt mèo — Recruit *@
+            <button class="cat-act-slot"
+                    disabled="@(!CanRecruit)"
+                    title="@RecruitTooltip"
+                    @onclick="ExecuteRecruit">
+                <span class="cas-fb">🐱</span>
+                <img src="@FactionTheme.Cat.ActRecruit" alt="Recruit" onerror="@FactionTheme.HideImgOnError" />
+            </button>
+
+            @* Ô 4: Thanh kiếm — Battle *@
+            <button class="cat-act-slot @(Mode == InteractionMode.Battle ? "active" : "")"
+                    disabled="@(!CanBattle)"
+                    title="Battle: Giao tranh với quân địch tại bãi trống"
+                    @onclick="() => ToggleMode(InteractionMode.Battle)">
+                <span class="cas-fb">🗡</span>
+                <img src="@FactionTheme.Cat.ActBattle" alt="Battle" onerror="@FactionTheme.HideImgOnError" />
+            </button>
+
+            @* Ô 5: Lá bài chim + — Hawks for Hire *@
+            <button class="cat-act-slot @(Mode == InteractionMode.HawksForHire ? "active" : "")"
+                    disabled="@(!CanHawks)"
+                    title="Hawks for Hire: Bỏ 1 lá bài Chim (Bird) trên tay để thêm +1 Action"
+                    @onclick="ClickHawksForHire">
+                <span class="cas-fb">🦅<small>+</small></span>
+                <img src="@FactionTheme.Cat.ActHawks" alt="Hawks for Hire" onerror="@FactionTheme.HideImgOnError" />
+            </button>
+
+            @* Ô 6: Chiếc cưa — Overwork *@
+            <button class="cat-act-slot @(Mode == InteractionMode.Overwork ? "active" : "")"
+                    disabled="@(!CanOverwork)"
+                    title="Overwork: Bỏ 1 lá bài khớp chất bãi có Sawmill để đặt +1 mảnh gỗ (tốn 1 Action)"
+                    @onclick="() => ToggleMode(InteractionMode.Overwork)">
+                <span class="cas-fb">🪚</span>
+                <img src="@FactionTheme.Cat.ActOverwork" alt="Overwork" onerror="@FactionTheme.HideImgOnError" />
+            </button>
+        </div>
+
+        @* Ô vuông lớn thứ 7 bên phải: Hủy hành động (dấu X) hoặc Bỏ qua hành động / Qua lượt *@
+        <button class="cat-big-slot @(IsCancelState ? "cancel-mode" : "end-mode")"
+                disabled="@(!CanAct)"
+                title="@(IsCancelState ? "Hủy hành động đang chọn" : "Bỏ qua hành động còn lại & Kết thúc lượt")"
+                @onclick="OnBigSlotClicked">
+            @if (IsCancelState)
+            {
+                <span class="cbs-cancel-x">✕</span>
+                <img src="@FactionTheme.Cat.ActCancel" alt="Cancel" onerror="@FactionTheme.HideImgOnError" />
+            }
+            else
+            {
+                <span class="cbs-skip-icon">🌙<span class="arr">➡</span></span>
+                <img src="@FactionTheme.Cat.ActEndTurn" alt="Skip / End Turn" onerror="@FactionTheme.HideImgOnError" />
+            }
+        </button>
+    </div>
+</div>
+
+@code {
+    private static readonly BuildingType[] BuildOrder =
+    {
+        BuildingType.Workshop,
+        BuildingType.Sawmill,
+        BuildingType.Recruiter
+    };
+
+    [Parameter, EditorRequired] public GameEngine Engine { get; set; } = default!;
+    [Parameter] public bool CanControl { get; set; } = true;
+    [Parameter] public InteractionMode Mode { get; set; }
+    [Parameter] public EventCallback<InteractionMode> ModeChanged { get; set; }
+    [Parameter] public int? SelectedClearingId { get; set; }
+    [Parameter] public int? SelectedCardId { get; set; }
+    [Parameter] public EventCallback<int?> SelectedCardIdChanged { get; set; }
+    [Parameter] public int MoveCount { get; set; } = 1;
+    [Parameter] public EventCallback<int> MoveCountChanged { get; set; }
+    [Parameter] public BuildingType BuildType { get; set; } = BuildingType.Workshop;
+    [Parameter] public EventCallback<BuildingType> BuildTypeChanged { get; set; }
+    [Parameter] public FactionId TargetDefender { get; set; }
+    [Parameter] public EventCallback<FactionId> TargetDefenderChanged { get; set; }
+    [Parameter] public EventCallback OnRecruit { get; set; }
+    [Parameter] public EventCallback<int?> OnHawksForHire { get; set; }
+    [Parameter] public EventCallback OnEndTurn { get; set; }
+
+    private MarquiseState Cat => Engine.State.Marquise;
+
+    private bool CanAct =>
+        CanControl &&
+        Engine.MatchPhase == MatchPhase.InProgress &&
+        Engine.CurrentTurn == FactionId.MarquiseCat &&
+        Engine.CurrentPhase == TurnPhase.Daylight &&
+        !Engine.State.IsGameOver;
+
+    private bool IsCancelState => Mode != InteractionMode.None;
+    private bool HasActions => Cat.ActionsRemaining > 0;
+
+    private IReadOnlyList<Card> BirdCards => Cat.Hand.Where(c => c.Suit == Suit.Bird).ToList();
+
+    private IReadOnlyList<Card> OverworkCandidateCards
+    {
+        get
+        {
+            var sawmillSuits = Engine.Board.Clearings
+                .Where(c => c.HasBuilding(FactionId.MarquiseCat, BuildingType.Sawmill))
+                .Select(c => c.Suit)
+                .Distinct()
+                .ToHashSet();
+            return Cat.Hand.Where(card => sawmillSuits.Any(card.Matches)).ToList();
+        }
+    }
+
+    private IEnumerable<FactionId> EnemyFactions =>
+        Engine.State.TurnOrder.Where(f => f != FactionId.MarquiseCat);
+
+    private bool CanMove => CanAct && (HasActions || Cat.HasPendingMarchMove) && MarquiseCatLogic.GetValidMoveOrigins(Engine).Count > 0;
+    private bool CanBuild => CanAct && HasActions && BuildOrder.Any(t => MarquiseCatLogic.GetBuildCost(Cat, t) is not null);
+    private bool CanRecruit =>
+        CanAct && HasActions &&
+        !Cat.RecruitedThisTurn &&
+        Cat.WarriorSupply > 0 &&
+        Cat.BuildingsPlaced[BuildingType.Recruiter] > 0;
+    private bool CanBattle => CanAct && HasActions && MarquiseCatLogic.GetValidBattleClearings(Engine).Count > 0;
+    private bool CanHawks => CanAct && BirdCards.Count > 0;
+    private bool CanOverwork =>
+        CanAct && HasActions &&
+        Cat.WoodSupply > 0 &&
+        MarquiseCatLogic.GetValidOverworkClearings(Engine).Count > 0;
+
+    private string RecruitTooltip =>
+        Cat.RecruitedThisTurn ? "Recruit: Đã tuyển quân trong lượt này (tối đa 1 lần/lượt)"
+        : Cat.BuildingsPlaced[BuildingType.Recruiter] == 0 ? "Recruit: Cần có ít nhất 1 Recruiter trên bàn"
+        : "Recruit: Đặt 1 quân Mèo tại mỗi nhà Recruiter trên bản đồ (tốn 1 Action)";
+
+    private Task ToggleMode(InteractionMode target) =>
+        ModeChanged.InvokeAsync(Mode == target ? InteractionMode.None : target);
+
+    private async Task SelectBuilding(BuildingType type)
+    {
+        await BuildTypeChanged.InvokeAsync(type);
+        if (Mode != InteractionMode.Build)
+            await ModeChanged.InvokeAsync(InteractionMode.Build);
+    }
+
+    private Task SetCount(int val, int max) =>
+        MoveCountChanged.InvokeAsync(Math.Clamp(val, 1, Math.Max(1, max)));
+
+    private async Task ExecuteRecruit()
+    {
+        await ModeChanged.InvokeAsync(InteractionMode.None);
+        await OnRecruit.InvokeAsync();
+    }
+
+    private async Task ClickHawksForHire()
+    {
+        if (!CanHawks) return;
+
+        // Nếu người chơi đang chọn sẵn 1 lá Chim trên quạt bài hoặc trên tay chỉ có đúng 1 lá Chim → thực hiện ngay!
+        var preselectedBird = SelectedCardId.HasValue
+            ? BirdCards.FirstOrDefault(c => c.Id == SelectedCardId.Value)
+            : null;
+
+        if (preselectedBird is not null)
+        {
+            await SpendHawkCard(preselectedBird.Id);
+            return;
+        }
+        if (BirdCards.Count == 1)
+        {
+            await SpendHawkCard(BirdCards[0].Id);
+            return;
+        }
+
+        await ToggleMode(InteractionMode.HawksForHire);
+    }
+
+    private async Task SpendHawkCard(int cardId)
+    {
+        await ModeChanged.InvokeAsync(InteractionMode.None);
+        await OnHawksForHire.InvokeAsync(cardId);
+    }
+
+    private async Task OnBigSlotClicked()
+    {
+        if (!CanAct) return;
+        if (IsCancelState)
+        {
+            await ModeChanged.InvokeAsync(InteractionMode.None);
+        }
+        else
+        {
+            await OnEndTurn.InvokeAsync();
+        }
+    }
+
+    private static string BuildingEmoji(BuildingType t) => t switch
+    {
+        BuildingType.Workshop => "🔨",
+        BuildingType.Sawmill => "🪚",
+        BuildingType.Recruiter => "⛺",
+        _ => "🏠"
+    };
+}

@@ -1,211 +1,369 @@
-@* Bảng phe đầy đủ theo phong cách bảng người chơi Root board game (nhận nền tuỳ biến từ ui/factions/<phe>/board.png) *@
+@* Bảng phe đầy đủ: riêng phe Mèo (Marquise de Cat) thiết kế đúng chuẩn bố cục bảng gốc Root Digital *@
 <div class="board-modal-backdrop" @onclick="OnClose">
-    <section class="board-modal faction-@Faction"
-             style="background-image:url('@FactionTheme.BoardUrl(Faction)')"
-             @onclick:stopPropagation="true">
-        <button class="bm-close" title="Đóng bảng phe" @onclick="OnClose">✕</button>
+    @if (State is MarquiseState cat)
+    {
+        <section class="cat-board-modal"
+                 style="background-image:url('@FactionTheme.Cat.BoardBg')"
+                 @onclick:stopPropagation="true">
+            <button class="bm-close" title="Đóng bảng phe" @onclick="OnClose">✕</button>
 
-        @if (Factions.Count > 1)
-        {
-            <button class="bm-arrow left" title="Xem bảng phe trước" @onclick="() => Cycle(-1)">◀</button>
-            <button class="bm-arrow right" title="Xem bảng phe kế tiếp" @onclick="() => Cycle(1)">▶</button>
-        }
+            @if (Factions.Count > 1)
+            {
+                <button class="bm-arrow left" title="Xem bảng phe trước" @onclick="() => Cycle(-1)">◀</button>
+                <button class="bm-arrow right" title="Xem bảng phe kế tiếp" @onclick="() => Cycle(1)">▶</button>
+            }
 
-        @* Phần đầu bảng phe: Chân dung + Tên phe + Kỹ năng đặc trưng (giống bảng vật lý Root) *@
-        <header class="bm-header">
-            <img class="bm-portrait" src="@FactionTheme.PortraitUrl(Faction)" alt="@Faction"
-                 onerror="@FactionTheme.PortraitOnError(Faction)" />
-            <div class="bm-title">
-                <div class="bm-title-row">
-                    <h2>@TopBanner.FactionName(Faction)</h2>
-                    <span class="bm-sub">@SeatLabel @(IsOwnedByLocal ? "· Bảng của bạn" : "")</span>
+            @* Header: Hình nhân vật Mèo bên trái + Tên Marquise de Cat + 2 kỹ năng Field Hospital & The Keep *@
+            <header class="cbm-header">
+                <div class="cbm-hero">
+                    <img src="@FactionTheme.Cat.Portrait" alt="Marquise de Cat"
+                         onerror="@FactionTheme.PortraitOnError(FactionId.MarquiseCat)" />
                 </div>
-                <div class="bm-traits">
-                    @foreach (var trait in Traits)
+                <div class="cbm-heading">
+                    <div class="cbm-title-line">
+                        <h2>Marquise de Cat</h2>
+                        <span class="cbm-vp-pill">@cat.VictoryPoints / @GameState.VictoryPointsToWin VP · @SeatLabel</span>
+                    </div>
+                    <div class="cbm-traits">
+                        <div class="cbm-trait">
+                            <div class="cbm-trait-head">
+                                <span class="cbm-trait-ico">
+                                    <span>🏥</span>
+                                    <img src="@FactionTheme.Cat.TraitFieldHospital" alt="" onerror="@FactionTheme.HideImgOnError" />
+                                </span>
+                                <strong>Field Hospital</strong>
+                            </div>
+                            <p>Khi quân Mèo bị tiêu diệt, bạn có thể bỏ 1 lá bài khớp chất bãi đó để đưa quân về lại pháo đài Keep.</p>
+                        </div>
+
+                        <div class="cbm-trait">
+                            <div class="cbm-trait-head">
+                                <span class="cbm-trait-ico">
+                                    <span>🏰</span>
+                                    <img src="@FactionTheme.Cat.TraitKeep" alt="" onerror="@FactionTheme.HideImgOnError" />
+                                </span>
+                                <strong>The Keep</strong>
+                            </div>
+                            <p>Chỉ phe Mèo mới được đặt quân, công trình hoặc token tại bãi trống đang có token Keep @(HasKeep ? "(đang đứng vững)." : "(đã bị phá).")</p>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <div class="cbm-divider-h"></div>
+
+            @* Thân bảng chia 2 cột Trái / Phải bởi vạch dọc *@
+            <div class="cbm-body">
+                @* Cột trái: 3 dãy Workshops / Sawmills / Recruiters + mũi tên chỉ giá gỗ dưới ô chưa xây đầu tiên *@
+                <div class="cbm-tracks">
+                    @foreach (var track in CatBoardTracks)
                     {
-                        <div class="bm-trait">
-                            <strong>@trait.Title</strong>
-                            <span>@trait.Text</span>
+                        int placed = cat.BuildingsPlaced[track.Type];
+                        <div class="cbm-track-group">
+                            <div class="cbm-track-title">@track.Label</div>
+                            <div class="cbm-track-line">
+                                <div class="cbm-bld-art">
+                                    <span>@track.FallbackEmoji</span>
+                                    <img src="@FactionTheme.Cat.BuildingArt(track.Type)" alt="@track.Label"
+                                         onerror="@FactionTheme.HideImgOnError" />
+                                </div>
+
+                                <div class="cbm-squares">
+                                    @for (int i = 0; i < MarquiseState.BuildingsPerType; i++)
+                                    {
+                                        bool isBuilt = i < placed;
+                                        bool isNext = i == placed;
+                                        bool hasBonusCard = track.Type == BuildingType.Recruiter && (i == 2 || i == 4);
+
+                                        <div class="cbm-sq-wrap">
+                                            <div class="cbm-sq @(isBuilt ? "built" : "locked")"
+                                                 title="@(isBuilt ? $"Đã xây #{i + 1} (+{track.Vp[i]} VP)" : $"Ô #{i + 1}: tốn {MarquiseCatLogic.BuildCost[i]} gỗ → +{track.Vp[i]} VP")">
+                                                <span class="cbm-sq-num">@track.Vp[i]</span>
+                                                @if (hasBonusCard)
+                                                {
+                                                    <span class="cbm-sq-card" title="Rút thêm +1 lá bài ở pha Evening">🃏</span>
+                                                }
+                                            </div>
+
+                                            @if (isNext)
+                                            {
+                                                <div class="cbm-next-cost" title="Chi phí gỗ để xây @track.Type tiếp theo">
+                                                    <span class="cbm-up-arr">▲</span>
+                                                    <div class="cbm-cost-tag">
+                                                        <span class="cbm-cost-ico">
+                                                            <span>🪵</span>
+                                                            <img src="@FactionTheme.Cat.IconWood" alt="" onerror="@FactionTheme.HideImgOnError" />
+                                                        </span>
+                                                        <b>@MarquiseCatLogic.BuildCost[i]</b>
+                                                    </div>
+                                                </div>
+                                            }
+                                        </div>
+                                    }
+                                </div>
+                            </div>
                         </div>
                     }
                 </div>
-            </div>
-            <div class="bm-vp-badge">
-                <span>@State.VictoryPoints</span>
-                <small>/ @GameState.VictoryPointsToWin VP</small>
-            </div>
-        </header>
 
-        @* Phần thân bảng phe: Các dãy ô công trình / Sắc lệnh / Hội đồng / Mood / Plot / Garden đặc trưng từng phe *@
-        <div class="bm-body">
-            <div class="bm-main">
-                @switch (State)
-                {
-                    case MarquiseState cat:
-                        <div class="fb-section">
-                            <div class="fb-sec-title">🏗 Dãy Công trình Công nghiệp (Sawmill · Workshop · Recruiter)</div>
-                            @foreach (var (bType, icon, vpRow) in CatTracks)
+                <div class="cbm-divider-v"></div>
+
+                @* Cột phải: Crafted Items, Crafted Cards, và 2 huy hiệu Quân dự bị / Bài trên tay *@
+                <div class="cbm-right">
+                    <div class="cbm-slot-group">
+                        <div class="cbm-slot-label">Crafted Items</div>
+                        <div class="cbm-wood-bar">
+                            @if (cat.Items.Count == 0)
                             {
-                                int placed = cat.BuildingsPlaced[bType];
-                                <div class="fb-track-row">
-                                    <span class="fb-track-label">@icon @bType</span>
-                                    <div class="fb-slots">
-                                        @for (int i = 0; i < MarquiseState.BuildingsPerType; i++)
-                                        {
-                                            bool uncovered = i < placed;
-                                            <div class="fb-slot @(uncovered ? "open" : "covered")"
-                                                 title="@(uncovered ? $"Đã xây trên bàn (+{vpRow[i]} VP)" : $"Còn trên bảng (xây tốn {CatCosts[i]} gỗ → +{vpRow[i]} VP)")">
-                                                <span>+@vpRow[i]</span>
-                                                <small>🪵@CatCosts[i]</small>
-                                            </div>
-                                        }
-                                    </div>
-                                </div>
+                                <span class="cbm-bar-empty">—</span>
                             }
-                            <div class="fb-counters">
-                                <span class="fb-pill">🪵 Gỗ trong kho: <b>@cat.WoodSupply</b></span>
-                                <span class="fb-pill">⚡ Hành động còn lại: <b>@cat.ActionsRemaining</b></span>
-                                <span class="fb-pill">🏰 Pháo đài Keep: <b>@(HasKeep ? "Đang đứng vững" : "Đã mất")</b></span>
-                            </div>
-                        </div>
-                        break;
-
-                    case EyrieState eyrie:
-                        <div class="fb-section">
-                            <div class="fb-sec-title">🪺 Dãy Tổ Chim (Roosts — Ghi điểm mỗi cuối lượt Evening)</div>
-                            <div class="fb-slots">
-                                @for (int i = 0; i < EyrieState.MaxRoosts; i++)
+                            else
+                            {
+                                @foreach (var it in cat.Items)
                                 {
-                                    bool uncovered = i < eyrie.RoostsPlaced;
-                                    <div class="fb-slot @(uncovered ? "open" : "covered")">
-                                        <span>@EyrieVpTrack[i] VP</span>
-                                        <small>🪺 @(i + 1)</small>
+                                    <span class="cbm-crafted-chip" title="@it">
+                                        <span>@FactionTheme.ItemEmoji(it)</span>
+                                        <img src="@FactionTheme.ItemIconUrl(it)" alt="@it" onerror="@FactionTheme.HideImgOnError" />
+                                    </span>
+                                }
+                            }
+                        </div>
+                    </div>
+
+                    <div class="cbm-slot-group">
+                        <div class="cbm-slot-label">Crafted Cards</div>
+                        <div class="cbm-wood-bar cards-bar">
+                            @if (CanCraftInModal && CraftableHandCards.Count > 0)
+                            {
+                                @foreach (var c in CraftableHandCards)
+                                {
+                                    var cardId = c.Id;
+                                    <button class="btn tiny primary"
+                                            title="Chế tạo @c.Name (+@c.CraftPoints VP)"
+                                            @onclick="() => OnCraftCard.InvokeAsync(cardId)">
+                                        🛠 @c.Name (+@c.CraftPoints VP)
+                                    </button>
+                                }
+                            }
+                            else
+                            {
+                                <span class="cbm-bar-empty">—</span>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="cbm-bottom-badges">
+                        <div class="cbm-badge" title="Số quân Mèo còn trong kho">
+                            <span class="cbm-badge-ico">
+                                <span>🐱</span>
+                                <img src="@FactionTheme.Cat.IconWarrior" alt="" onerror="@FactionTheme.HideImgOnError" />
+                            </span>
+                            <span class="cbm-badge-plaque">@cat.WarriorSupply</span>
+                        </div>
+
+                        <div class="cbm-badge" title="Số thẻ bài trên tay">
+                            <span class="cbm-badge-ico">
+                                <span>🃏</span>
+                                <img src="@FactionTheme.Cat.IconCards" alt="" onerror="@FactionTheme.HideImgOnError" />
+                            </span>
+                            <span class="cbm-badge-plaque">@cat.Hand.Count</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            @if (Factions.Count > 1)
+            {
+                <div class="bm-dots">
+                    @foreach (var f in Factions)
+                    {
+                        var target = f;
+                        <button class="bm-dot @(f == Faction ? "active" : "")" title="Xem bảng @TopBanner.FactionName(f)"
+                                @onclick="() => FactionChanged.InvokeAsync(target)">
+                            <img src="@FactionTheme.PortraitUrl(f)" alt="@f" onerror="@FactionTheme.PortraitOnError(f)" />
+                        </button>
+                    }
+                </div>
+            }
+        </section>
+    }
+    else
+    {
+        <section class="board-modal faction-@Faction"
+                 style="background-image:url('@FactionTheme.BoardUrl(Faction)')"
+                 @onclick:stopPropagation="true">
+            <button class="bm-close" title="Đóng bảng phe" @onclick="OnClose">✕</button>
+
+            @if (Factions.Count > 1)
+            {
+                <button class="bm-arrow left" title="Xem bảng phe trước" @onclick="() => Cycle(-1)">◀</button>
+                <button class="bm-arrow right" title="Xem bảng phe kế tiếp" @onclick="() => Cycle(1)">▶</button>
+            }
+
+            <header class="bm-header">
+                <img class="bm-portrait" src="@FactionTheme.PortraitUrl(Faction)" alt="@Faction"
+                     onerror="@FactionTheme.PortraitOnError(Faction)" />
+                <div class="bm-title">
+                    <div class="bm-title-row">
+                        <h2>@TopBanner.FactionName(Faction)</h2>
+                        <span class="bm-sub">@SeatLabel @(IsOwnedByLocal ? "· Bảng của bạn" : "")</span>
+                    </div>
+                    <div class="bm-traits">
+                        @foreach (var trait in Traits)
+                        {
+                            <div class="bm-trait">
+                                <strong>@trait.Title</strong>
+                                <span>@trait.Text</span>
+                            </div>
+                        }
+                    </div>
+                </div>
+                <div class="bm-vp-badge">
+                    <span>@State.VictoryPoints</span>
+                    <small>/ @GameState.VictoryPointsToWin VP</small>
+                </div>
+            </header>
+
+            <div class="bm-body">
+                <div class="bm-main">
+                    @switch (State)
+                    {
+                        case EyrieState eyrie:
+                            <div class="fb-section">
+                                <div class="fb-sec-title">🪺 Dãy Tổ Chim (Roosts — Ghi điểm mỗi cuối lượt Evening)</div>
+                                <div class="fb-slots">
+                                    @for (int i = 0; i < EyrieState.MaxRoosts; i++)
+                                    {
+                                        bool uncovered = i < eyrie.RoostsPlaced;
+                                        <div class="fb-slot @(uncovered ? "open" : "covered")">
+                                            <span>@EyrieVpTrack[i] VP</span>
+                                            <small>🪺 @(i + 1)</small>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                            break;
+
+                        case DuchyState duchy:
+                            <div class="fb-section">
+                                <div class="fb-sec-title">🏰 Công trình Ngầm & Vương miện Hội đồng</div>
+                                <div class="fb-counters">
+                                    <span class="fb-pill">🕳 Quân trong Burrow: <b>@BurrowWarriors</b></span>
+                                    <span class="fb-pill">🚇 Đường hầm Tunnel: <b>@duchy.TunnelsOnMap / @DuchyState.MaxTunnels</b></span>
+                                    <span class="fb-pill">🏰 Citadel: <b>@duchy.BuildingsPlaced[BuildingType.Citadel] / 3</b></span>
+                                    <span class="fb-pill">🏪 Market: <b>@duchy.BuildingsPlaced[BuildingType.Market] / 3</b></span>
+                                </div>
+                            </div>
+                            break;
+
+                        case HundredsState hs:
+                            <div class="fb-section">
+                                <div class="fb-sec-title">🔥 Kho Báu The Hoard & Tâm Lý Warlord</div>
+                                <div class="fb-counters">
+                                    <span class="fb-pill">⚡ Command: <b>@hs.Command</b></span>
+                                    <span class="fb-pill">💪 Prowess: <b>@hs.Prowess</b></span>
+                                    <span class="fb-pill">🏯 Stronghold: <b>@hs.StrongholdsPlaced / 3</b></span>
+                                    <span class="fb-pill">🔥 Mob trên bàn: <b>@(HundredsState.MaxMobs - hs.MobSupply) / @HundredsState.MaxMobs</b></span>
+                                    <span class="fb-pill">👑 Mood: <b>@(hs.ActiveMood?.ToString() ?? "Chưa chọn")</b></span>
+                                </div>
+                            </div>
+                            break;
+
+                        case CorvidState corvid:
+                            <div class="fb-section">
+                                <div class="fb-sec-title">🎭 Kho Bẫy Bí Mật (Plot Tokens)</div>
+                                <div class="fb-plot-grid">
+                                    <div class="fb-plot-box"><b>💣 Bomb ×@corvid.PlotSupply[PlotType.Bomb]</b><small>Khi lật: huỷ diệt toàn bộ quân/nhà địch tại bãi.</small></div>
+                                    <div class="fb-plot-box"><b>🪤 Snare ×@corvid.PlotSupply[PlotType.Snare]</b><small>Khi ngửa: chặn quân địch đặt quân hoặc rời bãi.</small></div>
+                                    <div class="fb-plot-box"><b>💰 Extortion ×@corvid.PlotSupply[PlotType.Extortion]</b><small>Khi lật: cướp 1 lá bài từ mỗi phe địch có mặt.</small></div>
+                                    <div class="fb-plot-box"><b>⚔ Raid ×@corvid.PlotSupply[PlotType.Raid]</b><small>Khi bị phá: đặt 1 quân Quạ ở mọi bãi kề.</small></div>
+                                </div>
+                            </div>
+                            break;
+
+                        case LizardState lz:
+                            <div class="fb-section">
+                                <div class="fb-sec-title">🌿 Khu Vườn Thánh (Gardens) & Bàn Thờ Outcast</div>
+                                @foreach (var suit in new[] { Suit.Fox, Suit.Rabbit, Suit.Mouse })
+                                {
+                                    int gCount = lz.GardensPlaced[suit];
+                                    <div class="fb-track-row">
+                                        <span class="fb-track-label">@FactionHud.SuitIcon(suit) @suit</span>
+                                        <div class="fb-slots">
+                                            @for (int i = 0; i < LizardState.MaxGardensPerSuit; i++)
+                                            {
+                                                bool uncovered = i < gCount;
+                                                <div class="fb-slot @(uncovered ? "open" : "covered")">
+                                                    <span>@LizardGardenLabels[i]</span>
+                                                    <small>🌿 @(i + 1)</small>
+                                                </div>
+                                            }
+                                        </div>
                                     </div>
                                 }
-                            </div>
-                        </div>
-                        break;
-
-                    case DuchyState duchy:
-                        <div class="fb-section">
-                            <div class="fb-sec-title">🏰 Công trình Ngầm & Vương miện Hội đồng</div>
-                            <div class="fb-counters">
-                                <span class="fb-pill">🕳 Quân trong Burrow: <b>@BurrowWarriors</b></span>
-                                <span class="fb-pill">🚇 Đường hầm Tunnel: <b>@duchy.TunnelsOnMap / @DuchyState.MaxTunnels</b></span>
-                                <span class="fb-pill">🏰 Citadel: <b>@duchy.BuildingsPlaced[BuildingType.Citadel] / 3</b></span>
-                                <span class="fb-pill">🏪 Market: <b>@duchy.BuildingsPlaced[BuildingType.Market] / 3</b></span>
-                                <span class="fb-pill">👑 Vương miện còn: <b>Squire @duchy.CrownsRemaining[MinisterRank.Squire] · Noble @duchy.CrownsRemaining[MinisterRank.Noble] · Lord @duchy.CrownsRemaining[MinisterRank.Lord]</b></span>
-                            </div>
-                        </div>
-                        break;
-
-                    case HundredsState hs:
-                        <div class="fb-section">
-                            <div class="fb-sec-title">🔥 Kho Báu The Hoard & Tâm Lý Warlord</div>
-                            <div class="fb-counters">
-                                <span class="fb-pill">⚡ Command (Số hành động): <b>@hs.Command</b></span>
-                                <span class="fb-pill">💪 Prowess (Tuyển quân): <b>@hs.Prowess</b></span>
-                                <span class="fb-pill">🏯 Stronghold: <b>@hs.StrongholdsPlaced / 3</b></span>
-                                <span class="fb-pill">🔥 Mob trên bàn: <b>@(HundredsState.MaxMobs - hs.MobSupply) / @HundredsState.MaxMobs</b></span>
-                                <span class="fb-pill">👑 Warlord: <b>@(hs.WarlordClearingId is int wid ? $"Bãi #{wid}" : "Tử trận")</b> · Mood: <b>@(hs.ActiveMood?.ToString() ?? "Chưa chọn")</b></span>
-                            </div>
-                        </div>
-                        break;
-
-                    case CorvidState corvid:
-                        <div class="fb-section">
-                            <div class="fb-sec-title">🎭 Kho Bẫy Bí Mật (Plot Tokens)</div>
-                            <div class="fb-plot-grid">
-                                <div class="fb-plot-box"><b>💣 Bomb ×@corvid.PlotSupply[PlotType.Bomb]</b><small>Khi lật: huỷ diệt toàn bộ quân/nhà địch tại bãi rồi thu hồi.</small></div>
-                                <div class="fb-plot-box"><b>🪤 Snare ×@corvid.PlotSupply[PlotType.Snare]</b><small>Khi ngửa: chặn quân địch đặt quân hoặc rời khỏi bãi trống.</small></div>
-                                <div class="fb-plot-box"><b>💰 Extortion ×@corvid.PlotSupply[PlotType.Extortion]</b><small>Khi lật: cướp 1 lá bài từ mỗi phe địch có mặt; rút thêm bài cuối lượt.</small></div>
-                                <div class="fb-plot-box"><b>⚔ Raid ×@corvid.PlotSupply[PlotType.Raid]</b><small>Khi bị phá huỷ: đặt 1 quân Quạ vào mọi bãi kề xung quanh.</small></div>
-                            </div>
-                        </div>
-                        break;
-
-                    case LizardState lz:
-                        <div class="fb-section">
-                            <div class="fb-sec-title">🌿 Khu Vườn Thánh (Gardens) & Bàn Thờ Outcast</div>
-                            @foreach (var suit in new[] { Suit.Fox, Suit.Rabbit, Suit.Mouse })
-                            {
-                                int gCount = lz.GardensPlaced[suit];
-                                <div class="fb-track-row">
-                                    <span class="fb-track-label">@FactionHud.SuitIcon(suit) @suit</span>
-                                    <div class="fb-slots">
-                                        @for (int i = 0; i < LizardState.MaxGardensPerSuit; i++)
-                                        {
-                                            bool uncovered = i < gCount;
-                                            <div class="fb-slot @(uncovered ? "open" : "covered")">
-                                                <span>@LizardGardenLabels[i]</span>
-                                                <small>🌿 @(i + 1)</small>
-                                            </div>
-                                        }
-                                    </div>
+                                <div class="fb-counters">
+                                    <span class="fb-pill">Outcast: <b>@FactionHud.SuitIcon(lz.OutcastSuit) @lz.OutcastSuit @(lz.IsHatedOutcast ? "🔥" : "")</b></span>
+                                    <span class="fb-pill">🙏 Acolytes: <b>@lz.Acolytes</b></span>
+                                    <span class="fb-pill">💀 Lost Souls: <b>@lz.LostSouls.Count</b></span>
                                 </div>
-                            }
-                            <div class="fb-counters">
-                                <span class="fb-pill">Outcast: <b>@FactionHud.SuitIcon(lz.OutcastSuit) @lz.OutcastSuit @(lz.IsHatedOutcast ? "🔥 (HATED)" : "")</b></span>
-                                <span class="fb-pill">🙏 Tín đồ Acolytes: <b>@lz.Acolytes</b></span>
-                                <span class="fb-pill">💀 Lost Souls: <b>@lz.LostSouls.Count lá</b></span>
                             </div>
-                        </div>
-                        break;
-                }
+                            break;
+                    }
 
-                @* Tương tác Sắc lệnh / Bộ trưởng / Mood / Chế tạo bài trên tay *@
-                @ChildContent
+                    @ChildContent
+                </div>
+
+                <aside class="bm-side">
+                    <div class="bm-box">
+                        <div class="bm-box-title">🎒 Trang bị đã chế tạo</div>
+                        @if (State.Items.Count == 0)
+                        {
+                            <div class="bm-empty">Chưa có trang bị nào</div>
+                        }
+                        else
+                        {
+                            <div class="bm-items">
+                                @foreach (var it in State.Items)
+                                {
+                                    <span class="bm-item" title="@it">@FactionTheme.ItemEmoji(it) @it</span>
+                                }
+                            </div>
+                        }
+                    </div>
+                    <div class="bm-box">
+                        <div class="bm-box-title">📊 Nguồn lực chung</div>
+                        <div class="bm-stat-big"><span>🪖 Quân dự bị</span><b>@State.WarriorSupply</b></div>
+                        <div class="bm-stat-big"><span>🃏 Bài trên tay</span><b>@State.Hand.Count</b></div>
+                    </div>
+                </aside>
             </div>
 
-            <aside class="bm-side">
-                <div class="bm-box">
-                    <div class="bm-box-title">🎒 Trang bị đã chế tạo</div>
-                    @if (State.Items.Count == 0)
+            @if (Factions.Count > 1)
+            {
+                <div class="bm-dots">
+                    @foreach (var f in Factions)
                     {
-                        <div class="bm-empty">Chưa có trang bị nào</div>
-                    }
-                    else
-                    {
-                        <div class="bm-items">
-                            @foreach (var it in State.Items)
-                            {
-                                <span class="bm-item" title="@it">@FactionTheme.ItemEmoji(it) @it</span>
-                            }
-                        </div>
+                        var target = f;
+                        <button class="bm-dot @(f == Faction ? "active" : "")" title="Xem bảng @TopBanner.FactionName(f)"
+                                @onclick="() => FactionChanged.InvokeAsync(target)">
+                            <img src="@FactionTheme.PortraitUrl(f)" alt="@f" onerror="@FactionTheme.PortraitOnError(f)" />
+                        </button>
                     }
                 </div>
-                <div class="bm-box">
-                    <div class="bm-box-title">📊 Nguồn lực chung</div>
-                    <div class="bm-stat-big"><span>🪖 Quân dự bị</span><b>@State.WarriorSupply</b></div>
-                    <div class="bm-stat-big"><span>🃏 Bài trên tay</span><b>@State.Hand.Count</b></div>
-                </div>
-            </aside>
-        </div>
-
-        @if (Factions.Count > 1)
-        {
-            <div class="bm-dots">
-                @foreach (var f in Factions)
-                {
-                    var target = f;
-                    <button class="bm-dot @(f == Faction ? "active" : "")" title="Xem bảng @TopBanner.FactionName(f)"
-                            @onclick="() => FactionChanged.InvokeAsync(target)">
-                        <img src="@FactionTheme.PortraitUrl(f)" alt="@f" onerror="@FactionTheme.PortraitOnError(f)" />
-                    </button>
-                }
-            </div>
-        }
-    </section>
+            }
+        </section>
+    }
 </div>
 
 @code {
-    private static readonly int[] CatCosts = { 0, 1, 2, 3, 3, 4 };
-    private static readonly (BuildingType Type, string Icon, int[] Vp)[] CatTracks =
+    // Đúng thứ tự từ trên xuống dưới như bảng gốc Marquise de Cat: Workshops → Sawmills → Recruiters
+    private static readonly (BuildingType Type, string Label, string FallbackEmoji, int[] Vp)[] CatBoardTracks =
     {
-        (BuildingType.Sawmill, "🪚", new[] { 0, 1, 2, 3, 4, 5 }),
-        (BuildingType.Workshop, "🔨", new[] { 0, 2, 2, 3, 4, 5 }),
-        (BuildingType.Recruiter, "⛺", new[] { 0, 1, 2, 3, 3, 4 })
+        (BuildingType.Workshop,  "Workshops",  "🔨", new[] { 0, 2, 2, 3, 4, 5 }),
+        (BuildingType.Sawmill,   "Sawmills",   "🪚", new[] { 0, 1, 2, 3, 4, 5 }),
+        (BuildingType.Recruiter, "Recruiters", "⛺", new[] { 0, 1, 2, 3, 3, 4 })
     };
+
     private static readonly int[] EyrieVpTrack = { 0, 1, 2, 3, 4, 4, 5 };
     private static readonly string[] LizardGardenLabels = { "—", "+2 VP", "+2/🃏", "+3 VP", "+4 VP" };
 
@@ -213,13 +371,18 @@
     [Parameter, EditorRequired] public IReadOnlyList<FactionId> Factions { get; set; } = Array.Empty<FactionId>();
     [Parameter] public string SeatLabel { get; set; } = "";
     [Parameter] public bool IsOwnedByLocal { get; set; }
+    [Parameter] public bool CanCraftInModal { get; set; }
     [Parameter] public bool HasKeep { get; set; } = true;
     [Parameter] public int BurrowWarriors { get; set; }
+    [Parameter] public EventCallback<int> OnCraftCard { get; set; }
     [Parameter] public EventCallback<FactionId> FactionChanged { get; set; }
     [Parameter] public EventCallback OnClose { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
     private FactionId Faction => State.Id;
+
+    private IReadOnlyList<Card> CraftableHandCards =>
+        State.Hand.Where(c => c.CraftItem.HasValue).ToList();
 
     private Task Cycle(int delta)
     {
@@ -230,11 +393,6 @@
 
     private (string Title, string Text)[] Traits => Faction switch
     {
-        FactionId.MarquiseCat => new[]
-        {
-            ("🏰 The Keep", "Chặn đối thủ đặt quân/token tại bãi có pháo đài Keep."),
-            ("🏭 Công Nghiệp Gỗ", "Mỗi Birdsong sinh 1 gỗ tại từng Sawmill; kết nối gỗ để xây nhà.")
-        },
         FactionId.EyrieDynasty => new[]
         {
             ("🦅 Lords of the Forest", "Kiểm soát (Rule) bãi trống ngay cả khi hoà tổng quân + nhà."),
