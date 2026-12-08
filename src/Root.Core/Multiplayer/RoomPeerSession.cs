@@ -1,0 +1,365 @@
+using Root.Core.Enums;
+using Root.Core.Map;
+using Root.Core.Models;
+
+namespace Root.Core.Multiplayer;
+
+/// <summary>
+/// Quản lý phiên phòng chơi nhiều người theo mã phòng (vd: #TZK6) hoàn toàn trong bộ nhớ (in-memory, không DB):
+/// - Host đóng vai trò nguồn chân lý (authoritative), xác thực PlayerId, quyền sở hữu phe &amp; lượt đi qua <see cref="GameEngine.TryApplyForPlayer"/>.
+/// - Mọi hành động hợp lệ được đánh số thứ tự (Sequence) và phát đồng bộ cho toàn bộ thành viên trong phòng cùng cập nhật bàn cờ.
+/// - Hỗ trợ người mới vào / F5 tải lại nhận Snapshot của phiên hiện tại, và Reset ván mới xoá sạch trạng thái cũ.
+/// </summary>
+public sealed class RoomPeerSession : IDisposable
+{
+    private readonly MapDefinition _map;
+    private readonly IRoomTransport _transport;
+    private readonly List<CommittedRoomAction> _committedActions = new();
+    private readonly HashSet<string> _knownPlayers = new();
+
+    private int _matchGeneration = 1;
+    private int _roomSeed;
+    private int _initialPlayers;
+    private int _initialFactionsPerPlayer;
+    private int _appliedSequence;
+    private ActionResult? _lastRemoteResponse;
+
+    public string RoomCode { get; }
+    public string PlayerId { get; }
+    public string DisplayName { get; private set; }
+    public bool IsHost { get; }
+
+    public GameEngine Engine { get; private set; }
+    public string? LastError { get; private set; }
+    public IReadOnlyCollection<string> ConnectedPlayers => _knownPlayers;
+    public int AppliedSequence => _appliedSequence;
+    public int MatchGeneration => _matchGeneration;
+
+    public event Action? StateSynced;
+    public event Action<string>? ActionRejected;
+
+    public RoomPeerSession(
+        MapDefinition map,
+        string roomCode,
+        string playerId,
+        string displayName,
+        bool isHost,
+        IRoomTransport transport,
+        int initialPlayers = 2,
+        int initialFactionsPerPlayer = 2,
+        int? seed = null)
+    {
+        _map = map;
+        RoomCode = RoomCodeGenerator.Normalize(roomCode) ?? throw new ArgumentException("Mã phòng không hợp lệ.");
+        PlayerId = string.IsNullOrWhiteSpace(playerId) ? throw new ArgumentException("Thiếu PlayerId.") : playerId.Trim();
+        DisplayName = string.IsNullOrWhiteSpace(displayName) ? PlayerId : displayName.Trim();
+        IsHost = isHost;
+        _transport = transport;
+        _initialPlayers = initialPlayers;
+        _initialFactionsPerPlayer = initialFactionsPerPlayer;
+        _roomSeed = seed ?? Random.Shared.Next(1, int.MaxValue);
+
+        _knownPlayers.Add(PlayerId);
+        Engine = CreateFreshLobbyEngine(_roomSeed, IsHost ? PlayerId : null);
+        _transport.MessageReceived += OnTransportMessageReceived;
+
+        if (IsHost)
+        {
+            // Chủ phòng tự động nhận ghế Người chơi 1
+            SubmitAction(new ClaimSeatAction(PlayerId, DisplayName, 1));
+        }
+        else
+        {
+            RequestJoinAndSync();
+        }
+    }
+
+    public void RequestJoinAndSync()
+    {
+        if (IsHost) return;
+        _transport.SendToHost(new RoomWireMessage(
+            Kind: "join",
+            RoomCode: RoomCode,
+            SenderPlayerId: PlayerId,
+            SenderName: DisplayName));
+    }
+
+    /// <summary>
+    /// Gửi một hành động dưới danh nghĩa <see cref="PlayerId"/> của phiên này.
+    /// Nếu là Host: kiểm tra &amp; thực thi ngay rồi phát cho cả phòng.
+    /// Nếu là Guest: kiểm tra sơ bộ quyền tại chỗ rồi gửi lên Host duyệt và đồng bộ.
+    /// </summary>
+    public ActionResult SubmitAction(GameAction action)
+    {
+        LastError = null;
+        if (IsHost)
+            return ProcessSubmitAtHost(PlayerId, action);
+
+        // Kiểm tra nhanh phía client để báo lỗi tức thì nếu rõ ràng sai quyền hoặc trái lượt
+        var precheck = Engine.AuthorizePlayerAction(PlayerId, action);
+        if (!precheck.Success)
+        {
+            LastError = precheck.Error;
+            ActionRejected?.Invoke(precheck.Error!);
+            return precheck;
+        }
+
+        _lastRemoteResponse = null;
+        var reqId = Guid.NewGuid().ToString("N")[..8];
+        _transport.SendToHost(new RoomWireMessage(
+            Kind: "submit",
+            RoomCode: RoomCode,
+            SenderPlayerId: PlayerId,
+            SenderName: DisplayName,
+            RequestId: reqId,
+            MatchGeneration: _matchGeneration,
+            Action: action));
+
+        // Với transport đồng bộ (như InMemoryRoomHub), phản hồi đến ngay lập tức; với WebRTC bất đồng bộ thì chờ gói tin về.
+        return _lastRemoteResponse ?? ActionResult.Ok();
+    }
+
+    /// <summary>
+    /// Chủ phòng tạo ván mới trong phòng: xoá sạch trạng thái/lệnh ván cũ trong RAM (không lưu lịch sử),
+    /// tạo seed mới và tự động giữ ghế cho các người chơi đang có mặt.
+    /// </summary>
+    public ActionResult ResetMatch(int? playerCount = null, int? factionsPerPlayer = null, int? newSeed = null)
+    {
+        if (!IsHost)
+        {
+            const string err = "Chỉ chủ phòng mới được Reset / tạo ván mới trong phòng.";
+            LastError = err;
+            ActionRejected?.Invoke(err);
+            return ActionResult.Fail(err);
+        }
+
+        var previousSeats = Engine.State.SeatOwners.ToDictionary(kv => kv.Key, kv => kv.Value);
+        var previousNames = Engine.State.PlayerNames.ToDictionary(kv => kv.Key, kv => kv.Value);
+
+        _initialPlayers = playerCount ?? Engine.State.Setup.PlayerCount;
+        _initialFactionsPerPlayer = factionsPerPlayer ?? Engine.State.Setup.FactionsPerPlayer;
+        _matchGeneration++;
+        _roomSeed = newSeed ?? Random.Shared.Next(1, int.MaxValue);
+        _committedActions.Clear();
+        _appliedSequence = 0;
+
+        Engine = CreateFreshLobbyEngine(_roomSeed, PlayerId);
+
+        foreach (var (seat, ownerId) in previousSeats.OrderBy(kv => kv.Key))
+        {
+            if (seat > _initialPlayers) continue;
+            string name = previousNames.TryGetValue(ownerId, out var n) ? n : ownerId;
+            CommitTrustedHostSetupAction(ownerId, new ClaimSeatAction(ownerId, name, seat), broadcast: false);
+        }
+
+        LastError = null;
+        var snapshotMsg = BuildSnapshotMessage();
+        _transport.BroadcastFromHost(snapshotMsg);
+        StateSynced?.Invoke();
+        return ActionResult.Ok();
+    }
+
+    public RoomWireMessage BuildSnapshotMessage() => new(
+        Kind: "snapshot",
+        RoomCode: RoomCode,
+        SenderPlayerId: PlayerId,
+        MatchGeneration: _matchGeneration,
+        Sequence: _appliedSequence,
+        Snapshot: new RoomSnapshotDto(
+            RoomCode: RoomCode,
+            MatchGeneration: _matchGeneration,
+            RoomSeed: _roomSeed,
+            HostPlayerId: Engine.State.HostPlayerId ?? PlayerId,
+            InitialPlayerCount: _initialPlayers,
+            InitialFactionsPerPlayer: _initialFactionsPerPlayer,
+            Actions: _committedActions.ToList()));
+
+    // ------------------------------------------------------------------ Xử lý gói tin đồng bộ
+
+    private void OnTransportMessageReceived(RoomWireMessage msg)
+    {
+        if (!string.Equals(RoomCodeGenerator.Normalize(msg.RoomCode), RoomCode, StringComparison.OrdinalIgnoreCase))
+            return;
+
+        _knownPlayers.Add(msg.SenderPlayerId);
+
+        if (IsHost)
+        {
+            HandleMessageAtHost(msg);
+        }
+        else
+        {
+            HandleMessageAtGuest(msg);
+        }
+    }
+
+    private void HandleMessageAtHost(RoomWireMessage msg)
+    {
+        switch (msg.Kind)
+        {
+            case "join":
+                string guestId = msg.SenderPlayerId;
+                string guestName = string.IsNullOrWhiteSpace(msg.SenderName) ? guestId : msg.SenderName.Trim();
+                Engine.State.PlayerNames[guestId] = guestName;
+
+                // Nếu đang ở Lobby và khách chưa có ghế, tự gán ghế trống đầu tiên cho khách
+                if (Engine.MatchPhase == MatchPhase.Lobby && !Engine.State.SeatOwners.ContainsValue(guestId))
+                {
+                    int freeSeat = Enumerable.Range(1, Engine.State.Setup.PlayerCount)
+                        .FirstOrDefault(s => !Engine.State.SeatOwners.ContainsKey(s));
+                    if (freeSeat > 0)
+                    {
+                        ProcessSubmitAtHost(guestId, new ClaimSeatAction(guestId, guestName, freeSeat));
+                    }
+                }
+
+                // Gửi toàn bộ snapshot hiện tại của phòng cho khách vừa vào / vừa F5
+                _transport.SendToPlayer(guestId, BuildSnapshotMessage());
+                StateSynced?.Invoke();
+                break;
+
+            case "submit":
+                if (msg.Action is null) return;
+                if (msg.MatchGeneration != _matchGeneration)
+                {
+                    _transport.SendToPlayer(msg.SenderPlayerId, BuildSnapshotMessage());
+                    return;
+                }
+
+                var res = ProcessSubmitAtHost(msg.SenderPlayerId, msg.Action);
+                if (!res.Success)
+                {
+                    _transport.SendToPlayer(msg.SenderPlayerId, new RoomWireMessage(
+                        Kind: "rejected",
+                        RoomCode: RoomCode,
+                        SenderPlayerId: PlayerId,
+                        RequestId: msg.RequestId,
+                        MatchGeneration: _matchGeneration,
+                        Error: res.Error));
+                }
+                break;
+        }
+    }
+
+    private void HandleMessageAtGuest(RoomWireMessage msg)
+    {
+        switch (msg.Kind)
+        {
+            case "snapshot":
+                if (msg.Snapshot is null) return;
+                ApplySnapshot(msg.Snapshot);
+                break;
+
+            case "committed":
+                if (msg.Action is null) return;
+                if (msg.MatchGeneration != _matchGeneration || msg.Sequence != _appliedSequence + 1)
+                {
+                    // Lệch nhịp gói tin → xin đồng bộ lại toàn phần từ Host
+                    if (msg.Sequence <= _appliedSequence && msg.MatchGeneration == _matchGeneration)
+                        return; // gói tin trùng lặp (vd qua cả BroadcastChannel & WebRTC) → bỏ qua an toàn
+                    RequestJoinAndSync();
+                    return;
+                }
+
+                var res = Engine.TryApplyForPlayer(msg.SenderPlayerId, msg.Action);
+                if (!res.Success)
+                {
+                    RequestJoinAndSync();
+                    return;
+                }
+
+                _appliedSequence = msg.Sequence;
+                _committedActions.Add(new CommittedRoomAction(msg.Sequence, msg.SenderPlayerId, msg.Action));
+                LastError = null;
+                _lastRemoteResponse = ActionResult.Ok();
+                StateSynced?.Invoke();
+                break;
+
+            case "rejected":
+                LastError = msg.Error ?? "Hành động bị từ chối.";
+                _lastRemoteResponse = ActionResult.Fail(LastError);
+                ActionRejected?.Invoke(LastError);
+                StateSynced?.Invoke();
+                break;
+        }
+    }
+
+    private ActionResult ProcessSubmitAtHost(string actingPlayerId, GameAction action)
+    {
+        var res = Engine.TryApplyForPlayer(actingPlayerId, action);
+        if (!res.Success)
+        {
+            if (actingPlayerId == PlayerId)
+            {
+                LastError = res.Error;
+                ActionRejected?.Invoke(res.Error!);
+            }
+            return res;
+        }
+
+        _appliedSequence++;
+        _committedActions.Add(new CommittedRoomAction(_appliedSequence, actingPlayerId, action));
+
+        _transport.BroadcastFromHost(new RoomWireMessage(
+            Kind: "committed",
+            RoomCode: RoomCode,
+            SenderPlayerId: actingPlayerId,
+            MatchGeneration: _matchGeneration,
+            Sequence: _appliedSequence,
+            Action: action));
+
+        StateSynced?.Invoke();
+        return ActionResult.Ok();
+    }
+
+    private void CommitTrustedHostSetupAction(string actingPlayerId, GameAction action, bool broadcast)
+    {
+        if (!Engine.TryApplyForPlayer(actingPlayerId, action).Success) return;
+        _appliedSequence++;
+        _committedActions.Add(new CommittedRoomAction(_appliedSequence, actingPlayerId, action));
+        if (broadcast)
+        {
+            _transport.BroadcastFromHost(new RoomWireMessage(
+                Kind: "committed",
+                RoomCode: RoomCode,
+                SenderPlayerId: actingPlayerId,
+                MatchGeneration: _matchGeneration,
+                Sequence: _appliedSequence,
+                Action: action));
+        }
+    }
+
+    private void ApplySnapshot(RoomSnapshotDto snap)
+    {
+        _matchGeneration = snap.MatchGeneration;
+        _roomSeed = snap.RoomSeed;
+        _initialPlayers = snap.InitialPlayerCount;
+        _initialFactionsPerPlayer = snap.InitialFactionsPerPlayer;
+        _committedActions.Clear();
+        _appliedSequence = 0;
+
+        var rebuilt = CreateFreshLobbyEngine(snap.RoomSeed, snap.HostPlayerId);
+        foreach (var item in snap.Actions.OrderBy(a => a.Sequence))
+        {
+            rebuilt.TryApplyForPlayer(item.PlayerId, item.Action);
+            _committedActions.Add(item);
+            _appliedSequence = item.Sequence;
+        }
+
+        Engine = rebuilt;
+        LastError = null;
+        StateSynced?.Invoke();
+    }
+
+    private GameEngine CreateFreshLobbyEngine(int seed, string? hostPlayerId)
+    {
+        var eng = GameSetup.CreateLobby(_map, _initialPlayers, _initialFactionsPerPlayer, seed: seed);
+        eng.State.HostPlayerId = hostPlayerId;
+        return eng;
+    }
+
+    public void Dispose()
+    {
+        _transport.MessageReceived -= OnTransportMessageReceived;
+    }
+}

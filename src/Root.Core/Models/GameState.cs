@@ -228,9 +228,20 @@ public sealed class GameState
     public List<FactionId> TurnOrder { get; } = new();
 
     /// <summary>
-    /// Ánh xạ Phe → Người chơi (1 hoặc 2), hỗ trợ chế độ 2 người chơi mỗi người điều khiển 2 phe.
+    /// Ánh xạ Phe → Số ghế Người chơi (1..N), hỗ trợ mỗi người điều khiển 1 hoặc nhiều phe.
     /// </summary>
     public Dictionary<FactionId, int> FactionControllers { get; } = new();
+
+    /// <summary>
+    /// Trong phòng chơi nhiều người: ánh xạ Số ghế Người chơi (1..N) → PlayerId sở hữu ghế đó.
+    /// </summary>
+    public Dictionary<int, string> SeatOwners { get; } = new();
+
+    /// <summary>Tên hiển thị của từng PlayerId đang tham gia phiên phòng chơi.</summary>
+    public Dictionary<string, string> PlayerNames { get; } = new();
+
+    /// <summary>PlayerId của chủ phòng (null nếu đang chơi chế độ Local Hot-Seat trên 1 máy).</summary>
+    public string? HostPlayerId { get; set; }
 
     /// <summary>Kho trang bị chung trên bàn cờ phục vụ hành động Craft.</summary>
     public Dictionary<ItemType, int> ItemSupply { get; } =
@@ -278,6 +289,31 @@ public sealed class GameState
 
     public int GetControllingPlayer(FactionId faction) =>
         FactionControllers.TryGetValue(faction, out int p) ? p : ((int)faction % 2) + 1;
+
+    public string? GetFactionOwnerPlayerId(FactionId faction) =>
+        SeatOwners.TryGetValue(GetControllingPlayer(faction), out var owner) ? owner : null;
+
+    /// <summary>
+    /// Kiểm tra một PlayerId có quyền điều khiển <paramref name="faction"/> không.
+    /// Ở chế độ Local Hot-Seat (HostPlayerId == null và chưa gán SeatOwners) thì cho phép điều khiển trên cùng máy.
+    /// </summary>
+    public bool CanPlayerControlFaction(string playerId, FactionId faction)
+    {
+        if (string.IsNullOrWhiteSpace(playerId)) return false;
+        if (HostPlayerId is null && SeatOwners.Count == 0) return true;
+        return GetFactionOwnerPlayerId(faction) == playerId;
+    }
+
+    public string GetSeatDisplayLabel(int playerNumber)
+    {
+        if (SeatOwners.TryGetValue(playerNumber, out var ownerId) &&
+            PlayerNames.TryGetValue(ownerId, out var name) &&
+            !string.IsNullOrWhiteSpace(name))
+        {
+            return $"P{playerNumber} ({name})";
+        }
+        return $"Người chơi {playerNumber}";
+    }
 
     public MarquiseState Marquise => (MarquiseState)Factions[FactionId.MarquiseCat];
     public EyrieState Eyrie => (EyrieState)Factions[FactionId.EyrieDynasty];

@@ -1,7 +1,13 @@
-@* Thanh thông báo trạng thái ván đấu (Lobby / Bày bàn Setup / Trong trận / Kết thúc) *@
+@* Thanh thông báo trạng thái ván đấu (Lobby / Bày bàn Setup / Trong trận / Kết thúc + Mã phòng #CODE) *@
 <header class="top-banner faction-@Engine.CurrentTurn">
     <div class="tb-left">
         <span class="tb-logo">🌲 ROOT</span>
+        @if (IsOnlineRoom && !string.IsNullOrEmpty(RoomCode))
+        {
+            <button class="tb-room-pill" @onclick="OnCopyRoomLink" title="Bấm để sao chép link mời vào phòng #@RoomCode">
+                🌐 #@RoomCode
+            </button>
+        }
         @if (Engine.MatchPhase == MatchPhase.Lobby)
         {
             <span class="tb-round">Màn hình chờ</span>
@@ -9,19 +15,19 @@
         else if (Engine.MatchPhase == MatchPhase.BoardSetup)
         {
             <span class="tb-round">Setup @(Engine.State.Setup.CurrentSetupIndex + 1)/@Engine.State.Setup.SetupQueue.Count</span>
-            <span class="tb-player">Người chơi @Engine.State.GetControllingPlayer(Engine.CurrentTurn)</span>
+            <span class="tb-player">@Engine.State.GetSeatDisplayLabel(Engine.State.GetControllingPlayer(Engine.CurrentTurn))</span>
         }
         else
         {
             <span class="tb-round">Vòng @Engine.State.RoundNumber</span>
-            <span class="tb-player">Người chơi @Engine.State.GetControllingPlayer(Engine.CurrentTurn)</span>
+            <span class="tb-player">@Engine.State.GetSeatDisplayLabel(Engine.State.GetControllingPlayer(Engine.CurrentTurn))</span>
         }
     </div>
 
     <div class="tb-center">
         @if (Engine.State.IsGameOver && Engine.State.Winner is FactionId winner)
         {
-            <strong>🏆 @FactionName(winner) (Người chơi @Engine.State.GetControllingPlayer(winner)) chiến thắng!</strong>
+            <strong>🏆 @FactionName(winner) (@Engine.State.GetSeatDisplayLabel(Engine.State.GetControllingPlayer(winner))) chiến thắng!</strong>
         }
         else if (Engine.MatchPhase == MatchPhase.Lobby)
         {
@@ -46,10 +52,25 @@
     </div>
 
     <div class="tb-right">
-        <button class="btn ghost" @onclick="OnOpenSetupLobby" title="Quay về màn hình chọn phe cho ván mới">
-            ⚙ Thiết lập ván mới
-        </button>
+        @if (!IsOnlineRoom || IsRoomHost)
+        {
+            <button class="btn ghost" @onclick="OnOpenSetupLobby"
+                    title="@(IsOnlineRoom ? "Reset phòng về màn hình chọn phe cho ván mới (xoá sạch trạng thái cũ)" : "Quay về màn hình chọn phe cho ván mới")">
+                🔄 Ván mới
+            </button>
+        }
+        @if (IsOnlineRoom)
+        {
+            <button class="btn ghost" @onclick="OnLeaveRoom" title="Rời phòng #@RoomCode và quay về chế độ Local">
+                🚪 Rời phòng
+            </button>
+        }
     </div>
+
+    @if (!string.IsNullOrEmpty(StatusMessage) && Engine.MatchPhase != MatchPhase.Lobby)
+    {
+        <div class="tb-toast" @onclick="OnDismissError">@StatusMessage <span class="x">✕</span></div>
+    }
 
     @if (!string.IsNullOrEmpty(Error) && Engine.MatchPhase != MatchPhase.Lobby)
     {
@@ -59,10 +80,16 @@
 
 @code {
     [Parameter, EditorRequired] public GameEngine Engine { get; set; } = default!;
+    [Parameter] public bool IsOnlineRoom { get; set; }
+    [Parameter] public bool IsRoomHost { get; set; } = true;
+    [Parameter] public string? RoomCode { get; set; }
     [Parameter] public string? Hint { get; set; }
     [Parameter] public string? Error { get; set; }
+    [Parameter] public string? StatusMessage { get; set; }
     [Parameter] public EventCallback OnDismissError { get; set; }
     [Parameter] public EventCallback OnOpenSetupLobby { get; set; }
+    [Parameter] public EventCallback OnCopyRoomLink { get; set; }
+    [Parameter] public EventCallback OnLeaveRoom { get; set; }
 
     public static string FactionName(FactionId f) => f switch
     {

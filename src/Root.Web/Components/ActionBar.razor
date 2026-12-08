@@ -1,4 +1,4 @@
-@* Thanh hành động theo giai đoạn trận đấu (BoardSetup / Birdsong / Daylight) cho đủ 6 phe *@
+@* Thanh hành động theo giai đoạn trận đấu (BoardSetup / Birdsong / Daylight) + khoá lượt khi chờ người chơi khác *@
 <nav class="action-bar">
     @if (Engine.MatchPhase == MatchPhase.BoardSetup)
     {
@@ -11,14 +11,35 @@
                 <span class="sq-pill @cls">@(i < Engine.State.Setup.CurrentSetupIndex ? "✓ " : "")@ShortName(f)</span>
             }
         </div>
-        <span class="ab-info">Click ô sáng màu xanh lá trên bản đồ 3D để đặt quân khởi đầu, hoặc dùng đặt tự động:</span>
-        <span class="ab-spacer"></span>
-        <button class="btn" @onclick="OnAutoSetupCurrent">Đặt mặc định bước này</button>
-        <button class="btn primary" @onclick="OnAutoSetupAll">⚡ Tự động đặt nốt & Vào trận ▶</button>
+        @if (!CanControlActiveFaction)
+        {
+            <span class="ab-info">⏳ Đang chờ <b>@ActiveControllerLabel</b> chọn vị trí xuất phát cho <b>@ShortName(Engine.CurrentTurn)</b>…</span>
+            <span class="ab-spacer"></span>
+            @if (IsRoomHost)
+            {
+                <button class="btn" @onclick="OnAutoSetupAll">⚡ Tự động đặt nốt & Vào trận ▶</button>
+            }
+        }
+        else
+        {
+            <span class="ab-info">Click ô sáng màu xanh lá trên bản đồ 3D để đặt quân khởi đầu, hoặc dùng đặt tự động:</span>
+            <span class="ab-spacer"></span>
+            <button class="btn" @onclick="OnAutoSetupCurrent">Đặt mặc định bước này</button>
+            @if (IsRoomHost)
+            {
+                <button class="btn primary" @onclick="OnAutoSetupAll">⚡ Tự động đặt nốt & Vào trận ▶</button>
+            }
+        }
     }
     else if (Engine.State.IsGameOver)
     {
-        <span class="ab-info">Ván đấu đã kết thúc. Bấm "Thiết lập ván mới" ở góc phải trên để chọn phe lại.</span>
+        <span class="ab-info">Ván đấu đã kết thúc. Chủ phòng có thể bấm "🔄 Ván mới" ở góc phải trên để chơi lại.</span>
+    }
+    else if (!CanControlActiveFaction)
+    {
+        <span class="ab-info">
+            ⏳ Đang là lượt của <b>@ShortName(Engine.CurrentTurn)</b> (<b>@ActiveControllerLabel</b> · pha <b>@Engine.CurrentPhase</b>) — bàn cờ 3D sẽ tự động đồng bộ khi đối thủ thao tác.
+        </span>
     }
     else if (Engine.CurrentTurn == FactionId.EyrieDynasty && Engine.CurrentPhase == TurnPhase.Birdsong)
     {
@@ -172,6 +193,9 @@
     private static readonly BuildingType[] DuchyBuildings = { BuildingType.Citadel, BuildingType.Market };
 
     [Parameter, EditorRequired] public GameEngine Engine { get; set; } = default!;
+    [Parameter] public bool CanControlActiveFaction { get; set; } = true;
+    [Parameter] public bool IsRoomHost { get; set; } = true;
+    [Parameter] public string ActiveControllerLabel { get; set; } = "Người chơi 1";
     [Parameter] public InteractionMode Mode { get; set; }
     [Parameter] public EventCallback<InteractionMode> ModeChanged { get; set; }
     [Parameter] public int MoveCount { get; set; } = 1;
@@ -208,7 +232,7 @@
     private Task OnDefenderChanged(ChangeEventArgs e) =>
         Enum.TryParse<FactionId>(e.Value?.ToString(), out var f) ? TargetDefenderChanged.InvokeAsync(f) : Task.CompletedTask;
 
-    private static string ShortName(FactionId f) => f switch
+    public static string ShortName(FactionId f) => f switch
     {
         FactionId.MarquiseCat => "🐱 Mèo",
         FactionId.EyrieDynasty => "🦅 Chim",

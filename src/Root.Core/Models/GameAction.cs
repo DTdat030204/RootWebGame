@@ -1,8 +1,41 @@
+using System.Text.Json.Serialization;
 using Root.Core.Enums;
 
 namespace Root.Core.Models;
 
-/// <summary>Các hành động người chơi gửi vào engine. Engine kiểm tra hợp lệ rồi mới thực thi.</summary>
+/// <summary>
+/// Các hành động người chơi gửi vào engine. Hỗ trợ JSON đa hình để đồng bộ lệnh qua phòng chơi Online.
+/// </summary>
+[JsonPolymorphic(TypeDiscriminatorPropertyName = "$type")]
+[JsonDerivedType(typeof(MoveAction), "move")]
+[JsonDerivedType(typeof(BattleAction), "battle")]
+[JsonDerivedType(typeof(BuildAction), "build")]
+[JsonDerivedType(typeof(RecruitAction), "recruit")]
+[JsonDerivedType(typeof(CraftAction), "craft")]
+[JsonDerivedType(typeof(AddToDecreeAction), "addToDecree")]
+[JsonDerivedType(typeof(DigAction), "dig")]
+[JsonDerivedType(typeof(SwayMinisterAction), "swayMinister")]
+[JsonDerivedType(typeof(UseMinisterAction), "useMinister")]
+[JsonDerivedType(typeof(SelectMoodAction), "selectMood")]
+[JsonDerivedType(typeof(AnointAction), "anoint")]
+[JsonDerivedType(typeof(InciteMobAction), "inciteMob")]
+[JsonDerivedType(typeof(PlacePlotAction), "placePlot")]
+[JsonDerivedType(typeof(FlipPlotAction), "flipPlot")]
+[JsonDerivedType(typeof(TrickAction), "trick")]
+[JsonDerivedType(typeof(ExposePlotAction), "exposePlot")]
+[JsonDerivedType(typeof(CrusadeAction), "crusade")]
+[JsonDerivedType(typeof(ConvertAction), "convert")]
+[JsonDerivedType(typeof(SanctifyAction), "sanctify")]
+[JsonDerivedType(typeof(SacrificeAction), "sacrifice")]
+[JsonDerivedType(typeof(ScoreGardensAction), "scoreGardens")]
+[JsonDerivedType(typeof(EndPhaseAction), "endPhase")]
+[JsonDerivedType(typeof(ConfigureLobbyAction), "configureLobby")]
+[JsonDerivedType(typeof(AssignSlotFactionAction), "assignSlotFaction")]
+[JsonDerivedType(typeof(ClaimSeatAction), "claimSeat")]
+[JsonDerivedType(typeof(ReleaseSeatAction), "releaseSeat")]
+[JsonDerivedType(typeof(StartMatchSetupAction), "startMatchSetup")]
+[JsonDerivedType(typeof(PlaceStartingPiecesAction), "placeStartingPieces")]
+[JsonDerivedType(typeof(AutoCompleteRemainingSetupAction), "autoCompleteSetup")]
 public abstract record GameAction(FactionId Faction);
 
 public sealed record MoveAction(
@@ -66,25 +99,18 @@ public sealed record InciteMobAction(
 
 // --- Corvid Conspiracy Actions ---
 
-/// <summary>Tộc Quạ: hy sinh số quân Quạ tương ứng tại bãi trống để đặt 1 Plot token úp mặt (IsRevealed = false).</summary>
 public sealed record PlacePlotAction(
     FactionId Faction,
     int ClearingId,
     PlotType PlotType) : GameAction(Faction);
 
-/// <summary>Tộc Quạ: lật ngửa 1 Plot úp mặt tại bãi đang có quân Quạ (IsRevealed = true), ghi điểm và kích hoạt hiệu ứng.</summary>
 public sealed record FlipPlotAction(FactionId Faction, int ClearingId) : GameAction(Faction);
 
-/// <summary>Tộc Quạ (Trick): tráo đổi vị trí 2 Plot cùng trạng thái (cùng úp hoặc cùng ngửa) trên bản đồ.</summary>
 public sealed record TrickAction(
     FactionId Faction,
     int ClearingIdA,
     int ClearingIdB) : GameAction(Faction);
 
-/// <summary>
-/// Phe đối thủ thực hiện Expose 1 Plot úp mặt của Tộc Quạ tại bãi có quân/nhà/token của mình kèm 1 lá bài khớp chất:
-/// đoán đúng ⇒ gỡ Plot (+1 VP, giữ bài); đoán sai ⇒ phải đưa lá bài đó cho Tộc Quạ.
-/// </summary>
 public sealed record ExposePlotAction(
     FactionId Faction,
     int ClearingId,
@@ -93,10 +119,6 @@ public sealed record ExposePlotAction(
 
 // --- Lizard Cult Actions ---
 
-/// <summary>
-/// Tộc Thằn Lằn (Crusade Ritual): tốn Acolytes tại bãi thuộc OutcastSuit để đánh trận tại chỗ
-/// hoặc di chuyển sang bãi kề (kèm tuỳ chọn đánh trận luôn tại bãi đích).
-/// </summary>
 public sealed record CrusadeAction(
     FactionId Faction,
     int FromClearingId,
@@ -104,49 +126,50 @@ public sealed record CrusadeAction(
     int MoveCount = 0,
     FactionId? BattleDefender = null) : GameAction(Faction);
 
-/// <summary>Tộc Thằn Lằn (Convert Ritual): tốn Acolytes tại bãi thuộc OutcastSuit để cải đạo 1 lính địch thành lính Thằn Lằn.</summary>
 public sealed record ConvertAction(
     FactionId Faction,
     int ClearingId,
     FactionId TargetEnemy) : GameAction(Faction);
 
-/// <summary>Tộc Thằn Lằn (Sanctify Ritual): tốn Acolytes tại bãi thuộc OutcastSuit để biến 1 công trình địch thành Garden.</summary>
 public sealed record SanctifyAction(
     FactionId Faction,
     int ClearingId,
     FactionId TargetEnemy) : GameAction(Faction);
 
-/// <summary>Tộc Thằn Lằn (Sacrifice Ritual): lộ 1 lá bài Bird để đưa 1 chiến binh từ kho sang hộp Acolytes.</summary>
 public sealed record SacrificeAction(FactionId Faction, int CardId) : GameAction(Faction);
 
-/// <summary>Tộc Thằn Lằn (Score Ritual): bỏ 1 lá bài chất Fox/Rabbit/Mouse để ghi VP theo số Garden chất đó.</summary>
 public sealed record ScoreGardensAction(FactionId Faction, int CardId) : GameAction(Faction);
 
 /// <summary>Kết thúc pha hiện tại (Birdsong → Daylight → Evening → lượt kế tiếp).</summary>
 public sealed record EndPhaseAction(FactionId Faction) : GameAction(Faction);
 
-// --- Pre-Match Lobby & Rule-Ordered Board Setup Actions ---
+// --- Pre-Match Lobby, Seat Claim & Rule-Ordered Board Setup Actions ---
 
-/// <summary>Cấu hình số người chơi và số phe mỗi người điều khiển (1 hoặc 2) tại màn hình Lobby.</summary>
 public sealed record ConfigureLobbyAction(
     int PlayerCount,
     int FactionsPerPlayer) : GameAction(FactionId.MarquiseCat);
 
-/// <summary>Gán phe cho một slot người chơi tại màn hình Lobby.</summary>
 public sealed record AssignSlotFactionAction(
     int SlotIndex,
     FactionId? ChosenFaction) : GameAction(FactionId.MarquiseCat);
 
-/// <summary>Chốt danh sách phe tại Lobby và bắt đầu bước bày bàn theo thứ tự luật Root (có thể chọn đặt tự động toàn bộ).</summary>
+/// <summary>Người chơi nhận quyền điều khiển ghế Người chơi (1..PlayerCount) trong phòng Online.</summary>
+public sealed record ClaimSeatAction(
+    string PlayerId,
+    string DisplayName,
+    int PlayerNumber) : GameAction(FactionId.MarquiseCat);
+
+/// <summary>Người chơi nhường lại ghế đang giữ (hoặc chủ phòng giải phóng ghế).</summary>
+public sealed record ReleaseSeatAction(
+    int PlayerNumber) : GameAction(FactionId.MarquiseCat);
+
 public sealed record StartMatchSetupAction(
     bool AutoPlaceAll = false) : GameAction(FactionId.MarquiseCat);
 
-/// <summary>Đặt quân/công trình/token khởi đầu cho phe đang tới lượt Setup (ClearingId = null sẽ đặt mặc định theo luật).</summary>
 public sealed record PlaceStartingPiecesAction(
     FactionId Faction,
     int? ClearingId = null) : GameAction(Faction);
 
-/// <summary>Tự động đặt quân khởi đầu theo luật chuẩn cho toàn bộ các phe còn lại trong hàng đợi Setup rồi vào trận.</summary>
 public sealed record AutoCompleteRemainingSetupAction() : GameAction(FactionId.MarquiseCat);
 
 public readonly record struct ActionResult(bool Success, string? Error)

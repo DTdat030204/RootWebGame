@@ -4,7 +4,7 @@
 @inject GameSession Session
 @inject ThreeJsInterop Three
 
-<PageTitle>Root — Woodland Online</PageTitle>
+<PageTitle>Root — Woodland Online @(Session.IsOnlineRoom ? $"(#{Session.RoomCode})" : "")</PageTitle>
 
 <div class="game-room">
     @* Canvas 3D luôn được render để có ElementReference cho Three.js *@
@@ -17,14 +17,22 @@
     else
     {
         <TopBanner Engine="Engine"
+                   IsOnlineRoom="Session.IsOnlineRoom"
+                   IsRoomHost="Session.IsRoomHost"
+                   RoomCode="@Session.RoomCode"
                    Hint="@Hint"
                    Error="@Session.LastError"
+                   StatusMessage="@Session.StatusMessage"
                    OnDismissError="Session.ClearError"
-                   OnOpenSetupLobby="OpenSetupLobby" />
+                   OnOpenSetupLobby="OpenSetupLobby"
+                   OnCopyRoomLink="Session.CopyRoomLinkAsync"
+                   OnLeaveRoom="LeaveRoomAsync" />
 
         @if (Engine.MatchPhase == MatchPhase.Lobby)
         {
-            <SetupLobby Setup="Engine.State.Setup"
+            <SetupLobby Session="Session"
+                        State="Engine.State"
+                        Setup="Engine.State.Setup"
                         Error="@Session.LastError"
                         OnDismissError="Session.ClearError"
                         OnConfigure="ConfigureLobby"
@@ -36,8 +44,12 @@
             <div class="hud-left">
                 @foreach (var fs in Engine.State.TurnOrder.Select(id => Engine.State.Factions[id]))
                 {
+                    int pNum = Engine.State.GetControllingPlayer(fs.Id);
                     <FactionHud State="fs"
-                                PlayerNumber="@Engine.State.GetControllingPlayer(fs.Id)"
+                                PlayerNumber="@pNum"
+                                SeatLabel="@Engine.State.GetSeatDisplayLabel(pNum)"
+                                IsOnlineRoom="Session.IsOnlineRoom"
+                                IsOwnedByLocal="@Session.CanLocalPlayerControl(fs.Id)"
                                 BurrowWarriors="@Engine.Board.Burrow.Warriors[FactionId.UndergroundDuchy]"
                                 IsActive="@(Engine.MatchPhase == MatchPhase.InProgress && fs.Id == Engine.CurrentTurn)"
                                 Phase="Engine.CurrentPhase"
@@ -80,7 +92,13 @@
                             @if (c.Tokens.Count > 0) { <div>🪙 @string.Join(", ", c.Tokens.GroupBy(t => t.Type).Select(g => $"{g.Key}×{g.Count()}"))</div> }
                             @if (c.Plots.Count > 0)
                             {
-                                <div>🎭 Plot: @string.Join(", ", c.Plots.Select(p => p.IsRevealed ? $"{p.Type} (Ngửa)" : "Úp mặt (?)"))</div>
+                                bool showSecretPlot = Session.IsOnlineRoom && Session.CanLocalPlayerControl(FactionId.CorvidConspiracy);
+                                <div>
+                                    🎭 Plot: @string.Join(", ", c.Plots.Select(p =>
+                                        p.IsRevealed ? $"{p.Type} (Ngửa)"
+                                        : showSecretPlot ? $"Úp mặt ({p.Type})"
+                                        : "Úp mặt (?)"))
+                                </div>
                             }
                             @if (c.Items.Count > 0) { <div>📦 Phế tích: @string.Join(", ", c.Items)</div> }
                         }
@@ -95,6 +113,9 @@
             </div>
 
             <ActionBar Engine="Engine"
+                       CanControlActiveFaction="@Session.CanLocalPlayerControl(Engine.CurrentTurn)"
+                       IsRoomHost="Session.IsRoomHost"
+                       ActiveControllerLabel="@Engine.State.GetSeatDisplayLabel(Engine.State.GetControllingPlayer(Engine.CurrentTurn))"
                        Mode="_mode" ModeChanged="SetMode"
                        @bind-MoveCount="_moveCount"
                        @bind-IncludeWarlord="_includeWarlord"
@@ -123,9 +144,17 @@
     private PlotType _selectedPlotType = PlotType.Bomb;
     private FactionId _targetDefender = FactionId.EyrieDynasty;
 
+    private FactionId? _trackedTurn;
+    private MatchPhase? _trackedMatchPhase;
+
     private GameEngine? Engine => Session.Engine;
 
-    protected override async Task OnInitializedAsync() => await Session.LoadAsync();
+    protected override async Task OnInitializedAsync()
+    {
+        Session.StateChanged += OnSessionStateChanged;
+        await Session.LoadAsync();
+        SyncDefaultsIfTurnChanged();
+    }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -136,6 +165,15 @@
             await Three.InitAsync(_boardHost, ViewMapper.ToView(Engine.Map.Values, Engine.Board.Burrow), _selfRef);
         }
         await SyncBoardAsync();
+    }
+
+    private void OnSessionStateChanged()
+    {
+        _ = InvokeAsync(() =>
+        {
+            SyncDefaultsIfTurnChanged();
+            StateHasChanged();
+        });
     }
 
     private async Task SyncBoardAsync()
@@ -149,7 +187,14 @@
     {
         if (Engine is null) return Enumerable.Empty<int>();
         if (Engine.MatchPhase == MatchPhase.BoardSetup)
-            return Engine.GetValidSetupClearings();
+        {
+            return Session.CanLocalPlayerControl(Engine.CurrentTurn)
+                ? Engine.GetValidSetupClearings()
+                : Enumerable.Empty<int>();
+        }
+
+        if (!Session.CanLocalPlayerControl(Engine.CurrentTurn))
+            return Enumerable.Empty<int>();
 
         if ((_mode == InteractionMode.Move || _mode == InteractionMode.Crusade) && _selected is int from)
             return Engine.Board.NeighborsFor(from, Engine.CurrentTurn).Select(n => n.Id);
@@ -164,6 +209,13 @@
         int players = Engine?.State.Setup.PlayerCount ?? 2;
         int perPlayer = Engine?.State.Setup.FactionsPerPlayer ?? 2;
         Session.ResetToLobby(players, perPlayer);
+        _mode = InteractionMode.None;
+        _selected = null;
+    }
+
+    private async Task LeaveRoomAsync()
+    {
+        await Session.LeaveOnlineRoomAsync();
         _mode = InteractionMode.None;
         _selected = null;
     }
@@ -214,12 +266,23 @@
                     _selected = clearingId;
                     SyncDefaultsForTurn();
                 }
+                else
+                {
+                    _selected = clearingId;
+                }
             }
             StateHasChanged();
             return Task.CompletedTask;
         }
 
+        // Nếu không phải lượt của phe mình sở hữu: chỉ cho phép click xem thông tin bãi trống nếu chưa bật mode hành động
         var me = Engine.CurrentTurn;
+        if (_mode == InteractionMode.None)
+        {
+            _selected = _selected == clearingId ? null : clearingId;
+            StateHasChanged();
+            return Task.CompletedTask;
+        }
 
         switch (_mode)
         {
@@ -375,6 +438,19 @@
         }
     }
 
+    private void SyncDefaultsIfTurnChanged()
+    {
+        if (Engine is null) return;
+        if (_trackedTurn != Engine.CurrentTurn || _trackedMatchPhase != Engine.MatchPhase)
+        {
+            _trackedTurn = Engine.CurrentTurn;
+            _trackedMatchPhase = Engine.MatchPhase;
+            _mode = InteractionMode.None;
+            _activeHandCardId = null;
+            SyncDefaultsForTurn();
+        }
+    }
+
     private void SyncDefaultsForTurn()
     {
         if (Engine is null || Engine.State.TurnOrder.Count == 0) return;
@@ -421,6 +497,12 @@
             if (Engine.MatchPhase == MatchPhase.BoardSetup)
                 return Engine.GetSetupInstruction();
 
+            if (!Session.CanLocalPlayerControl(Engine.CurrentTurn))
+            {
+                int pNum = Engine.State.GetControllingPlayer(Engine.CurrentTurn);
+                return $"Đang chờ {Engine.State.GetSeatDisplayLabel(pNum)} thực hiện lượt đi…";
+            }
+
             if (Engine.CurrentTurn == FactionId.EyrieDynasty && Engine.CurrentPhase == TurnPhase.Daylight)
             {
                 var card = EyrieDynastyLogic.CurrentDecreeCard(Engine.State.Eyrie);
@@ -459,6 +541,7 @@
 
     public async ValueTask DisposeAsync()
     {
+        Session.StateChanged -= OnSessionStateChanged;
         await Three.DisposeAsync();
         _selfRef?.Dispose();
     }

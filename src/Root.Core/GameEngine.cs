@@ -110,6 +110,144 @@ public class GameEngine
 
     // ------------------------------------------------------------------ Public API
 
+    /// <summary>
+    /// Thực thi hành động có kiểm tra định danh <paramref name="playerId"/>, quyền sở hữu ghế/phe và lượt đi hiện tại.
+    /// </summary>
+    public ActionResult TryApplyForPlayer(string playerId, GameAction action)
+    {
+        if (string.IsNullOrWhiteSpace(playerId))
+            return ActionResult.Fail("Thiếu định danh PlayerId của người chơi.");
+        if (State.IsGameOver)
+            return ActionResult.Fail("Ván đấu đã kết thúc.");
+
+        var auth = AuthorizePlayerAction(playerId, action);
+        if (!auth.Success) return auth;
+
+        return TryApply(action);
+    }
+
+    public ActionResult AuthorizePlayerAction(string playerId, GameAction action)
+    {
+        if (string.IsNullOrWhiteSpace(playerId))
+            return ActionResult.Fail("Thiếu định danh PlayerId của người chơi.");
+
+        // 1. Giai đoạn Lobby trước trận
+        if (State.MatchPhase == MatchPhase.Lobby)
+        {
+            switch (action)
+            {
+                case ClaimSeatAction claim:
+                    if (claim.PlayerId != playerId)
+                        return ActionResult.Fail("Không thể mạo danh PlayerId của người chơi khác để nhận ghế.");
+                    if (claim.PlayerNumber < 1 || claim.PlayerNumber > State.Setup.PlayerCount)
+                        return ActionResult.Fail($"Ghế Người chơi {claim.PlayerNumber} nằm ngoài cấu hình hiện tại.");
+                    if (State.SeatOwners.TryGetValue(claim.PlayerNumber, out var curOwner) && curOwner != playerId)
+                        return ActionResult.Fail($"Ghế Người chơi {claim.PlayerNumber} đã có người nhận.");
+                    return ActionResult.Ok();
+
+                case ReleaseSeatAction rel:
+                    if (State.SeatOwners.TryGetValue(rel.PlayerNumber, out var holder) &&
+                        holder != playerId &&
+                        State.HostPlayerId != playerId)
+                    {
+                        return ActionResult.Fail("Chỉ chủ ghế hoặc chủ phòng mới được nhường/giải phóng ghế này.");
+                    }
+                    return ActionResult.Ok();
+
+                case ConfigureLobbyAction:
+                    if (State.HostPlayerId is not null && State.HostPlayerId != playerId)
+                        return ActionResult.Fail("Chỉ chủ phòng mới được thay đổi cấu hình số người chơi.");
+                    return ActionResult.Ok();
+
+                case AssignSlotFactionAction assign:
+                    if (assign.SlotIndex < 0 || assign.SlotIndex >= State.Setup.Slots.Count)
+                        return ActionResult.Fail("Vị trí slot không tồn tại.");
+                    var targetSlot = State.Setup.Slots[assign.SlotIndex];
+                    if (State.HostPlayerId is not null || State.SeatOwners.Count > 0)
+                    {
+                        bool canEditSlot =
+                            (State.SeatOwners.TryGetValue(targetSlot.PlayerNumber, out var slotOwner) && slotOwner == playerId) ||
+                            (!State.SeatOwners.ContainsKey(targetSlot.PlayerNumber) && State.HostPlayerId == playerId);
+
+                        if (!canEditSlot)
+                            return ActionResult.Fail($"Bạn không sở hữu ghế Người chơi {targetSlot.PlayerNumber} nên không thể đổi phe của họ.");
+
+                        if (assign.ChosenFaction.HasValue)
+                        {
+                            var conflict = State.Setup.Slots.FirstOrDefault(s =>
+                                s.SlotIndex != assign.SlotIndex && s.Faction == assign.ChosenFaction.Value);
+                            if (conflict is not null &&
+                                State.SeatOwners.TryGetValue(conflict.PlayerNumber, out var conflictOwner) &&
+                                conflictOwner != playerId)
+                            {
+                                return ActionResult.Fail($"Phe {assign.ChosenFaction.Value} đã được Người chơi {conflict.PlayerNumber} chọn.");
+                            }
+                        }
+                    }
+                    return ActionResult.Ok();
+
+                case StartMatchSetupAction:
+                    if (State.HostPlayerId is not null && State.HostPlayerId != playerId)
+                        return ActionResult.Fail("Chỉ chủ phòng mới được bấm bắt đầu trận đấu.");
+                    if (State.HostPlayerId is not null)
+                    {
+                        for (int seat = 1; seat <= State.Setup.PlayerCount; seat++)
+                        {
+                            if (!State.SeatOwners.ContainsKey(seat))
+                                return ActionResult.Fail($"Ghế Người chơi {seat} vẫn đang trống — cần đủ người nhận ghế trước khi bắt đầu.");
+                        }
+                    }
+                    return ActionResult.Ok();
+
+                default:
+                    return ActionResult.Fail("Trận đấu đang ở màn hình chọn phe (Lobby) — chưa thể thực hiện hành động trong lượt chơi.");
+            }
+        }
+
+        // 2. Giai đoạn đặt quân khởi đầu theo thứ tự luật (BoardSetup)
+        if (State.MatchPhase == MatchPhase.BoardSetup)
+        {
+            switch (action)
+            {
+                case PlaceStartingPiecesAction place:
+                    if (State.Setup.CurrentSetupFaction is not FactionId expected)
+                        return ActionResult.Fail("Không còn phe nào cần đặt quân khởi đầu.");
+                    if (place.Faction != expected)
+                        return ActionResult.Fail($"Theo thứ tự luật Root, hiện đang tới bước đặt quân của {expected}.");
+                    if (!State.CanPlayerControlFaction(playerId, place.Faction))
+                        return ActionResult.Fail($"Bạn không sở hữu phe {place.Faction} (thuộc {State.GetSeatDisplayLabel(State.GetControllingPlayer(place.Faction))}).");
+                    return ActionResult.Ok();
+
+                case AutoCompleteRemainingSetupAction:
+                    bool ownsAllRemaining = State.Setup.SetupQueue
+                        .Skip(State.Setup.CurrentSetupIndex)
+                        .All(f => State.CanPlayerControlFaction(playerId, f));
+                    if (State.HostPlayerId is not null && State.HostPlayerId != playerId && !ownsAllRemaining)
+                        return ActionResult.Fail("Chỉ chủ phòng mới được tự động đặt quân cho các phe còn lại.");
+                    return ActionResult.Ok();
+
+                default:
+                    return ActionResult.Fail("Chưa hoàn tất bước đặt quân khởi đầu (BoardSetup) — chưa thể vào lượt Birdsong.");
+            }
+        }
+
+        // 3. Giai đoạn đang trong trận (InProgress)
+        if (action is ConfigureLobbyAction or AssignSlotFactionAction or StartMatchSetupAction
+            or PlaceStartingPiecesAction or AutoCompleteRemainingSetupAction
+            or ClaimSeatAction or ReleaseSeatAction)
+        {
+            return ActionResult.Fail("Trận đấu đã bắt đầu — không thể thực hiện lệnh nhận ghế hoặc Setup trước trận.");
+        }
+        if (!State.TurnOrder.Contains(action.Faction))
+            return ActionResult.Fail($"Phe {action.Faction} không tham gia trận đấu này.");
+        if (!State.CanPlayerControlFaction(playerId, action.Faction))
+            return ActionResult.Fail($"Bạn không có quyền điều khiển phe {action.Faction} (thuộc {State.GetSeatDisplayLabel(State.GetControllingPlayer(action.Faction))}).");
+        if (action.Faction != State.CurrentTurn)
+            return ActionResult.Fail($"Chưa tới lượt của phe {action.Faction} (đang là lượt của {State.CurrentTurn}).");
+
+        return ActionResult.Ok();
+    }
+
     public ActionResult TryApply(GameAction action)
     {
         if (State.IsGameOver) return ActionResult.Fail("Ván đấu đã kết thúc.");
@@ -140,7 +278,8 @@ public class GameEngine
 
         // MatchPhase == InProgress
         if (action is ConfigureLobbyAction or AssignSlotFactionAction or StartMatchSetupAction
-            or PlaceStartingPiecesAction or AutoCompleteRemainingSetupAction)
+            or PlaceStartingPiecesAction or AutoCompleteRemainingSetupAction
+            or ClaimSeatAction or ReleaseSeatAction)
         {
             return ActionResult.Fail("Trận đấu đã bắt đầu — không thể thực hiện lệnh Setup trước trận.");
         }
@@ -196,8 +335,28 @@ public class GameEngine
             case ConfigureLobbyAction cfg:
                 var cfgRes = FactionSetupRules.ConfigureSlots(State.Setup, cfg.PlayerCount, cfg.FactionsPerPlayer);
                 if (cfgRes.Success)
+                {
+                    foreach (var orphanSeat in State.SeatOwners.Keys.Where(k => k > cfg.PlayerCount).ToList())
+                        State.SeatOwners.Remove(orphanSeat);
                     PublishEvent(new LobbyConfiguredEvent(cfg.PlayerCount, cfg.FactionsPerPlayer));
+                }
                 return cfgRes;
+
+            case ClaimSeatAction claim:
+                if (claim.PlayerNumber < 1 || claim.PlayerNumber > State.Setup.PlayerCount)
+                    return ActionResult.Fail("Số ghế không hợp lệ.");
+                if (State.SeatOwners.TryGetValue(claim.PlayerNumber, out var existingOwner) && existingOwner != claim.PlayerId)
+                    return ActionResult.Fail($"Ghế Người chơi {claim.PlayerNumber} đã có người nhận.");
+                State.SeatOwners[claim.PlayerNumber] = claim.PlayerId;
+                State.PlayerNames[claim.PlayerId] = string.IsNullOrWhiteSpace(claim.DisplayName)
+                    ? claim.PlayerId
+                    : claim.DisplayName.Trim();
+                AddLog($"👤 {State.PlayerNames[claim.PlayerId]} đã nhận ghế Người chơi {claim.PlayerNumber}.");
+                return ActionResult.Ok();
+
+            case ReleaseSeatAction rel:
+                State.SeatOwners.Remove(rel.PlayerNumber);
+                return ActionResult.Ok();
 
             case AssignSlotFactionAction assign:
                 return FactionSetupRules.AssignSlotFaction(State.Setup, assign.SlotIndex, assign.ChosenFaction);

@@ -1,0 +1,282 @@
+using Root.Core.Enums;
+using Root.Core.Map;
+using Root.Core.Models;
+using Root.Core.Multiplayer;
+
+namespace Root.Core.Tests;
+
+public class MultiplayerRoomTests
+{
+    private static MapDefinition LoadAutumn() =>
+        MapLoader.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Data", "autumn_map.json")));
+
+    [Fact]
+    public void RoomCodeGenerator_NormalizesUrlHashes_AndGeneratesCleanCodes()
+    {
+        Assert.Equal("TZK6", RoomCodeGenerator.Normalize("#TZK6"));
+        Assert.Equal("TZK6", RoomCodeGenerator.Normalize("  #tzk6 "));
+        Assert.Equal("ROOM99", RoomCodeGenerator.Normalize("?room99"));
+        Assert.Null(RoomCodeGenerator.Normalize("#A"));
+
+        var generated = RoomCodeGenerator.Generate(4, new Random(42));
+        Assert.Equal(4, generated.Length);
+        Assert.Equal(generated, RoomCodeGenerator.Normalize("#" + generated));
+    }
+
+    [Fact]
+    public void RightfulOwnerAndTurn_SucceedsAcrossLobby_InteractiveBoardSetup_AndMultiFactionTurns()
+    {
+        var map = LoadAutumn();
+        var hub = new InMemoryRoomHub();
+
+        using var host = new RoomPeerSession(
+            map, "#TZK6", "player-a", "Minh", isHost: true,
+            hub.ConnectPeer("#TZK6", "player-a", isHost: true),
+            initialPlayers: 2, initialFactionsPerPlayer: 2, seed: 101);
+
+        using var guest = new RoomPeerSession(
+            map, "#TZK6", "player-b", "Hùng", isHost: false,
+            hub.ConnectPeer("#TZK6", "player-b", isHost: false));
+
+        // Chủ phòng tự nhận ghế 1, khách vào phòng tự động được gán ghế 2 và đồng bộ tên hiển thị
+        Assert.Equal("player-a", host.Engine.State.SeatOwners[1]);
+        Assert.Equal("player-b", host.Engine.State.SeatOwners[2]);
+        Assert.Equal("player-b", guest.Engine.State.SeatOwners[2]);
+
+        // Mỗi người chọn 2 phe cho các slot của ghế mình:
+        // P1 (player-a): Slot 0 = MarquiseCat, Slot 2 = UndergroundDuchy
+        // P2 (player-b): Slot 1 = EyrieDynasty, Slot 3 = CorvidConspiracy
+        Assert.True(host.SubmitAction(new AssignSlotFactionAction(0, FactionId.MarquiseCat)).Success);
+        Assert.True(guest.SubmitAction(new AssignSlotFactionAction(1, FactionId.EyrieDynasty)).Success);
+        Assert.True(host.SubmitAction(new AssignSlotFactionAction(2, FactionId.UndergroundDuchy)).Success);
+        Assert.True(guest.SubmitAction(new AssignSlotFactionAction(3, FactionId.CorvidConspiracy)).Success);
+
+        // Chủ phòng bấm bắt đầu bày bàn thủ công (BoardSetup: Mèo A → Chim B → Chuột Chũi H → Quạ I)
+        Assert.True(host.SubmitAction(new StartMatchSetupAction(AutoPlaceAll: false)).Success);
+        Assert.Equal(MatchPhase.BoardSetup, guest.Engine.MatchPhase);
+
+        // Bước A: Player A đặt Mèo ở góc 3
+        Assert.True(host.SubmitAction(new PlaceStartingPiecesAction(FactionId.MarquiseCat, 3)).Success);
+        Assert.True(guest.Engine.Map[3].HasToken(FactionId.MarquiseCat, TokenType.Keep));
+
+        // Bước B: Player B đặt Chim ở góc đối diện 4
+        Assert.True(guest.SubmitAction(new PlaceStartingPiecesAction(FactionId.EyrieDynasty, 4)).Success);
+        Assert.True(host.Engine.Map[4].HasBuilding(FactionId.EyrieDynasty, BuildingType.Roost));
+
+        // Bước H: Player A đặt Chuột Chũi
+        Assert.True(host.SubmitAction(new PlaceStartingPiecesAction(FactionId.UndergroundDuchy, ClearingId: null)).Success);
+
+        // Bước I: Player B đặt Quạ → hoàn tất bày bàn và vào lượt 1 (MarquiseCat của Player A)
+        Assert.True(guest.SubmitAction(new PlaceStartingPiecesAction(FactionId.CorvidConspiracy, 5)).Success);
+
+        Assert.Equal(MatchPhase.InProgress, host.Engine.MatchPhase);
+        Assert.Equal(MatchPhase.InProgress, guest.Engine.MatchPhase);
+        Assert.Equal(FactionId.MarquiseCat, host.Engine.CurrentTurn);
+        Assert.Equal(TurnPhase.Daylight, host.Engine.CurrentPhase); // Mèo tự sinh gỗ ở Birdsong và sang Daylight
+
+        // Lượt của Mèo (Player A): tuyển quân và di chuyển hợp lệ, đồng bộ sang máy Player B
+        Assert.True(host.SubmitAction(new RecruitAction(FactionId.MarquiseCat)).Success);
+        int neighbor = host.Engine.Board.Neighbors(3).First().Id;
+        int beforeNeighborCats = guest.Engine.Map[neighbor].Warriors[FactionId.MarquiseCat];
+        Assert.True(host.SubmitAction(new MoveAction(FactionId.MarquiseCat, 3, neighbor, 1)).Success);
+        Assert.Equal(beforeNeighborCats + 1, guest.Engine.Map[neighbor].Warriors[FactionId.MarquiseCat]);
+
+        // Kết thúc lượt Mèo → chuyển sang lượt Chim (EyrieDynasty thuộc Player B)
+        Assert.True(host.SubmitAction(new EndPhaseAction(FactionId.MarquiseCat)).Success);
+        Assert.Equal(FactionId.EyrieDynasty, guest.Engine.CurrentTurn);
+        Assert.Equal(TurnPhase.Birdsong, guest.Engine.CurrentPhase);
+
+        // Lượt của Chim (Player B): thêm 1 lá bài vào Decree ở Birdsong thành công
+        int eyrieCardId = guest.Engine.State.Eyrie.Hand[0].Id;
+        Assert.True(guest.SubmitAction(new AddToDecreeAction(FactionId.EyrieDynasty, eyrieCardId, DecreeColumn.Move)).Success);
+        Assert.True(guest.SubmitAction(new EndPhaseAction(FactionId.EyrieDynasty)).Success);
+        Assert.Equal(TurnPhase.Daylight, host.Engine.CurrentPhase);
+    }
+
+    [Fact]
+    public void UnauthorizedFactionOrWrongTurn_IsBlockedCleanly_WithClearError_AndZeroStateMutation()
+    {
+        var map = LoadAutumn();
+        var hub = new InMemoryRoomHub();
+
+        using var host = new RoomPeerSession(
+            map, "#LOCK", "p-host", "Host", isHost: true,
+            hub.ConnectPeer("#LOCK", "p-host", isHost: true),
+            initialPlayers: 2, initialFactionsPerPlayer: 2, seed: 77);
+
+        // Chưa đủ người nhận ghế 2 → Chủ phòng chưa thể ép bắt đầu trận trong phòng Online
+        var prematureStart = host.SubmitAction(new StartMatchSetupAction(AutoPlaceAll: true));
+        Assert.False(prematureStart.Success);
+        Assert.Contains("Ghế Người chơi 2", prematureStart.Error);
+
+        using var guest = new RoomPeerSession(
+            map, "#LOCK", "p-guest", "Guest", isHost: false,
+            hub.ConnectPeer("#LOCK", "p-guest", isHost: false));
+
+        // 1. Trong Lobby: Guest không được đổi cấu hình phòng, không được sửa slot của Host, không được bấm Start
+        var badConfig = guest.SubmitAction(new ConfigureLobbyAction(3, 1));
+        Assert.False(badConfig.Success);
+        Assert.NotNull(badConfig.Error);
+
+        var badSpoofClaim = guest.SubmitAction(new ClaimSeatAction("p-host", "Hacker", 1));
+        Assert.False(badSpoofClaim.Success);
+
+        var badTakenSeat = guest.SubmitAction(new ClaimSeatAction("p-guest", "Guest", 1));
+        Assert.False(badTakenSeat.Success);
+
+        var badSlotEdit = guest.SubmitAction(new AssignSlotFactionAction(0, FactionId.LizardCult));
+        Assert.False(badSlotEdit.Success);
+        Assert.Equal(FactionId.MarquiseCat, host.Engine.State.Setup.Slots[0].Faction); // Không bị đổi
+
+        var badStart = guest.SubmitAction(new StartMatchSetupAction(AutoPlaceAll: true));
+        Assert.False(badStart.Success);
+
+        // 2. Trong BoardSetup: bắt đầu bày bàn (P1: Mèo + Chuột Chũi, P2: Chim + Chuột Lửa)
+        Assert.True(host.SubmitAction(new StartMatchSetupAction(AutoPlaceAll: false)).Success);
+        Assert.Equal(FactionId.MarquiseCat, host.Engine.State.Setup.CurrentSetupFaction);
+
+        // Guest cố đặt quân cho Mèo của Host → bị chặn
+        var guestPlacesHostCat = guest.SubmitAction(new PlaceStartingPiecesAction(FactionId.MarquiseCat, 1));
+        Assert.False(guestPlacesHostCat.Success);
+        Assert.False(host.Engine.Map[1].HasToken(FactionId.MarquiseCat, TokenType.Keep));
+
+        // Guest cố đặt quân cho Chim khi chưa tới bước B → bị chặn
+        var guestPlacesEarlyBird = guest.SubmitAction(new PlaceStartingPiecesAction(FactionId.EyrieDynasty, 3));
+        Assert.False(guestPlacesEarlyBird.Success);
+
+        // Hoàn tất bày bàn hợp lệ để vào InProgress
+        Assert.True(host.SubmitAction(new AutoCompleteRemainingSetupAction()).Success);
+        Assert.Equal(MatchPhase.InProgress, guest.Engine.MatchPhase);
+        Assert.Equal(FactionId.MarquiseCat, host.Engine.CurrentTurn); // Đang là lượt Mèo (thuộc Host)
+
+        int seqBeforeIllegal = host.AppliedSequence;
+
+        // 3. Trong trận (InProgress):
+        // 3a. Guest cố điều khiển Mèo của Host trong lượt của Mèo → bị từ chối!
+        var guestMovesHostCat = guest.SubmitAction(new RecruitAction(FactionId.MarquiseCat));
+        Assert.False(guestMovesHostCat.Success);
+        Assert.False(guest.Engine.State.Marquise.RecruitedThisTurn);
+        Assert.False(host.Engine.State.Marquise.RecruitedThisTurn);
+
+        // 3b. Guest cố điều khiển Chim (phe của chính Guest) nhưng TRÁI LƯỢT (đang là lượt Mèo) → bị từ chối!
+        int birdCard = guest.Engine.State.Eyrie.Hand[0].Id;
+        var guestActsOutOfTurn = guest.SubmitAction(new AddToDecreeAction(FactionId.EyrieDynasty, birdCard, DecreeColumn.Move));
+        Assert.False(guestActsOutOfTurn.Success);
+
+        // 3c. Host cố điều khiển phe thứ 2 của chính mình (Chuột Chũi) khi đang ở lượt phe thứ 1 (Mèo) → bị từ chối!
+        var hostActsWrongOwnFaction = host.SubmitAction(new RecruitAction(FactionId.UndergroundDuchy));
+        Assert.False(hostActsWrongOwnFaction.Success);
+
+        // 3d. Lệnh nhận ghế Lobby không được phép chạy khi trận đấu đã bắt đầu
+        var midGameClaim = host.SubmitAction(new ClaimSeatAction("p-host", "Host", 1));
+        Assert.False(midGameClaim.Success);
+
+        Assert.Equal(seqBeforeIllegal, host.AppliedSequence);
+        Assert.Equal(seqBeforeIllegal, guest.AppliedSequence);
+    }
+
+    [Fact]
+    public void MultiPlayerSync_SeededCombat_LateJoinSnapshot_AndInMemoryReset_RemainIdentical()
+    {
+        var map = LoadAutumn();
+        var hub = new InMemoryRoomHub();
+
+        // Chế độ 1 phe / người với 3 người chơi cùng vào phòng #SYNC
+        using var p1 = new RoomPeerSession(
+            map, "#SYNC", "p1", "Alice", isHost: true,
+            hub.ConnectPeer("#SYNC", "p1", isHost: true),
+            initialPlayers: 3, initialFactionsPerPlayer: 1, seed: 2026);
+
+        using var p2 = new RoomPeerSession(
+            map, "#SYNC", "p2", "Bob", isHost: false,
+            hub.ConnectPeer("#SYNC", "p2", isHost: false));
+
+        using var p3 = new RoomPeerSession(
+            map, "#SYNC", "p3", "Charlie", isHost: false,
+            hub.ConnectPeer("#SYNC", "p3", isHost: false));
+
+        // Cả 3 người nhận đủ 3 ghế và chọn Mèo, Chim, Quạ
+        Assert.True(p1.SubmitAction(new AssignSlotFactionAction(0, FactionId.MarquiseCat)).Success);
+        Assert.True(p2.SubmitAction(new AssignSlotFactionAction(1, FactionId.EyrieDynasty)).Success);
+        Assert.True(p3.SubmitAction(new AssignSlotFactionAction(2, FactionId.CorvidConspiracy)).Success);
+        Assert.True(p1.SubmitAction(new StartMatchSetupAction(AutoPlaceAll: true)).Success);
+
+        // P1 (Mèo) hành quân sang bãi có Quạ và giao tranh có đổ xúc xắc (kiểm chứng đồng bộ RNG deterministically!)
+        int corvidClearing = p1.Engine.Board.Clearings.First(c =>
+            c.Warriors[FactionId.CorvidConspiracy] > 0 &&
+            c.Warriors[FactionId.MarquiseCat] > 0).Id;
+
+        Assert.True(p1.SubmitAction(new BattleAction(FactionId.MarquiseCat, corvidClearing, FactionId.CorvidConspiracy)).Success);
+        Assert.True(p1.SubmitAction(new EndPhaseAction(FactionId.MarquiseCat)).Success);
+
+        // P2 (Chim) đi qua Birdsong
+        Assert.True(p2.SubmitAction(new AddToDecreeAction(
+            FactionId.EyrieDynasty, p2.Engine.State.Eyrie.Hand[0].Id, DecreeColumn.Build)).Success);
+        Assert.True(p2.SubmitAction(new EndPhaseAction(FactionId.EyrieDynasty)).Success);
+
+        // Một client thứ 4 (hoặc người chơi F5 tải lại trang) vào link #SYNC giữa trận → nhận Snapshot đầy đủ
+        using var lateViewer = new RoomPeerSession(
+            map, "#SYNC", "p2", "Bob", isHost: false,
+            hub.ConnectPeer("#SYNC", "p2", isHost: false));
+
+        AssertStatesMatch(p1.Engine.State, p2.Engine.State);
+        AssertStatesMatch(p1.Engine.State, p3.Engine.State);
+        AssertStatesMatch(p1.Engine.State, lateViewer.Engine.State);
+
+        // Khách không được phép Reset phòng
+        Assert.False(p2.ResetMatch().Success);
+
+        // Chủ phòng bấm Reset tạo ván mới → xoá sạch trạng thái cũ trong RAM, giữ ghế cho cả 3 người ở Lobby
+        int prevGen = p1.MatchGeneration;
+        Assert.True(p1.ResetMatch(playerCount: 3, factionsPerPlayer: 1, newSeed: 9090).Success);
+
+        Assert.Equal(prevGen + 1, p1.MatchGeneration);
+        Assert.Equal(p1.MatchGeneration, p2.MatchGeneration);
+        Assert.Equal(p1.MatchGeneration, p3.MatchGeneration);
+
+        foreach (var client in new[] { p1, p2, p3 })
+        {
+            Assert.Equal(MatchPhase.Lobby, client.Engine.MatchPhase);
+            Assert.Equal(0, client.Engine.State.RoundNumber);
+            Assert.Equal("p1", client.Engine.State.SeatOwners[1]);
+            Assert.Equal("p2", client.Engine.State.SeatOwners[2]);
+            Assert.Equal("p3", client.Engine.State.SeatOwners[3]);
+            Assert.All(client.Engine.Board.Clearings, c =>
+            {
+                Assert.Empty(c.Buildings);
+                Assert.Empty(c.Tokens);
+                Assert.Empty(c.Plots);
+            });
+        }
+    }
+
+    private static void AssertStatesMatch(GameState expected, GameState actual)
+    {
+        Assert.Equal(expected.MatchPhase, actual.MatchPhase);
+        Assert.Equal(expected.RoundNumber, actual.RoundNumber);
+        Assert.Equal(expected.CurrentTurn, actual.CurrentTurn);
+        Assert.Equal(expected.CurrentPhase, actual.CurrentPhase);
+        Assert.Equal(expected.TurnOrder, actual.TurnOrder);
+        Assert.Equal(expected.SeatOwners, actual.SeatOwners);
+
+        foreach (var (id, cExp) in expected.Clearings)
+        {
+            var cAct = actual.Clearings[id];
+            foreach (var f in Enum.GetValues<FactionId>())
+                Assert.Equal(cExp.Warriors[f], cAct.Warriors[f]);
+
+            Assert.Equal(cExp.Buildings.Select(b => (b.Owner, b.Type)), cAct.Buildings.Select(b => (b.Owner, b.Type)));
+            Assert.Equal(cExp.Tokens.Select(t => (t.Owner, t.Type)), cAct.Tokens.Select(t => (t.Owner, t.Type)));
+            Assert.Equal(cExp.Plots.Select(p => (p.Type, p.IsRevealed)), cAct.Plots.Select(p => (p.Type, p.IsRevealed)));
+        }
+
+        foreach (var f in expected.TurnOrder)
+        {
+            Assert.Equal(expected.Factions[f].VictoryPoints, actual.Factions[f].VictoryPoints);
+            Assert.Equal(expected.Factions[f].WarriorSupply, actual.Factions[f].WarriorSupply);
+            Assert.Equal(
+                expected.Factions[f].Hand.Select(c => c.Id),
+                actual.Factions[f].Hand.Select(c => c.Id));
+        }
+    }
+}

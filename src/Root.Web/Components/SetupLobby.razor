@@ -1,13 +1,70 @@
 @using Root.Core.Setup
-@* Màn hình Setup trước trận: cấu hình số người chơi, chế độ 1 hoặc 2 phe/người, chọn phe và bắt đầu bày bàn *@
+@* Màn hình Setup trước trận: hỗ trợ Tạo / Vào phòng theo mã #CODE, nhận ghế người chơi, chọn 1 hoặc 2 phe/người *@
 <div class="lobby-backdrop">
     <section class="lobby-card">
         <div class="lobby-header">
             <div>
                 <h2>🌲 Thiết lập Trận đấu — Khu rừng Autumn</h2>
-                <p>Chọn chế độ điều khiển, phân chia các phe và khởi tạo bàn cờ theo đúng thứ tự luật Root.</p>
+                <p>Chơi chung trên 1 máy hoặc mở phòng theo mã <b>#CODE</b> để nhiều người cùng tham gia qua link (không lưu DB).</p>
             </div>
         </div>
+
+        @* Thanh Phòng chơi Online (#CODE) *@
+        <div class="room-bar @(Session.IsOnlineRoom ? "online" : "")">
+            <div class="room-identity">
+                <label>Tên hiển thị:</label>
+                <input class="room-input name-input"
+                       value="@_nameInput"
+                       maxlength="20"
+                       placeholder="Tên của bạn"
+                       @onchange="OnNameEdited" />
+            </div>
+
+            @if (!Session.IsOnlineRoom)
+            {
+                <div class="room-actions">
+                    <button class="btn primary" disabled="@Session.IsConnectingRoom" @onclick="CreateRoom">
+                        @(Session.IsConnectingRoom ? "⏳ Đang mở phòng…" : "🌐 Tạo phòng Online (#MÃ)")
+                    </button>
+                    <div class="room-join-group">
+                        <input class="room-input code-input"
+                               @bind="_joinCodeInput"
+                               @bind:event="oninput"
+                               maxlength="12"
+                               placeholder="#TZK6"
+                               @onkeydown="OnJoinKeyDown" />
+                        <button class="btn" disabled="@(Session.IsConnectingRoom || string.IsNullOrWhiteSpace(_joinCodeInput))"
+                                @onclick="JoinRoom">
+                            🔗 Vào phòng
+                        </button>
+                    </div>
+                    <span class="room-mode-tag">💻 Đang ở chế độ Local (1 máy)</span>
+                </div>
+            }
+            else
+            {
+                <div class="room-actions">
+                    <span class="room-code-badge" title="Mã phòng hiện tại trên URL">#@Session.RoomCode</span>
+                    <span class="room-role-badge @(Session.IsRoomHost ? "host" : "guest")">
+                        @(Session.IsRoomHost ? "👑 Chủ phòng" : "👤 Thành viên")
+                    </span>
+                    <span class="room-peers-tag">
+                        👥 @Math.Max(Session.ConnectedPeerCount, State.SeatOwners.Values.Distinct().Count()) người trong phòng
+                    </span>
+                    <button class="btn active-outline" @onclick="Session.CopyRoomLinkAsync">
+                        📋 Copy Link mời bạn
+                    </button>
+                    <button class="btn ghost" @onclick="Session.LeaveOnlineRoomAsync">
+                        🚪 Rời phòng
+                    </button>
+                </div>
+            }
+        </div>
+
+        @if (!string.IsNullOrEmpty(Session.StatusMessage))
+        {
+            <div class="lobby-status" @onclick="OnDismissError">@Session.StatusMessage</div>
+        }
 
         @if (!string.IsNullOrEmpty(Error))
         {
@@ -16,11 +73,13 @@
 
         <div class="lobby-controls">
             <div class="ctrl-group">
-                <label>Số phe mỗi người điều khiển:</label>
+                <label>Số phe mỗi người điều khiển: @(Session.IsOnlineRoom && !Session.IsRoomHost ? "(Chủ phòng chọn)" : "")</label>
                 <div class="seg-group">
                     <button class="btn @(Setup.FactionsPerPlayer == 1 ? "active" : "")"
+                            disabled="@(Session.IsOnlineRoom && !Session.IsRoomHost)"
                             @onclick="() => ChangeControlMode(1)">1 Phe / Người</button>
                     <button class="btn @(Setup.FactionsPerPlayer == 2 ? "active" : "")"
+                            disabled="@(Session.IsOnlineRoom && !Session.IsRoomHost)"
                             @onclick="() => ChangeControlMode(2)">2 Phe / Người</button>
                 </div>
             </div>
@@ -30,9 +89,11 @@
                 <div class="seg-group">
                     @foreach (int p in ValidPlayerCounts)
                     {
-                        <button class="btn @(Setup.PlayerCount == p ? "active" : "")"
-                                @onclick="() => OnConfigure.InvokeAsync((p, Setup.FactionsPerPlayer))">
-                            @p Người (@(p * Setup.FactionsPerPlayer) phe)
+                        int count = p;
+                        <button class="btn @(Setup.PlayerCount == count ? "active" : "")"
+                                disabled="@(Session.IsOnlineRoom && !Session.IsRoomHost)"
+                                @onclick="() => OnConfigure.InvokeAsync((count, Setup.FactionsPerPlayer))">
+                            @count Người (@(count * Setup.FactionsPerPlayer) phe)
                         </button>
                     }
                 </div>
@@ -44,8 +105,47 @@
             {
                 int playerNum = p;
                 var playerSlots = Setup.Slots.Where(s => s.PlayerNumber == playerNum).OrderBy(s => s.FactionSlotOfPlayer).ToList();
-                <div class="player-box">
-                    <div class="player-box-title">👤 Người chơi @playerNum</div>
+                bool hasOwner = State.SeatOwners.TryGetValue(playerNum, out var ownerId);
+                bool isMySeat = hasOwner && ownerId == Session.LocalPlayerId;
+                bool canEditBox = !Session.IsOnlineRoom || isMySeat || (!hasOwner && Session.IsRoomHost);
+
+                <div class="player-box @(isMySeat ? "my-seat" : "")">
+                    <div class="player-box-header">
+                        <div class="player-box-title">
+                            👤 Người chơi @playerNum
+                            @if (Session.IsOnlineRoom)
+                            {
+                                @if (isMySeat)
+                                {
+                                    <span class="seat-chip mine">🟢 Bạn (@(State.PlayerNames.GetValueOrDefault(ownerId!, Session.LocalPlayerName)))</span>
+                                }
+                                else if (hasOwner)
+                                {
+                                    <span class="seat-chip taken">🔵 @(State.PlayerNames.GetValueOrDefault(ownerId!, ownerId!))</span>
+                                }
+                                else
+                                {
+                                    <span class="seat-chip open">⚪ Ghế trống</span>
+                                }
+                            }
+                        </div>
+
+                        @if (Session.IsOnlineRoom)
+                        {
+                            <div class="seat-btns">
+                                @if (!hasOwner)
+                                {
+                                    <button class="btn tiny primary" @onclick="() => ClaimSeat(playerNum)">🙋 Nhận ghế</button>
+                                }
+                                else if (isMySeat || Session.IsRoomHost)
+                                {
+                                    <button class="btn tiny ghost" title="Nhường / giải phóng ghế này"
+                                            @onclick="() => ReleaseSeat(playerNum)">Nhường</button>
+                                }
+                            </div>
+                        }
+                    </div>
+
                     @foreach (var slot in playerSlots)
                     {
                         var currentSlot = slot;
@@ -61,6 +161,7 @@
                                     bool isSelected = currentSlot.Faction == faction;
                                     var takenBy = Setup.Slots.FirstOrDefault(s => s.SlotIndex != currentSlot.SlotIndex && s.Faction == faction);
                                     <button class="faction-tile faction-@faction @(isSelected ? "selected" : "") @(takenBy is not null ? "taken" : "")"
+                                            disabled="@(!canEditBox)"
                                             title="@FactionSummary(faction)"
                                             @onclick="() => OnAssignSlot.InvokeAsync((currentSlot.SlotIndex, faction))">
                                         <img src="@FactionPortrait(faction)" alt="@faction" />
@@ -90,30 +191,48 @@
             </div>
             <div>
                 <span>Thứ tự đi lượt trong trận:</span>
-                <b>@string.Join(" → ", PreviewTurnOrder.Select(s => $"{TopBanner.FactionName(s.Faction!.Value)} (P{s.PlayerNumber})"))</b>
+                <b>@string.Join(" → ", PreviewTurnOrder.Select(s => $"{TopBanner.FactionName(s.Faction!.Value)} ({State.GetSeatDisplayLabel(s.PlayerNumber)})"))</b>
             </div>
         </div>
 
         <div class="lobby-actions">
-            <button class="btn" @onclick="() => OnStartMatch.InvokeAsync(false)"
-                    title="Chuyển sang bước đặt quân từng phe để tự chọn góc xuất phát trên bàn cờ 3D">
-                🎯 Bắt đầu & Tự chọn ô đặt quân
-            </button>
-            <button class="btn primary" @onclick="() => OnStartMatch.InvokeAsync(true)"
-                    title="Tự động đặt quân khởi đầu theo đúng thứ tự luật chuẩn cho tất cả phe và vào trận ngay">
-                ⚡ Bắt đầu trận (Tự động bày bàn theo luật) ▶
-            </button>
+            @if (Session.IsOnlineRoom && !Session.IsRoomHost)
+            {
+                <span class="waiting-host-note">⏳ Hãy nhận ghế & chọn phe của bạn — đang chờ Chủ phòng bắt đầu trận…</span>
+            }
+            else
+            {
+                <button class="btn" @onclick="() => OnStartMatch.InvokeAsync(false)"
+                        title="Chuyển sang bước đặt quân từng phe để tự chọn góc xuất phát trên bàn cờ 3D">
+                    🎯 Bắt đầu & Tự chọn ô đặt quân
+                </button>
+                <button class="btn primary" @onclick="() => OnStartMatch.InvokeAsync(true)"
+                        title="Tự động đặt quân khởi đầu theo đúng thứ tự luật chuẩn cho tất cả phe và vào trận ngay">
+                    ⚡ Bắt đầu trận (Tự động bày bàn theo luật) ▶
+                </button>
+            }
         </div>
     </section>
 </div>
 
 @code {
+    [Parameter, EditorRequired] public GameSession Session { get; set; } = default!;
+    [Parameter, EditorRequired] public GameState State { get; set; } = default!;
     [Parameter, EditorRequired] public SetupState Setup { get; set; } = default!;
     [Parameter] public string? Error { get; set; }
     [Parameter] public EventCallback OnDismissError { get; set; }
     [Parameter] public EventCallback<(int PlayerCount, int FactionsPerPlayer)> OnConfigure { get; set; }
     [Parameter] public EventCallback<(int SlotIndex, FactionId Faction)> OnAssignSlot { get; set; }
     [Parameter] public EventCallback<bool> OnStartMatch { get; set; }
+
+    private string _nameInput = "";
+    private string _joinCodeInput = "";
+
+    protected override void OnParametersSet()
+    {
+        if (string.IsNullOrWhiteSpace(_nameInput))
+            _nameInput = Session.LocalPlayerName;
+    }
 
     private IEnumerable<int> ValidPlayerCounts =>
         Setup.FactionsPerPlayer == 2 ? new[] { 1, 2, 3 } : new[] { 2, 3, 4, 5, 6 };
@@ -123,6 +242,36 @@
 
     private IEnumerable<PlayerFactionSlot> PreviewTurnOrder =>
         Setup.Slots.Where(s => s.Faction.HasValue);
+
+    private async Task OnNameEdited(ChangeEventArgs e)
+    {
+        var val = e.Value?.ToString();
+        if (!string.IsNullOrWhiteSpace(val))
+        {
+            _nameInput = val.Trim();
+            await Session.UpdateDisplayNameAsync(_nameInput);
+        }
+    }
+
+    private Task CreateRoom() => Session.CreateOnlineRoomAsync();
+
+    private async Task JoinRoom()
+    {
+        if (string.IsNullOrWhiteSpace(_joinCodeInput)) return;
+        if (await Session.JoinOnlineRoomAsync(_joinCodeInput))
+            _joinCodeInput = "";
+    }
+
+    private async Task OnJoinKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter") await JoinRoom();
+    }
+
+    private void ClaimSeat(int playerNumber) =>
+        Session.Apply(new ClaimSeatAction(Session.LocalPlayerId, Session.LocalPlayerName, playerNumber));
+
+    private void ReleaseSeat(int playerNumber) =>
+        Session.Apply(new ReleaseSeatAction(playerNumber));
 
     private Task ChangeControlMode(int factionsPerPlayer)
     {

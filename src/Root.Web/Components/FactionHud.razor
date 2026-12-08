@@ -1,8 +1,11 @@
-@* Bảng HUD từng phe: hỗ trợ đầy đủ cả 6 phe trong Root.Core *@
+@* Bảng HUD từng phe: hỗ trợ đầy đủ 6 phe + phân quyền hiển thị bài trên tay theo PlayerId trong phòng Online *@
 <aside class="faction-hud faction-@State.Id @(IsActive ? "active" : "")">
     <div class="fh-header">
         <span class="fh-name">
-            <span class="p-badge">P@(PlayerNumber)</span> @TopBanner.FactionName(State.Id)
+            <span class="p-badge @(IsOwnedByLocal && IsOnlineRoom ? "mine" : "")" title="@SeatLabel">
+                P@(PlayerNumber)@(IsOwnedByLocal && IsOnlineRoom ? "·Bạn" : "")
+            </span>
+            @TopBanner.FactionName(State.Id)
         </span>
         <span class="fh-vp" title="Điểm chiến thắng">@State.VictoryPoints <small>VP</small></span>
     </div>
@@ -58,14 +61,14 @@
         }
     </div>
 
-    @* Bảng Decree của Chim *@
+    @* Bảng Decree của Chim (công khai trên bàn cờ, chỉ chủ phe mới bấm thêm bài được) *@
     @if (State is EyrieState e && IsActive)
     {
         <div class="decree">
             @foreach (var column in Enum.GetValues<DecreeColumn>())
             {
                 <div class="decree-col @(IsCursor(e, column) ? "cursor" : "")">
-                    <button class="decree-title" disabled="@(!CanAddToDecree || _selectedCardId is null)"
+                    <button class="decree-title" disabled="@(!CanInteractActive || !CanAddToDecree || _selectedCardId is null)"
                             @onclick="() => AddTo(column)">@column</button>
                     @for (int i = 0; i < e.Decree[column].Count; i++)
                     {
@@ -89,7 +92,7 @@
                     var info = MinisterCatalog.Get(mId);
                     bool used = ds.ExhaustedMinisters.Contains(mId);
                     <button class="pill @(used ? "used" : "")"
-                            disabled="@(!IsActive || Phase != TurnPhase.Daylight || used)"
+                            disabled="@(!CanInteractActive || Phase != TurnPhase.Daylight || used)"
                             title="@info.AbilitySummary"
                             @onclick="() => OnUseMinister.InvokeAsync(mId)">
                         👑 @info.Name (@info.Rank)
@@ -98,7 +101,7 @@
             </div>
         }
 
-        @if (IsActive && Phase == TurnPhase.Daylight && !ds.SwayedThisTurn)
+        @if (CanInteractActive && Phase == TurnPhase.Daylight && !ds.SwayedThisTurn)
         {
             var matchingMinisters = MinisterCatalog.All.Values
                 .Where(m => !ds.SwayedMinisters.Contains(m.Id) &&
@@ -121,7 +124,7 @@
     }
 
     @* State Machine chọn Mood của Chuột Lửa *@
-    @if (State is HundredsState hs && IsActive && Phase == TurnPhase.Birdsong && !hs.MoodChosenThisTurn)
+    @if (State is HundredsState hs && CanInteractActive && Phase == TurnPhase.Birdsong && !hs.MoodChosenThisTurn)
     {
         <div class="minister-strip">
             @foreach (var mood in MoodStateMachine.GetAvailableMoods(hs))
@@ -134,24 +137,25 @@
         </div>
     }
 
-    @* Bài trên tay của phe đang đi *@
-    @if (IsActive && State.Hand.Count > 0)
+    @* Bài trên tay: trong phòng Online chỉ chủ sở hữu phe mới nhìn thấy mặt bài của mình *@
+    @if (ShowHandCards && State.Hand.Count > 0)
     {
         <div class="hand">
             @foreach (var card in State.Hand)
             {
-                bool selected = CanSwayCards ? _swayCardIds.Contains(card.Id) : card.Id == _selectedCardId;
+                bool selected = CanInteractActive && (CanSwayCards ? _swayCardIds.Contains(card.Id) : card.Id == _selectedCardId);
                 <div class="card-wrap">
                     <button class="card suit-@card.Suit @(selected ? "selected" : "")"
+                            disabled="@(!CanInteractActive)"
                             @onclick="() => ToggleCard(card.Id)">
                         <span class="suit-icon">@SuitIcon(card.Suit)</span> @card.Name
                     </button>
-                    @if (Phase == TurnPhase.Daylight && card.CraftItem is ItemType item)
+                    @if (CanInteractActive && Phase == TurnPhase.Daylight && card.CraftItem is ItemType item)
                     {
                         <button class="craft-btn" title="Craft @item (+@card.CraftPoints VP / Hoard)"
                                 @onclick="() => OnCraftCard.InvokeAsync(card.Id)">🛠@item</button>
                     }
-                    @if (State is LizardState lz && Phase == TurnPhase.Daylight && !lz.RevealedCardIds.Contains(card.Id))
+                    @if (CanInteractActive && State is LizardState lz && Phase == TurnPhase.Daylight && !lz.RevealedCardIds.Contains(card.Id))
                     {
                         if (card.Suit == Suit.Bird)
                         {
@@ -168,11 +172,18 @@
             }
         </div>
     }
+    else if (IsOnlineRoom && IsActive && !IsOwnedByLocal && State.Hand.Count > 0)
+    {
+        <div class="hand-hidden">🂠 @SeatLabel đang giữ @State.Hand.Count lá bài bí mật</div>
+    }
 </aside>
 
 @code {
     [Parameter, EditorRequired] public FactionState State { get; set; } = default!;
     [Parameter] public int PlayerNumber { get; set; } = 1;
+    [Parameter] public string SeatLabel { get; set; } = "Người chơi 1";
+    [Parameter] public bool IsOnlineRoom { get; set; }
+    [Parameter] public bool IsOwnedByLocal { get; set; } = true;
     [Parameter] public int BurrowWarriors { get; set; }
     [Parameter] public bool IsActive { get; set; }
     [Parameter] public TurnPhase Phase { get; set; }
@@ -188,11 +199,14 @@
     private int? _selectedCardId;
     private readonly HashSet<int> _swayCardIds = new();
 
-    private bool CanAddToDecree => IsActive && State is EyrieState && Phase == TurnPhase.Birdsong;
-    private bool CanSwayCards => IsActive && State is DuchyState ds && Phase == TurnPhase.Daylight && !ds.SwayedThisTurn;
+    private bool CanInteractActive => IsActive && (!IsOnlineRoom || IsOwnedByLocal);
+    private bool ShowHandCards => IsOnlineRoom ? IsOwnedByLocal : IsActive;
+    private bool CanAddToDecree => CanInteractActive && State is EyrieState && Phase == TurnPhase.Birdsong;
+    private bool CanSwayCards => CanInteractActive && State is DuchyState ds && Phase == TurnPhase.Daylight && !ds.SwayedThisTurn;
 
     private async Task ToggleCard(int cardId)
     {
+        if (!CanInteractActive) return;
         if (CanSwayCards)
         {
             if (!_swayCardIds.Remove(cardId)) _swayCardIds.Add(cardId);
@@ -203,6 +217,7 @@
 
     private async Task Sway(MinisterId minister)
     {
+        if (!CanInteractActive) return;
         var ids = _swayCardIds.ToList();
         _swayCardIds.Clear();
         await OnSwayMinister.InvokeAsync((minister, ids));
@@ -210,7 +225,7 @@
 
     private async Task AddTo(DecreeColumn column)
     {
-        if (_selectedCardId is not int id) return;
+        if (!CanInteractActive || _selectedCardId is not int id) return;
         _selectedCardId = null;
         await SelectedCardChanged.InvokeAsync(null);
         await OnAddToDecree.InvokeAsync((id, column));
