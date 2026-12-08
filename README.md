@@ -56,7 +56,7 @@ RootWebGame/
 │       └── wwwroot/
 │           ├── data/autumn_map.json     # 12 bãi trống bản đồ Autumn (4 góc xuất phát)
 │           ├── js/board3d.js            # Cảnh 3D Three.js (bàn cờ, Burrow, Tunnel, Warlord, Mob)
-│           └── models/                  # Thư mục đặt mô hình .glb tùy chọn (warrior.glb)
+│           └── models/                  # Tài nguyên 3D chia theo phe (cat/, bird/, duchy/, hundreds/, corvid/, lizard/, common/)
 └── tests/
     └── Root.Core.Tests/                 # Kiểm thử xUnit (45 tests)
         ├── Fixtures/TestMapFactory.cs

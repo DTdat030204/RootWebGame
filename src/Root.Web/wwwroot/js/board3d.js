@@ -5,6 +5,7 @@
 import * as THREE from 'https://esm.sh/three@0.170.0';
 import { OrbitControls } from 'https://esm.sh/three@0.170.0/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js';
+import { buildExtrudedMeepleFromImage } from './meeple3d.js';
 
 const SCALE = 0.22;            // map 0..100 → world ~ -11..11
 const CLEARING_RADIUS = 1.48;
@@ -21,7 +22,9 @@ const FACTION_COLORS = {
     MarquiseCat: 0xe07b39,
     EyrieDynasty: 0x3566b0,
     UndergroundDuchy: 0xb8845a,
-    LordOfTheHundreds: 0xd63845
+    LordOfTheHundreds: 0xd63845,
+    CorvidConspiracy: 0x6b469c,
+    LizardCult: 0x7cb368
 };
 
 const BUILDING_COLORS = {
@@ -31,7 +34,8 @@ const BUILDING_COLORS = {
     Roost: 0x3566b0,
     Citadel: 0x8d5b3c,
     Market: 0xc9965b,
-    Stronghold: 0xb82535
+    Stronghold: 0xb82535,
+    Garden: 0x6ba85a
 };
 
 const BUILDING_ICONS = {
@@ -41,7 +45,39 @@ const BUILDING_ICONS = {
     Roost: '🪺',
     Citadel: '🏰',
     Market: '🏪',
-    Stronghold: '🏯'
+    Stronghold: '🏯',
+    Garden: '🌿'
+};
+
+// Cấu hình thư mục & tiền tố ảnh meeple 2D theo từng phe trong wwwroot/models/<folder>/.
+// Hệ thống tự quét cả file gốc (<prefix>.png) lẫn các biến thể (<prefix>_1.png .. _6.png).
+const MEEPLE_IMAGE_CONFIG = {
+    MarquiseCat: { folder: 'cat', prefix: 'Cat_meeple', maxVariants: 6, height: 0.66, sideColor: 0xb0622f },
+    EyrieDynasty: { folder: 'bird', prefix: 'Eyrie_meeple', maxVariants: 6, height: 0.68, sideColor: 0x1e3f78 },
+    UndergroundDuchy: { folder: 'duchy', prefix: 'Duchy_meeple', maxVariants: 6, height: 0.65, sideColor: 0xb8956c },
+    LordOfTheHundreds: { folder: 'hundreds', prefix: 'Hundreds_meeple', maxVariants: 6, height: 0.65, sideColor: 0x9e1f24 },
+    Warlord: { folder: 'hundreds', prefix: 'Warlord_meeple', maxVariants: 3, height: 0.86, sideColor: 0x9e1f24 },
+    CorvidConspiracy: { folder: 'corvid', prefix: 'Corvid_meeple', maxVariants: 6, height: 0.64, sideColor: 0x563680 },
+    LizardCult: { folder: 'lizard', prefix: 'Lizard_meeple', maxVariants: 6, height: 0.64, sideColor: 0x82b078 }
+};
+
+// Cấu hình sẵn đường dẫn ảnh công trình & token trong từng thư mục phe (nếu chưa có ảnh sẽ tự vẽ khối thủ tục)
+const BUILDING_IMAGE_CONFIG = {
+    Sawmill: { url: 'models/cat/Sawmill.png', height: 0.56, sideColor: 0xb0622f },
+    Workshop: { url: 'models/cat/Workshop.png', height: 0.56, sideColor: 0xb0622f },
+    Recruiter: { url: 'models/cat/Recruiter.png', height: 0.56, sideColor: 0xb0622f },
+    Roost: { url: 'models/bird/Roost.png', height: 0.58, sideColor: 0x1e3f78 },
+    Citadel: { url: 'models/duchy/Citadel.png', height: 0.58, sideColor: 0xb8956c },
+    Market: { url: 'models/duchy/Market.png', height: 0.56, sideColor: 0xb8956c },
+    Stronghold: { url: 'models/hundreds/Stronghold.png', height: 0.60, sideColor: 0x9e1f24 },
+    Garden: { url: 'models/lizard/Garden.png', height: 0.56, sideColor: 0x82b078 }
+};
+
+const TOKEN_IMAGE_CONFIG = {
+    Wood: { url: 'models/cat/Wood.png', height: 0.36, sideColor: 0x8b5a2b },
+    Keep: { url: 'models/cat/Keep.png', height: 0.78, sideColor: 0xb0622f },
+    Tunnel: { url: 'models/duchy/Tunnel.png', height: 0.42, sideColor: 0x875b3b },
+    Mob: { url: 'models/hundreds/Mob.png', height: 0.50, sideColor: 0x9e1f24 }
 };
 
 let ctx = null;
@@ -69,12 +105,12 @@ export async function initBoard(host, map, dotnetRef) {
     controls.target.set(-1, 0, 1);
     controls.enableDamping = true;
     controls.maxPolarAngle = Math.PI * 0.43;
-    controls.minDistance = 10;
+    controls.minDistance = 8;
     controls.maxDistance = 44;
 
-    scene.add(new THREE.HemisphereLight(0xfff4d6, 0x2a3a22, 0.92));
-    const sun = new THREE.DirectionalLight(0xffffff, 1.6);
-    sun.position.set(-12, 22, 8);
+    scene.add(new THREE.HemisphereLight(0xfff4d6, 0x2a3a22, 0.95));
+    const sun = new THREE.DirectionalLight(0xffffff, 1.65);
+    sun.position.set(-12, 22, 10);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
     Object.assign(sun.shadow.camera, { left: -20, right: 18, top: 18, bottom: -18 });
@@ -89,11 +125,14 @@ export async function initBoard(host, map, dotnetRef) {
         tunnelLinks,
         pulse: 0, frame: 0,
         warriorTemplate: null,
+        factionTemplates: new Map(),
+        buildingTemplates: new Map(),
+        tokenTemplates: new Map(),
         disposers: []
     };
 
     buildBoard(map);
-    await tryLoadGlbModels();
+    await Promise.all([loadImageMeepleTemplates(), loadBuildingAndTokenTemplates(), tryLoadGlbModels()]);
 
     const ro = new ResizeObserver(() => resize());
     ro.observe(host);
@@ -171,6 +210,14 @@ export function disposeBoard() {
     cancelAnimationFrame(ctx.frame);
     ctx.disposers.forEach(d => d());
     ctx.controls.dispose();
+    for (const variants of ctx.factionTemplates.values()) {
+        for (const tpl of variants) disposeTemplateGroup(tpl);
+    }
+    for (const tpl of ctx.buildingTemplates.values()) disposeTemplateGroup(tpl);
+    for (const tpl of ctx.tokenTemplates.values()) disposeTemplateGroup(tpl);
+    ctx.factionTemplates.clear();
+    ctx.buildingTemplates.clear();
+    ctx.tokenTemplates.clear();
     ctx.scene.traverse(o => {
         o.geometry?.dispose?.();
         const mats = Array.isArray(o.material) ? o.material : [o.material];
@@ -354,7 +401,7 @@ function distToSegment(p, a, b) {
 // ----------------------------------------------------------------------------- quân cờ, công trình & token 4 phe
 
 function placePieces(c, cs) {
-    const baseY = c.isBurrow ? 0.29 : 0.16;
+    const baseY = c.isBurrow ? 0.29 : 0.14;
 
     if (c.isBurrow) {
         addWarriors(c, cs.duchy, 'UndergroundDuchy', 0, 0, baseY);
@@ -364,15 +411,15 @@ function placePieces(c, cs) {
     // Công trình trên ô xây
     cs.buildings.forEach((b, i) => {
         const m = makeBuilding(b);
-        m.position.copy(c.pos).add(slotOffset(i, c.slots)).setY(baseY);
+        m.position.copy(c.pos).add(slotOffset(i, c.slots)).setY(baseY + 0.02);
         c.pieces.add(m);
     });
 
     // Bố trí 4 góc phần tư trong bãi trống cho 4 phe quân sự
-    addWarriors(c, cs.cat, 'MarquiseCat', -0.56, -0.32, baseY);
-    addWarriors(c, cs.eyrie, 'EyrieDynasty', 0.56, -0.32, baseY);
-    addWarriors(c, cs.duchy, 'UndergroundDuchy', -0.56, 0.22, baseY);
-    addWarriors(c, cs.hundreds, 'LordOfTheHundreds', 0.56, 0.22, baseY);
+    addWarriors(c, cs.cat, 'MarquiseCat', -0.54, -0.28, baseY);
+    addWarriors(c, cs.eyrie, 'EyrieDynasty', 0.54, -0.28, baseY);
+    addWarriors(c, cs.duchy, 'UndergroundDuchy', -0.54, 0.22, baseY);
+    addWarriors(c, cs.hundreds, 'LordOfTheHundreds', 0.54, 0.22, baseY);
 
     // Thực thể đặc biệt The Warlord (tướng lớn đội vương miện sừng vàng)
     if (cs.hasWarlord) {
@@ -383,59 +430,83 @@ function placePieces(c, cs) {
 
     // Token Gỗ (Mèo)
     for (let i = 0; i < cs.wood; i++) {
-        const w = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.12, 0.12, 0.11, 10),
-            new THREE.MeshStandardMaterial({ color: 0x8b5a2b }));
-        w.position.copy(c.pos).add(new THREE.Vector3(-0.35 + (i % 4) * 0.25, 0.2 + Math.floor(i / 4) * 0.12, -0.98));
+        const customWood = ctx.tokenTemplates.get('Wood');
+        const w = customWood
+            ? customWood.clone(true)
+            : new THREE.Mesh(
+                new THREE.CylinderGeometry(0.12, 0.12, 0.11, 10),
+                new THREE.MeshStandardMaterial({ color: 0x8b5a2b }));
+        w.position.copy(c.pos).add(new THREE.Vector3(-0.35 + (i % 4) * 0.25, customWood ? baseY : 0.2 + Math.floor(i / 4) * 0.12, -0.98));
         w.castShadow = true;
         c.pieces.add(w);
     }
 
     // Token Keep (Mèo)
     if (cs.keep) {
-        const keep = new THREE.Group();
-        const tower = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.2, 0.24, 0.58, 8),
-            new THREE.MeshStandardMaterial({ color: 0x9e9e9e }));
-        tower.position.y = 0.29;
-        const roof = new THREE.Mesh(
-            new THREE.ConeGeometry(0.28, 0.28, 8),
-            new THREE.MeshStandardMaterial({ color: FACTION_COLORS.MarquiseCat }));
-        roof.position.y = 0.72;
-        tower.castShadow = roof.castShadow = true;
-        keep.add(tower, roof);
-        keep.position.copy(c.pos).add(new THREE.Vector3(0.86, 0.14, -0.64));
-        c.pieces.add(keep);
+        const customKeep = ctx.tokenTemplates.get('Keep');
+        if (customKeep) {
+            const keep = customKeep.clone(true);
+            keep.position.copy(c.pos).add(new THREE.Vector3(0.86, baseY, -0.64));
+            c.pieces.add(keep);
+        } else {
+            const keep = new THREE.Group();
+            const tower = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.2, 0.24, 0.58, 8),
+                new THREE.MeshStandardMaterial({ color: 0x9e9e9e }));
+            tower.position.y = 0.29;
+            const roof = new THREE.Mesh(
+                new THREE.ConeGeometry(0.28, 0.28, 8),
+                new THREE.MeshStandardMaterial({ color: FACTION_COLORS.MarquiseCat }));
+            roof.position.y = 0.72;
+            tower.castShadow = roof.castShadow = true;
+            keep.add(tower, roof);
+            keep.position.copy(c.pos).add(new THREE.Vector3(0.86, 0.14, -0.64));
+            c.pieces.add(keep);
+        }
     }
 
     // Token Tunnel (Chuột Chũi)
     if (cs.tunnel) {
-        const tunnel = new THREE.Group();
-        const arch = new THREE.Mesh(
-            new THREE.TorusGeometry(0.22, 0.06, 8, 18),
-            new THREE.MeshStandardMaterial({ color: 0x6d4c3d, roughness: 0.9 }));
-        arch.rotation.x = Math.PI / 2;
-        const hole = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.18, 0.18, 0.04, 16),
-            new THREE.MeshBasicMaterial({ color: 0x120b07 }));
-        tunnel.add(arch, hole);
-        tunnel.position.copy(c.pos).add(new THREE.Vector3(-0.92, 0.18, 0.0));
-        c.pieces.add(tunnel);
+        const customTunnel = ctx.tokenTemplates.get('Tunnel');
+        if (customTunnel) {
+            const tunnel = customTunnel.clone(true);
+            tunnel.position.copy(c.pos).add(new THREE.Vector3(-0.92, baseY, 0.0));
+            c.pieces.add(tunnel);
+        } else {
+            const tunnel = new THREE.Group();
+            const arch = new THREE.Mesh(
+                new THREE.TorusGeometry(0.22, 0.06, 8, 18),
+                new THREE.MeshStandardMaterial({ color: 0x6d4c3d, roughness: 0.9 }));
+            arch.rotation.x = Math.PI / 2;
+            const hole = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.18, 0.18, 0.04, 16),
+                new THREE.MeshBasicMaterial({ color: 0x120b07 }));
+            tunnel.add(arch, hole);
+            tunnel.position.copy(c.pos).add(new THREE.Vector3(-0.92, 0.18, 0.0));
+            c.pieces.add(tunnel);
+        }
     }
 
     // Token Mob (Chuột Lửa)
     if (cs.mob) {
-        const mob = new THREE.Group();
-        const flame = new THREE.Mesh(
-            new THREE.ConeGeometry(0.2, 0.48, 7),
-            new THREE.MeshStandardMaterial({ color: 0xff5722, emissive: 0x8c1d00 }));
-        flame.position.y = 0.24;
-        flame.castShadow = true;
-        const icon = makeLabel('🔥', null, 0.42);
-        icon.position.y = 0.65;
-        mob.add(flame, icon);
-        mob.position.copy(c.pos).add(new THREE.Vector3(0.95, 0.15, 0.0));
-        c.pieces.add(mob);
+        const customMob = ctx.tokenTemplates.get('Mob');
+        if (customMob) {
+            const mob = customMob.clone(true);
+            mob.position.copy(c.pos).add(new THREE.Vector3(0.95, baseY, 0.0));
+            c.pieces.add(mob);
+        } else {
+            const mob = new THREE.Group();
+            const flame = new THREE.Mesh(
+                new THREE.ConeGeometry(0.2, 0.48, 7),
+                new THREE.MeshStandardMaterial({ color: 0xff5722, emissive: 0x8c1d00 }));
+            flame.position.y = 0.24;
+            flame.castShadow = true;
+            const icon = makeLabel('🔥', null, 0.42);
+            icon.position.y = 0.65;
+            mob.add(flame, icon);
+            mob.position.copy(c.pos).add(new THREE.Vector3(0.95, 0.15, 0.0));
+            c.pieces.add(mob);
+        }
     }
 
     // Trang bị phế tích Ruin trên bãi trống
@@ -451,30 +522,45 @@ function placePieces(c, cs) {
 
 function addWarriors(c, count, faction, xOffset, zOffset, baseY) {
     if (!count) return;
+    const clearingId = c.mesh?.userData?.clearingId ?? 0;
     const shown = Math.min(count, 4);
     for (let i = 0; i < shown; i++) {
-        const m = makeWarrior(faction);
+        const m = makeWarrior(faction, i, clearingId);
         const col = i % 2, row = Math.floor(i / 2);
+        const spreadX = shown === 1 ? 0 : (col - 0.5) * 0.38;
+        const spreadZ = shown <= 2 ? 0 : (row - 0.5) * 0.34;
         m.position.copy(c.pos).add(new THREE.Vector3(
-            xOffset + (col - 0.5) * 0.26,
-            baseY - 0.02,
-            zOffset + (row - 0.5) * 0.26
+            xOffset + spreadX,
+            baseY,
+            zOffset + spreadZ
         ));
         c.pieces.add(m);
     }
     if (count > 1) {
         const label = makeLabel(`×${count}`, FACTION_COLORS[faction], 0.5);
-        label.position.copy(c.pos).add(new THREE.Vector3(xOffset, baseY + 0.88, zOffset));
+        label.position.copy(c.pos).add(new THREE.Vector3(xOffset, baseY + 0.92, zOffset));
         c.pieces.add(label);
     }
 }
 
-function makeWarrior(faction) {
+function makeWarrior(faction, index = 0, clearingId = 0) {
+    // 1. Ưu tiên dùng danh sách biến thể meeple gỗ 3D đúc từ ảnh PNG của phe đó
+    const variants = ctx.factionTemplates.get(faction);
+    if (variants && variants.length > 0) {
+        const variantIdx = Math.abs(clearingId * 7 + index * 3) % variants.length;
+        const m = variants[variantIdx].clone(true);
+        m.rotation.y = ((index % 3) - 1) * 0.14;
+        return m;
+    }
+
+    // 2. Fallback sang file warrior.glb chung nếu có
     if (ctx.warriorTemplate) {
         const m = ctx.warriorTemplate.clone(true);
         m.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.color.set(FACTION_COLORS[faction]); } });
         return m;
     }
+
+    // 3. Fallback sang meeple thủ tục mặc định
     const mat = new THREE.MeshStandardMaterial({ color: FACTION_COLORS[faction] ?? 0xcccccc, roughness: 0.6 });
     const g = new THREE.Group();
     const body = new THREE.Mesh(new THREE.LatheGeometry([
@@ -497,13 +583,11 @@ function makeWarrior(faction) {
         beak.position.set(0, 0.34, 0.095);
         g.add(beak);
     } else if (faction === 'UndergroundDuchy') {
-        // Mũ thợ mỏ của Chuột Chũi
         const helm = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.105, 0.045, 12),
             new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.4 }));
         helm.position.y = 0.41;
         g.add(helm);
     } else if (faction === 'LordOfTheHundreds') {
-        // Tai tròn Chuột Lửa
         for (const s of [-1, 1]) {
             const ear = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 8), mat);
             ear.position.set(0.07 * s, 0.41, 0);
@@ -515,6 +599,9 @@ function makeWarrior(faction) {
 }
 
 function makeWarlord() {
+    const warlordVariants = ctx.factionTemplates.get('Warlord');
+    if (warlordVariants && warlordVariants.length > 0) return warlordVariants[0].clone(true);
+
     const g = makeWarrior('LordOfTheHundreds');
     g.scale.setScalar(1.38);
     const crown = new THREE.Mesh(
@@ -529,6 +616,9 @@ function makeWarlord() {
 }
 
 function makeBuilding(b) {
+    const customBuilding = ctx.buildingTemplates.get(b.type);
+    if (customBuilding) return customBuilding.clone(true);
+
     const g = new THREE.Group();
     const color = BUILDING_COLORS[b.type] ?? FACTION_COLORS[b.owner];
     const base = new THREE.Mesh(
@@ -549,7 +639,7 @@ function makeBuilding(b) {
     return g;
 }
 
-// ----------------------------------------------------------------------------- tiện ích
+// ----------------------------------------------------------------------------- tiện ích & tải asset
 
 function makeLabel(text, color, size = 0.7) {
     const canvas = document.createElement('canvas');
@@ -576,8 +666,15 @@ function clearGroup(group) {
     for (const child of [...group.children]) {
         group.remove(child);
         child.traverse(o => {
-            o.geometry?.dispose?.();
-            if (o.material) { o.material.map?.dispose?.(); o.material.dispose?.(); }
+            if (o.geometry && !o.geometry.userData?.shared) o.geometry.dispose();
+            if (o.material) {
+                const mats = Array.isArray(o.material) ? o.material : [o.material];
+                for (const m of mats) {
+                    if (!m || m.userData?.shared) continue;
+                    if (m.map && !m.map.userData?.shared) m.map.dispose();
+                    m.dispose();
+                }
+            }
         });
     }
 }
@@ -602,16 +699,69 @@ function resize() {
     camera.updateProjectionMatrix();
 }
 
+async function assetExists(url) {
+    try {
+        const res = await fetch(url, { method: 'HEAD' });
+        const type = res.headers.get('content-type') || '';
+        return res.ok && !type.includes('text/html');
+    } catch {
+        return false;
+    }
+}
+
+function disposeTemplateGroup(tpl) {
+    tpl.traverse(o => {
+        o.geometry?.dispose?.();
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        mats.forEach(m => { m?.map?.dispose?.(); m?.dispose?.(); });
+    });
+}
+
+async function loadImageMeepleTemplates() {
+    const entries = Object.entries(MEEPLE_IMAGE_CONFIG);
+    await Promise.all(entries.map(async ([key, cfg]) => {
+        const basePath = `models/${cfg.folder}/${cfg.prefix}`;
+        const candidateUrls = [`${basePath}.png`];
+        for (let i = 1; i <= (cfg.maxVariants ?? 6); i++) {
+            candidateUrls.push(`${basePath}_${i}.png`);
+        }
+
+        const loaded = (await Promise.all(candidateUrls.map(async url => {
+            if (!(await assetExists(url))) return null;
+            return await buildExtrudedMeepleFromImage(url, cfg);
+        }))).filter(Boolean);
+
+        if (loaded.length > 0 && ctx) {
+            ctx.factionTemplates.set(key, loaded);
+        }
+    }));
+}
+
+async function loadBuildingAndTokenTemplates() {
+    const loadSingleMap = async (configMap, targetMap) => {
+        await Promise.all(Object.entries(configMap).map(async ([key, cfg]) => {
+            if (!(await assetExists(cfg.url))) return;
+            const tpl = await buildExtrudedMeepleFromImage(cfg.url, cfg);
+            if (tpl && ctx) targetMap.set(key, tpl);
+        }));
+    };
+    await Promise.all([
+        loadSingleMap(BUILDING_IMAGE_CONFIG, ctx.buildingTemplates),
+        loadSingleMap(TOKEN_IMAGE_CONFIG, ctx.tokenTemplates)
+    ]);
+}
+
 async function tryLoadGlbModels() {
     try {
-        const res = await fetch('models/warrior.glb', { method: 'HEAD' });
-        const type = res.headers.get('content-type') || '';
-        if (!res.ok || type.includes('text/html')) return;
-        const gltf = await new GLTFLoader().loadAsync('models/warrior.glb');
+        const glbUrl = (await assetExists('models/common/warrior.glb'))
+            ? 'models/common/warrior.glb'
+            : (await assetExists('models/warrior.glb')) ? 'models/warrior.glb' : null;
+        if (!glbUrl) return;
+        const gltf = await new GLTFLoader().loadAsync(glbUrl);
         const model = gltf.scene;
         const box = new THREE.Box3().setFromObject(model);
         model.scale.setScalar(0.45 / (box.max.y - box.min.y || 1));
         model.traverse(o => { if (o.isMesh) o.castShadow = true; });
-        ctx.warriorTemplate = model;
+        if (ctx) ctx.warriorTemplate = model;
     } catch { /* dùng meeple thủ tục */ }
 }
