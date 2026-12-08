@@ -43,7 +43,8 @@
     }
     else if (Engine.CurrentTurn == FactionId.EyrieDynasty && Engine.CurrentPhase == TurnPhase.Birdsong)
     {
-        <span class="ab-info">Chọn lá bài trên tay rồi bấm tên cột Decree (tối đa 2 lá, tối đa 1 lá Bird).</span>
+        <button class="btn active-outline" @onclick="OnOpenMyBoard">📋 Mở Bảng phe</button>
+        <span class="ab-info">Trong Bảng phe: chọn lá bài rồi bấm tên cột Decree (tối đa 2 lá, tối đa 1 lá Bird).</span>
         <span class="ab-spacer"></span>
         <button class="btn primary" @onclick="OnEndPhase">Xong Birdsong ▶</button>
     }
@@ -53,8 +54,9 @@
         {
             <button class="btn @Active(InteractionMode.Anoint)" @onclick="() => SetMode(InteractionMode.Anoint)">👑 Anoint Warlord</button>
         }
+        <button class="btn active-outline" @onclick="OnOpenMyBoard">📋 Mở Bảng phe</button>
         <span class="ab-info">
-            Chọn 1 thẻ <b>Mood</b> ở bảng Chuột Lửa bên trái
+            Chọn 1 thẻ <b>Mood</b> trong Bảng phe
             @if (Engine.State.Hundreds.ActiveMood is MoodType mood)
             {
                 <span>— Đã chọn: <b>@mood</b></span>
@@ -184,6 +186,7 @@
         }
 
         <span class="ab-spacer"></span>
+        <button class="btn ghost" title="Mở bảng phe đầy đủ (Craft, Bộ trưởng, Garden...)" @onclick="OnOpenMyBoard">📋 Bảng phe</button>
         <button class="btn primary" @onclick="OnEndPhase">Kết thúc lượt ▶</button>
     }
 </nav>
@@ -213,6 +216,7 @@
     [Parameter] public EventCallback OnAutoSetupCurrent { get; set; }
     [Parameter] public EventCallback OnAutoSetupAll { get; set; }
     [Parameter] public EventCallback OnEndPhase { get; set; }
+    [Parameter] public EventCallback OnOpenMyBoard { get; set; }
 
     private IEnumerable<FactionId> EnemyFactions =>
         Engine.State.TurnOrder.Where(f => f != Engine.CurrentTurn);

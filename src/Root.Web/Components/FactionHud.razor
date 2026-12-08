@@ -1,5 +1,7 @@
 @* Bảng HUD từng phe: hỗ trợ đầy đủ 6 phe + phân quyền hiển thị bài trên tay theo PlayerId trong phòng Online *@
-<aside class="faction-hud faction-@State.Id @(IsActive ? "active" : "")">
+<aside class="faction-hud faction-@State.Id @(IsActive ? "active" : "") @(ShowHeader ? "" : "embedded")">
+    @if (ShowHeader)
+    {
     <div class="fh-header">
         <span class="fh-name">
             <span class="p-badge @(IsOwnedByLocal && IsOnlineRoom ? "mine" : "")" title="@SeatLabel">
@@ -10,6 +12,7 @@
         <span class="fh-vp" title="Điểm chiến thắng">@State.VictoryPoints <small>VP</small></span>
     </div>
     <div class="fh-vpbar"><div style="width:@(Math.Min(100, State.VictoryPoints * 100 / GameState.VictoryPointsToWin))%"></div></div>
+    }
 
     <div class="fh-stats">
         <span title="Quân trong kho">🪖 @State.WarriorSupply</span>
@@ -62,7 +65,7 @@
     </div>
 
     @* Bảng Decree của Chim (công khai trên bàn cờ, chỉ chủ phe mới bấm thêm bài được) *@
-    @if (State is EyrieState e && IsActive)
+    @if (State is EyrieState e)
     {
         <div class="decree">
             @foreach (var column in Enum.GetValues<DecreeColumn>())
@@ -181,6 +184,7 @@
 @code {
     [Parameter, EditorRequired] public FactionState State { get; set; } = default!;
     [Parameter] public int PlayerNumber { get; set; } = 1;
+    [Parameter] public bool ShowHeader { get; set; } = true;
     [Parameter] public string SeatLabel { get; set; } = "Người chơi 1";
     [Parameter] public bool IsOnlineRoom { get; set; }
     [Parameter] public bool IsOwnedByLocal { get; set; } = true;

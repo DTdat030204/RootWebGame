@@ -1,0 +1,88 @@
+@* Cột ảnh đại diện các phe khác ở góc trái trên (bấm vào bất kỳ icon nào để xem Bảng phe đầy đủ của họ) *@
+<div class="opponent-strip">
+    @foreach (var f in Factions)
+    {
+        var fs = Engine.State.Factions[f];
+        var faction = f;
+        bool isTurn = Engine.MatchPhase != MatchPhase.Lobby && Engine.CurrentTurn == f;
+        <button class="opp-card faction-@f @(isTurn ? "turn" : "")"
+                title="Bấm để xem bảng phe @TopBanner.FactionName(f) (@SeatLabel(f))"
+                @onclick="() => OnOpenBoard.InvokeAsync(faction)">
+            <div class="opp-portrait">
+                <img src="@FactionTheme.PortraitUrl(f)" alt="@f" onerror="@FactionTheme.PortraitOnError(f)" />
+                <span class="vp-badge" title="@fs.VictoryPoints điểm chiến thắng">@fs.VictoryPoints</span>
+                @if (isTurn)
+                {
+                    <span class="turn-sun" title="Đang tới lượt đi">☀</span>
+                }
+            </div>
+
+            <div class="opp-info">
+                <div class="opp-stats">
+                    <span title="Bài trên tay">🃏@fs.Hand.Count</span>
+                    <span title="Quân trong kho">🪖@fs.WarriorSupply</span>
+                    @switch (fs)
+                    {
+                        case MarquiseState cat:
+                            <span title="Gỗ">🪵@cat.WoodSupply</span>
+                            break;
+                        case EyrieState eyrie:
+                            <span title="Tổ Roost trên bàn">🪺@eyrie.RoostsPlaced</span>
+                            break;
+                        case DuchyState duchy:
+                            <span title="Bộ trưởng đã Sway">👑@duchy.SwayedMinisters.Count</span>
+                            <span title="Quân trong Burrow">🕳@Engine.Board.Burrow.Warriors[FactionId.UndergroundDuchy]</span>
+                            break;
+                        case HundredsState hs:
+                            <span title="Mood hiện tại">🔥@(hs.ActiveMood?.ToString() ?? "—")</span>
+                            break;
+                        case CorvidState corvid:
+                            <span title="Plot còn trong kho">🎭@corvid.PlotSupply.Values.Sum()</span>
+                            break;
+                        case LizardState lz:
+                            <span title="Chất Outcast hiện tại">@FactionHud.SuitIcon(lz.OutcastSuit)@(lz.IsHatedOutcast ? "🔥" : "")</span>
+                            <span title="Tín đồ Acolytes">🙏@lz.Acolytes</span>
+                            break;
+                    }
+                </div>
+
+                @* Riêng phe Chim hiển thị trực tiếp Bảng chính trị (Decree 4 cột) ngay cạnh chân dung *@
+                @if (fs is EyrieState e)
+                {
+                    <div class="mini-decree" title="Bảng Sắc lệnh (Recruit / Move / Battle / Build)">
+                        @foreach (var col in Enum.GetValues<DecreeColumn>())
+                        {
+                            <div class="md-col">
+                                <span class="md-title">@DecreeShort(col)</span>
+                                <div class="md-dots">
+                                    @foreach (var d in e.Decree[col])
+                                    {
+                                        <span class="md-dot suit-@d.Card.Suit" title="@col: @d.Card.Name (@d.Card.Suit)"></span>
+                                    }
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </button>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public GameEngine Engine { get; set; } = default!;
+    [Parameter, EditorRequired] public IReadOnlyList<FactionId> Factions { get; set; } = Array.Empty<FactionId>();
+    [Parameter] public EventCallback<FactionId> OnOpenBoard { get; set; }
+
+    private string SeatLabel(FactionId f) =>
+        Engine.State.GetSeatDisplayLabel(Engine.State.GetControllingPlayer(f));
+
+    private static string DecreeShort(DecreeColumn col) => col switch
+    {
+        DecreeColumn.Recruit => "R",
+        DecreeColumn.Move => "M",
+        DecreeColumn.Battle => "⚔",
+        DecreeColumn.Build => "🏠",
+        _ => "?"
+    };
+}

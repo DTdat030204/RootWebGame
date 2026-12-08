@@ -164,7 +164,8 @@
                                             disabled="@(!canEditBox)"
                                             title="@FactionSummary(faction)"
                                             @onclick="() => OnAssignSlot.InvokeAsync((currentSlot.SlotIndex, faction))">
-                                        <img src="@FactionPortrait(faction)" alt="@faction" />
+                                        <img src="@FactionTheme.PortraitUrl(faction)" alt="@faction"
+                                             onerror="@FactionTheme.PortraitOnError(faction)" />
                                         <div class="ft-meta">
                                             <div class="ft-title">@TopBanner.FactionName(faction)</div>
                                             <div class="ft-role">

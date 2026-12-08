@@ -1,0 +1,81 @@
+@* Khung thông tin gọn của phe mình ở góc trái dưới (bấm vào icon chân dung để mở Bảng phe đầy đủ) *@
+<div class="my-panel-wrap">
+    @if (OwnedFactions.Count > 1)
+    {
+        <div class="my-faction-tabs">
+            @foreach (var f in OwnedFactions)
+            {
+                var target = f;
+                <button class="mf-tab faction-@f @(f == Faction ? "active" : "")"
+                        @onclick="() => OnSwitchMyFaction.InvokeAsync(target)">
+                    @ActionBar.ShortName(f)
+                </button>
+            }
+        </div>
+    }
+
+    <div class="my-panel faction-@Faction @(IsTurn ? "is-turn" : "")"
+         style="background-image:url('@FactionTheme.PanelUrl(Faction)')">
+        <button class="my-portrait" title="Bấm để mở Bảng phe đầy đủ của @TopBanner.FactionName(Faction)"
+                @onclick="OnOpenBoard">
+            <img src="@FactionTheme.PortraitUrl(Faction)" alt="@Faction" onerror="@FactionTheme.PortraitOnError(Faction)" />
+            <span class="vp-badge big" title="@State.VictoryPoints / @GameState.VictoryPointsToWin VP">@State.VictoryPoints</span>
+        </button>
+
+        <div class="my-stats-col">
+            <div class="ms-row" title="Quân lính còn trong kho">
+                <span class="ms-ico">🪖</span>
+                <span class="ms-val">@State.WarriorSupply</span>
+            </div>
+
+            @switch (State)
+            {
+                case MarquiseState cat:
+                    <div class="ms-row" title="Gỗ trong kho"><span class="ms-ico">🪵</span><span class="ms-val">@cat.WoodSupply</span></div>
+                    <div class="ms-row" title="Lượt hành động còn lại"><span class="ms-ico">⚡</span><span class="ms-val">@cat.ActionsRemaining</span></div>
+                    break;
+                case EyrieState eyrie:
+                    <div class="ms-row" title="Số tổ Roost trên bản đồ"><span class="ms-ico">🪺</span><span class="ms-val">@eyrie.RoostsPlaced</span></div>
+                    <div class="ms-row" title="Tổng số lá trong Sắc lệnh Decree"><span class="ms-ico">📜</span><span class="ms-val">@eyrie.AllDecreeCards.Count()</span></div>
+                    break;
+                case UndergroundDuchyStatePlaceholder:
+                    break;
+                case DuchyState duchy:
+                    <div class="ms-row" title="Quân trong Hang ngầm Burrow"><span class="ms-ico">🕳</span><span class="ms-val">@BurrowWarriors</span></div>
+                    <div class="ms-row" title="Bộ trưởng đã thuyết phục"><span class="ms-ico">👑</span><span class="ms-val">@duchy.SwayedMinisters.Count</span></div>
+                    break;
+                case HundredsState hs:
+                    <div class="ms-row" title="Command / Prowess"><span class="ms-ico">⚡</span><span class="ms-val">@hs.Command/@hs.Prowess</span></div>
+                    <div class="ms-row" title="Mood hiện tại"><span class="ms-ico">🔥</span><span class="ms-val">@(hs.ActiveMood?.ToString() ?? "—")</span></div>
+                    break;
+                case CorvidState corvid:
+                    <div class="ms-row" title="Token Plot còn trong kho"><span class="ms-ico">🎭</span><span class="ms-val">@corvid.PlotSupply.Values.Sum()</span></div>
+                    <div class="ms-row" title="Hành động còn lại"><span class="ms-ico">⚡</span><span class="ms-val">@corvid.ActionsRemaining</span></div>
+                    break;
+                case LizardState lz:
+                    <div class="ms-row" title="Outcast hiện tại"><span class="ms-ico">@FactionHud.SuitIcon(lz.OutcastSuit)</span><span class="ms-val">@(lz.IsHatedOutcast ? "🔥" : "")</span></div>
+                    <div class="ms-row" title="Tín đồ Acolytes"><span class="ms-ico">🙏</span><span class="ms-val">@lz.Acolytes</span></div>
+                    break;
+            }
+
+            <div class="ms-row" title="Số lá bài trên tay">
+                <span class="ms-ico">🃏</span>
+                <span class="ms-val">@State.Hand.Count</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private abstract class UndergroundDuchyStatePlaceholder : FactionState { }
+
+    [Parameter, EditorRequired] public FactionState State { get; set; } = default!;
+    [Parameter] public IReadOnlyList<FactionId> OwnedFactions { get; set; } = Array.Empty<FactionId>();
+    [Parameter] public EventCallback<FactionId> OnSwitchMyFaction { get; set; }
+    [Parameter] public string SeatLabel { get; set; } = "";
+    [Parameter] public bool IsTurn { get; set; }
+    [Parameter] public int BurrowWarriors { get; set; }
+    [Parameter] public EventCallback OnOpenBoard { get; set; }
+
+    private FactionId Faction => State.Id;
+}

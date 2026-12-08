@@ -1,0 +1,27 @@
+@* Khay ô trang bị ở góc phải dưới (hỗ trợ nền tuỳ biến ui/factions/<phe>/tray.png và icon ui/common/items/<Item>.png) *@
+<div class="item-tray faction-@Faction" style="background-image:url('@FactionTheme.TrayUrl(Faction)')">
+    <div class="item-grid">
+        @for (int i = 0; i < SlotCount; i++)
+        {
+            if (i < Items.Count)
+            {
+                var item = Items[i];
+                <div class="item-slot filled" title="Trang bị: @item">
+                    <span class="item-emoji">@FactionTheme.ItemEmoji(item)</span>
+                    <img src="@FactionTheme.ItemIconUrl(item)" alt="@item" onerror="this.style.display='none'" />
+                </div>
+            }
+            else
+            {
+                <div class="item-slot" title="Ô trang bị trống"></div>
+            }
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<ItemType> Items { get; set; } = Array.Empty<ItemType>();
+    [Parameter] public FactionId Faction { get; set; }
+
+    private int SlotCount => Math.Max(6, (Items.Count + 2) / 3 * 3);
+}

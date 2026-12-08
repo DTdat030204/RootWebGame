@@ -1,0 +1,101 @@
+@* Bài trên tay xòe hình quạt ở giữa cạnh dưới màn hình (mặc định là tấm bài đen tối giản nếu chưa chép ảnh lá bài vào ui/cards/) *@
+<div class="hand-fan-area">
+    @if (CanInteract && SelectedCard is Card sel)
+    {
+        <div class="fan-quick-actions">
+            <span class="fqa-name">@FactionHud.SuitIcon(sel.Suit) @sel.Name</span>
+            @if (State is EyrieState && Phase == TurnPhase.Birdsong)
+            {
+                @foreach (var col in Enum.GetValues<DecreeColumn>())
+                {
+                    var c = col;
+                    <button class="btn tiny primary" @onclick="() => AddToDecree(sel.Id, c)">+ @c</button>
+                }
+            }
+            @if (Phase == TurnPhase.Daylight && sel.CraftItem is ItemType craftItem)
+            {
+                <button class="btn tiny primary" @onclick="() => OnCraftCard.InvokeAsync(sel.Id)">
+                    🛠 Craft @craftItem (+@sel.CraftPoints)
+                </button>
+            }
+            @if (State is LizardState lz && Phase == TurnPhase.Daylight && !lz.RevealedCardIds.Contains(sel.Id))
+            {
+                if (sel.Suit == Suit.Bird)
+                {
+                    <button class="btn tiny primary" @onclick="() => OnLizardSacrifice.InvokeAsync(sel.Id)">🙏 Sacrifice (+1 Acolyte)</button>
+                }
+                else if (lz.GardensPlaced[sel.Suit] >= 2 && !lz.ScoredSuitsThisTurn.Contains(sel.Suit))
+                {
+                    <button class="btn tiny primary" @onclick="() => OnLizardScore.InvokeAsync(sel.Id)">🌿 Score Gardens</button>
+                }
+            }
+        </div>
+    }
+
+    <div class="hand-fan">
+        @if (!CanSeeCards)
+        {
+            @for (int i = 0; i < Cards.Count; i++)
+            {
+                <div class="fan-card back" style="@FanStyle(i, Cards.Count)" title="Bài bí mật">
+                    <img class="fan-art" src="@FactionTheme.CardBackUrl" alt="" onerror="this.style.display='none'" />
+                </div>
+            }
+        }
+        else
+        {
+            @for (int i = 0; i < Cards.Count; i++)
+            {
+                var card = Cards[i];
+                bool selected = card.Id == SelectedCardId;
+                <button class="fan-card suit-@card.Suit @(selected ? "selected" : "")"
+                        style="@FanStyle(i, Cards.Count)"
+                        title="@card.Name (@card.Suit)@(card.CraftItem is ItemType it ? $" · Chế tạo {it} (+{card.CraftPoints} VP)" : "")"
+                        @onclick="() => Toggle(card.Id)">
+                    <img class="fan-art" src="@FactionTheme.CardArtUrl(card)" alt="" onerror="this.style.display='none'" />
+                    <span class="fan-suit-badge suit-@card.Suit">@FactionHud.SuitIcon(card.Suit)</span>
+                    @if (card.CraftItem is ItemType item)
+                    {
+                        <span class="fan-craft" title="Chế tạo @item">@FactionTheme.ItemEmoji(item)</span>
+                    }
+                    <span class="fan-name">@card.Name</span>
+                </button>
+            }
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<Card> Cards { get; set; } = Array.Empty<Card>();
+    [Parameter] public FactionState? State { get; set; }
+    [Parameter] public TurnPhase Phase { get; set; }
+    [Parameter] public bool CanSeeCards { get; set; } = true;
+    [Parameter] public bool CanInteract { get; set; }
+    [Parameter] public int? SelectedCardId { get; set; }
+    [Parameter] public EventCallback<int?> SelectedCardIdChanged { get; set; }
+    [Parameter] public EventCallback<(int CardId, DecreeColumn Column)> OnAddToDecree { get; set; }
+    [Parameter] public EventCallback<int> OnCraftCard { get; set; }
+    [Parameter] public EventCallback<int> OnLizardSacrifice { get; set; }
+    [Parameter] public EventCallback<int> OnLizardScore { get; set; }
+
+    private Card? SelectedCard => SelectedCardId is int id ? Cards.FirstOrDefault(c => c.Id == id) : null;
+
+    private Task Toggle(int id) => SelectedCardIdChanged.InvokeAsync(SelectedCardId == id ? null : id);
+
+    private async Task AddToDecree(int cardId, DecreeColumn col)
+    {
+        await SelectedCardIdChanged.InvokeAsync(null);
+        await OnAddToDecree.InvokeAsync((cardId, col));
+    }
+
+    private static string FanStyle(int i, int n)
+    {
+        double mid = (n - 1) / 2.0;
+        double offset = i - mid;
+        double angle = offset * Math.Min(8.5, 42.0 / Math.Max(1, n));
+        double lift = Math.Abs(offset) * Math.Abs(offset) * 3.0;
+        double spacing = Math.Min(68, 380.0 / Math.Max(1, n));
+        return FormattableString.Invariant(
+            $"--fan-x:{offset * spacing:0.#}px;--fan-rot:{angle:0.##}deg;--fan-lift:{lift:0.#}px;z-index:{i + 1};");
+    }
+}

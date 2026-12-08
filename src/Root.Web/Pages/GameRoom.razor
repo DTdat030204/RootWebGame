@@ -42,17 +42,62 @@
         }
         else
         {
-            <div class="hud-left">
-                @foreach (var fs in Engine.State.TurnOrder.Select(id => Engine.State.Factions[id]))
-                {
-                    int pNum = Engine.State.GetControllingPlayer(fs.Id);
-                    <FactionHud State="fs"
+            @* Góc trái trên: ảnh đại diện các phe khác *@
+            <OpponentPortraits Engine="Engine" Factions="OtherFactions" OnOpenBoard="OpenBoard" />
+
+            @if (MyFaction is FactionId my)
+            {
+                var myState = Engine.State.Factions[my];
+                bool canInteractMyCards = Engine.MatchPhase == MatchPhase.InProgress &&
+                                          my == Engine.CurrentTurn &&
+                                          Session.CanLocalPlayerControl(my);
+
+                @* Góc trái dưới: thông tin cơ bản bên phe mình (bấm icon mở bảng phe đầy đủ) *@
+                <MyFactionPanel State="myState"
+                                OwnedFactions="LocalOwnedFactions"
+                                OnSwitchMyFaction="SwitchPinnedMyFaction"
+                                SeatLabel="@Engine.State.GetSeatDisplayLabel(Engine.State.GetControllingPlayer(my))"
+                                IsTurn="@(my == Engine.CurrentTurn)"
+                                BurrowWarriors="@Engine.Board.Burrow.Warriors[FactionId.UndergroundDuchy]"
+                                OnOpenBoard="() => OpenBoard(my)" />
+
+                @* Giữa cạnh dưới: các lá bài đang cầm xòe hình quạt *@
+                <HandFan Cards="myState.Hand"
+                         State="myState"
+                         Phase="Engine.CurrentPhase"
+                         CanSeeCards="@Session.CanLocalPlayerControl(my)"
+                         CanInteract="canInteractMyCards"
+                         @bind-SelectedCardId="_activeHandCardId"
+                         OnAddToDecree="AddToDecree"
+                         OnCraftCard="CraftCard"
+                         OnLizardSacrifice="LizardSacrifice"
+                         OnLizardScore="LizardScore" />
+
+                @* Góc phải dưới: các ô trang bị *@
+                <ItemTray Items="myState.Items" Faction="my" />
+            }
+
+            @* Bảng phe đầy đủ khi bấm vào icon phe mình hoặc icon người chơi khác *@
+            @if (_boardFaction is FactionId bf && Engine.State.Factions.TryGetValue(bf, out var boardState))
+            {
+                int pNum = Engine.State.GetControllingPlayer(bf);
+                bool hasKeep = Engine.Board.Clearings.Any(cl => cl.HasToken(FactionId.MarquiseCat, TokenType.Keep));
+                <FactionBoardModal State="boardState"
+                                   Factions="Engine.State.TurnOrder"
+                                   SeatLabel="@Engine.State.GetSeatDisplayLabel(pNum)"
+                                   IsOwnedByLocal="@Session.CanLocalPlayerControl(bf)"
+                                   HasKeep="hasKeep"
+                                   BurrowWarriors="@Engine.Board.Burrow.Warriors[FactionId.UndergroundDuchy]"
+                                   FactionChanged="OpenBoard"
+                                   OnClose="CloseBoard">
+                    <FactionHud State="boardState"
+                                ShowHeader="false"
                                 PlayerNumber="@pNum"
                                 SeatLabel="@Engine.State.GetSeatDisplayLabel(pNum)"
                                 IsOnlineRoom="Session.IsOnlineRoom"
-                                IsOwnedByLocal="@Session.CanLocalPlayerControl(fs.Id)"
+                                IsOwnedByLocal="@Session.CanLocalPlayerControl(bf)"
                                 BurrowWarriors="@Engine.Board.Burrow.Warriors[FactionId.UndergroundDuchy]"
-                                IsActive="@(Engine.MatchPhase == MatchPhase.InProgress && fs.Id == Engine.CurrentTurn)"
+                                IsActive="@(Engine.MatchPhase == MatchPhase.InProgress && bf == Engine.CurrentTurn)"
                                 Phase="Engine.CurrentPhase"
                                 SelectedCardChanged="id => _activeHandCardId = id"
                                 OnAddToDecree="AddToDecree"
@@ -62,10 +107,24 @@
                                 OnCraftCard="CraftCard"
                                 OnLizardSacrifice="LizardSacrifice"
                                 OnLizardScore="LizardScore" />
-                }
-            </div>
+                </FactionBoardModal>
+            }
 
-            <div class="hud-right">
+            @* Góc phải trên: nút cuộn Nhật ký gọn gàng + thẻ chi tiết ô khi bấm vào Clearing *@
+            <div class="hud-top-right">
+                <div class="tr-tools">
+                    <button class="tr-icon-btn @(_showLog ? "active" : "")"
+                            title="Bật / tắt Nhật ký ván đấu"
+                            @onclick="() => _showLog = !_showLog">
+                        📜
+                    </button>
+                    <button class="tr-icon-btn"
+                            title="Mở bảng phe đang xem"
+                            @onclick="OpenMyBoard">
+                        📋
+                    </button>
+                </div>
+
                 @if (_selected is int sel && Engine.Board.TryGetNode(sel, out var c))
                 {
                     <div class="clearing-info">
@@ -79,8 +138,7 @@
                         else
                         {
                             <h4>@FactionHud.SuitIcon(c.Suit) Bãi trống @c.Id <small>(@c.Suit)</small></h4>
-                            <div>Kiểm soát: <b>@(c.GetRuler()?.ToString() ?? "—")</b></div>
-                            <div>Ô xây: @c.Buildings.Count/@c.BuildingSlots</div>
+                            <div>Kiểm soát: <b>@(c.GetRuler()?.ToString() ?? "—")</b> · Ô xây: @c.Buildings.Count/@c.BuildingSlots</div>
                             <div>
                                 🐱 @c.Warriors[FactionId.MarquiseCat]
                                 · 🦅 @c.Warriors[FactionId.EyrieDynasty]
@@ -105,12 +163,16 @@
                         }
                     </div>
                 }
-                <div class="game-log">
-                    @foreach (var line in Engine.State.Log.TakeLast(16).Reverse())
-                    {
-                        <div>@line</div>
-                    }
-                </div>
+
+                @if (_showLog)
+                {
+                    <div class="game-log">
+                        @foreach (var line in Engine.State.Log.TakeLast(18).Reverse())
+                        {
+                            <div>@line</div>
+                        }
+                    </div>
+                }
             </div>
 
             <ActionBar Engine="Engine"
@@ -127,7 +189,8 @@
                        OnSelectBurrow="SelectBurrowFromHudAsync"
                        OnAutoSetupCurrent="AutoSetupCurrent"
                        OnAutoSetupAll="AutoSetupAll"
-                       OnEndPhase="EndPhase" />
+                       OnEndPhase="EndPhase"
+                       OnOpenMyBoard="OpenMyBoard" />
         }
     }
 </div>
@@ -147,8 +210,52 @@
 
     private FactionId? _trackedTurn;
     private MatchPhase? _trackedMatchPhase;
+    private FactionId? _boardFaction;
+    private FactionId? _pinnedMyFaction;
+    private bool _showLog;
 
     private GameEngine? Engine => Session.Engine;
+
+    private IReadOnlyList<FactionId> LocalOwnedFactions =>
+        Engine is null || !Session.IsOnlineRoom
+            ? Array.Empty<FactionId>()
+            : Engine.State.TurnOrder.Where(Session.CanLocalPlayerControl).ToList();
+
+    /// <summary>Phe hiển thị ở góc trái dưới: phe mình điều khiển (ưu tiên phe đang tới lượt hoặc tab mình vừa chọn).</summary>
+    private FactionId? MyFaction
+    {
+        get
+        {
+            if (Engine is null || Engine.State.TurnOrder.Count == 0) return null;
+            var order = Engine.State.TurnOrder;
+            if (Session.IsOnlineRoom)
+            {
+                var mine = LocalOwnedFactions;
+                if (mine.Count == 0) return null;
+                if (mine.Contains(Engine.CurrentTurn)) return Engine.CurrentTurn;
+                if (_pinnedMyFaction is FactionId pin && mine.Contains(pin)) return pin;
+                return mine[0];
+            }
+            return order.Contains(Engine.CurrentTurn) ? Engine.CurrentTurn : order[0];
+        }
+    }
+
+    private void SwitchPinnedMyFaction(FactionId f)
+    {
+        _pinnedMyFaction = f;
+        _activeHandCardId = null;
+    }
+
+    private IReadOnlyList<FactionId> OtherFactions =>
+        Engine is null ? Array.Empty<FactionId>() : Engine.State.TurnOrder.Where(f => f != MyFaction).ToList();
+
+    private void OpenBoard(FactionId faction) => _boardFaction = faction;
+    private void CloseBoard() => _boardFaction = null;
+
+    private void OpenMyBoard()
+    {
+        if (MyFaction is FactionId my) _boardFaction = my;
+    }
 
     protected override async Task OnInitializedAsync()
     {
@@ -532,7 +639,7 @@
             {
                 return Engine.State.Hundreds.MoodChosenThisTurn
                     ? "Đã chọn Mood — bấm Xong Birdsong để tuyển quân theo Prowess."
-                    : "Chọn 1 thẻ Mood cho Warlord ở khung Chuột Lửa bên trái.";
+                    : "Mở Bảng phe và chọn 1 thẻ Mood cho Warlord.";
             }
             return _mode switch
             {
