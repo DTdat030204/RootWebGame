@@ -1,5 +1,11 @@
-@* Khay ô trang bị ở góc phải dưới (hỗ trợ nền tuỳ biến ui/factions/<phe>/tray.png và icon ui/common/items/<Item>.png) *@
+@* Khay ô trang bị góc phải dưới cho các phe còn lại (tự động hiển thị huy hiệu đếm số lượt Action còn lại trong ngày cho các phe có ActionsRemaining) *@
 <div class="item-tray faction-@Faction" style="background-image:url('@FactionTheme.TrayUrl(Faction)')">
+    @if (ActionsRemaining is int rem)
+    {
+        <div class="generic-action-counter" title="Số lượt hành động còn lại trong ngày">
+            @rem
+        </div>
+    }
     <div class="item-grid">
         @for (int i = 0; i < SlotCount; i++)
         {
@@ -8,7 +14,7 @@
                 var item = Items[i];
                 <div class="item-slot filled" title="Trang bị: @item">
                     <span class="item-emoji">@FactionTheme.ItemEmoji(item)</span>
-                    <img src="@FactionTheme.ItemIconUrl(item)" alt="@item" onerror="this.style.display='none'" />
+                    <img src="@FactionTheme.ItemIconUrl(item)" alt="@item" onerror="@FactionTheme.HideImgOnError" />
                 </div>
             }
             else
@@ -22,6 +28,7 @@
 @code {
     [Parameter, EditorRequired] public IReadOnlyList<ItemType> Items { get; set; } = Array.Empty<ItemType>();
     [Parameter] public FactionId Faction { get; set; }
+    [Parameter] public int? ActionsRemaining { get; set; }
 
     private int SlotCount => Math.Max(6, (Items.Count + 2) / 3 * 3);
 }

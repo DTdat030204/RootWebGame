@@ -1,0 +1,335 @@
+@* Khung hành động góc phải dưới của Phe Quạ (Hình mẫu 2):
+   - Bên trái vạch kẻ dọc: 4 ô vuông (2x2) gồm Đặt Plot (kèm số nhỏ quân Quạ cần bỏ), Move, Battle, Trick (tráo Plot).
+   - Bên phải vạch kẻ dọc: ô Exert (+1 Action) + Ô vuông lớn (Bỏ qua / Hủy X) + Vòng tròn bánh răng đếm số lượt Action còn lại ở phía trên. *@
+<div class="corvid-tray-wrap">
+    @* Nút nhanh Lật Plot (Flip) và Tuyển quân (Recruit) đầu pha Daylight khi có điều kiện *@
+    @if (CanAct && (FlippablePlotCount > 0 || CanRecruitByCard))
+    {
+        <div class="corvid-top-tools">
+            @if (FlippablePlotCount > 0)
+            {
+                <button class="corvid-tool-btn @(Mode == InteractionMode.FlipPlot ? "active" : "")"
+                        title="Lật ngửa Plot úp mặt tại bãi có quân Quạ để ghi điểm & kích hoạt hiệu ứng (Miễn phí Action)"
+                        @onclick="() => ToggleMode(InteractionMode.FlipPlot)">
+                    💥 Lật Plot (@FlippablePlotCount)
+                </button>
+            }
+            @if (CanRecruitByCard)
+            {
+                <button class="corvid-tool-btn @(Mode == InteractionMode.Recruit ? "active" : "")"
+                        title="Bỏ 1 lá bài trên tay để đặt 1 quân Quạ vào mọi bãi cùng chất (1 lần/lượt, miễn phí Action)"
+                        @onclick="() => ToggleMode(InteractionMode.Recruit)">
+                    🐦‍⬛ Tuyển quân
+                </button>
+            }
+        </div>
+    }
+
+    @* 1. Khung chọn loại Plot khi bấm vào ô Đặt Plot *@
+    @if (CanAct && Mode == InteractionMode.PlacePlot)
+    {
+        <div class="corvid-subpanel">
+            <div class="csp-hint">🎭 Chọn loại Plot muốn úp (hy sinh <b>@PlotWarriorCost</b> quân Quạ tại bãi sáng xanh):</div>
+            <div class="corvid-plot-picker">
+                @foreach (var pt in PlotDisplayOrder)
+                {
+                    var type = pt;
+                    int rem = Corvid.PlotSupply[type];
+                    bool selected = SelectedPlotType == type;
+                    <button class="cpp-item @(selected ? "selected" : "")"
+                            disabled="@(rem <= 0)"
+                            title="@type (còn @rem trong kho)"
+                            @onclick="() => SelectedPlotTypeChanged.InvokeAsync(type)">
+                        <span class="corvid-plot-disc">
+                            <span>@FactionTheme.Corvid.PlotFallbackEmoji(type)</span>
+                            <img src="@FactionTheme.Corvid.PlotIconUrl(type)" alt="@type" onerror="@FactionTheme.HideImgOnError" />
+                        </span>
+                        <span class="cpp-name">@type</span>
+                        <span class="cpp-rem">×@rem</span>
+                    </button>
+                }
+            </div>
+        </div>
+    }
+
+    @* 2. Khung chọn số quân khi bấm Move (Nimble) *@
+    @if (CanAct && Mode == InteractionMode.Move)
+    {
+        <div class="corvid-subpanel">
+            @if (SelectedClearingId is int fromId && Engine.Board.TryGet(fromId, out var fromClearing) && fromClearing.Warriors[FactionId.CorvidConspiracy] > 0)
+            {
+                int maxW = fromClearing.Warriors[FactionId.CorvidConspiracy];
+                <div class="csp-row">
+                    <span>🪽 Số quân Quạ đi từ Bãi #@fromId:</span>
+                    <div class="csp-stepper">
+                        <button class="btn tiny" disabled="@(MoveCount <= 1)" @onclick="() => SetCount(MoveCount - 1, maxW)">−</button>
+                        <b>@Math.Min(MoveCount, maxW)</b>
+                        <button class="btn tiny" disabled="@(MoveCount >= maxW)" @onclick="() => SetCount(MoveCount + 1, maxW)">+</button>
+                        <button class="btn tiny" @onclick="() => SetCount(maxW, maxW)">Tất cả (@maxW)</button>
+                    </div>
+                </div>
+                <div class="csp-hint">👉 Bấm bãi kề đang sáng xanh để di chuyển (Nimble: không cần Rule).</div>
+            }
+            else
+            {
+                <div class="csp-hint">👉 Bấm chọn bãi xuất phát có quân Quạ (đang sáng xanh).</div>
+            }
+        </div>
+    }
+
+    @* 3. Khung chọn phe địch khi bấm Battle *@
+    @if (CanAct && Mode == InteractionMode.Battle && EnemyFactions.Count > 1)
+    {
+        <div class="corvid-subpanel">
+            <div class="csp-row">
+                <span>⚔ Mục tiêu:</span>
+                @foreach (var enemy in EnemyFactions)
+                {
+                    var target = enemy;
+                    <button class="btn tiny @(TargetDefender == target ? "active" : "")"
+                            @onclick="() => TargetDefenderChanged.InvokeAsync(target)">
+                        @ActionBar.ShortName(target)
+                    </button>
+                }
+            </div>
+        </div>
+    }
+
+    @* 4. Khung hướng dẫn khi bấm Trick / FlipPlot / Recruit *@
+    @if (CanAct && Mode == InteractionMode.Trick)
+    {
+        <div class="corvid-subpanel">
+            <div class="csp-hint">
+                @(SelectedClearingId is int first
+                    ? $"🔀 Đã chọn Plot tại Bãi #{first} — bấm bãi thứ hai (cùng úp hoặc cùng ngửa) để tráo!"
+                    : "🔀 Bấm chọn bãi có Plot thứ nhất (đang sáng xanh) để tráo vị trí.")
+            </div>
+        </div>
+    }
+    @if (CanAct && Mode == InteractionMode.FlipPlot)
+    {
+        <div class="corvid-subpanel">
+            <div class="csp-hint">💥 Bấm vào bãi có Plot úp mặt &amp; quân Quạ (đang sáng xanh) để lật ngửa và ghi điểm!</div>
+        </div>
+    }
+    @if (CanAct && Mode == InteractionMode.Recruit)
+    {
+        <div class="corvid-subpanel">
+            <div class="csp-hint">🐦‍⬛ Chọn 1 lá bài ở quạt bài (hoặc bấm trực tiếp bên dưới) để đặt 1 quân Quạ ở mọi bãi cùng chất:</div>
+            <div class="csp-cards">
+                @foreach (var card in Corvid.Hand)
+                {
+                    var c = card;
+                    if (c.Suit == Suit.Bird)
+                    {
+                        @foreach (var targetSuit in new[] { Suit.Fox, Suit.Rabbit, Suit.Mouse })
+                        {
+                            var s = targetSuit;
+                            <button class="btn tiny primary" @onclick="() => RecruitWithBirdSuit(c.Id, s)">
+                                🐦 @c.Name → @s
+                            </button>
+                        }
+                    }
+                    else
+                    {
+                        <button class="btn tiny primary" @onclick="() => RecruitWithCard(c.Id)">
+                            @FactionHud.SuitIcon(c.Suit) @c.Name (mọi bãi @c.Suit)
+                        </button>
+                    }
+                }
+            </div>
+        </div>
+    }
+
+    @* Khung tím chính: Nửa trái 4 nút (2x2) | Vạch chia dọc | Nửa phải (Exert + Ô vuông lớn + Đếm Action) *@
+    <div class="corvid-action-tray @(!CanAct ? "locked" : "")"
+         style="background-image:url('@FactionTheme.Corvid.ActionTrayBg')">
+
+        @* Huy hiệu bánh răng đếm số lượt Action còn lại trong ngày ở góc phải trên *@
+        <div class="corvid-counter-wrap" title="Số lượt hành động còn lại trong ngày (Daylight)">
+            <div class="corvid-gear-bg">
+                <img src="@FactionTheme.Corvid.ActionCounterBg" alt="" onerror="@FactionTheme.HideImgOnError" />
+            </div>
+            <div class="corvid-action-count">@Corvid.ActionsRemaining</div>
+        </div>
+
+        @* Nửa bên trái vạch dọc: 4 ô hành động (2x2) *@
+        <div class="corvid-left-grid">
+            @* Ô 1 (Trái trên): Đặt Plot + con số nhỏ hiển thị số quân Quạ cần bỏ *@
+            <button class="corvid-act-slot @(Mode == InteractionMode.PlacePlot ? "active" : "")"
+                    disabled="@(!CanPlacePlot)"
+                    title="Đặt Plot: Hy sinh @PlotWarriorCost quân Quạ tại 1 bãi trống chưa có Plot để úp 1 token Plot (tốn 1 Action)"
+                    @onclick="OpenPlacePlotMode">
+                <span class="cas-fb">🎭</span>
+                <img src="@FactionTheme.Corvid.ActPlot" alt="Place Plot" onerror="@FactionTheme.HideImgOnError" />
+                <span class="corvid-cost-pip" title="Số quân Quạ cần hy sinh cho Plot tiếp theo">@PlotWarriorCost</span>
+            </button>
+
+            @* Ô 2 (Phải trên): Move (Nimble) *@
+            <button class="corvid-act-slot @(Mode == InteractionMode.Move ? "active" : "")"
+                    disabled="@(!CanMove)"
+                    title="Move (Nimble): Di chuyển quân Quạ sang bãi kề bất chấp ai kiểm soát (tốn 1 Action)"
+                    @onclick="() => ToggleMode(InteractionMode.Move)">
+                <span class="cas-fb">🥾</span>
+                <img src="@FactionTheme.Common.ActMove" alt="Move" onerror="@FactionTheme.HideImgOnError" />
+            </button>
+
+            @* Ô 3 (Trái dưới): Battle *@
+            <button class="corvid-act-slot @(Mode == InteractionMode.Battle ? "active" : "")"
+                    disabled="@(!CanBattle)"
+                    title="Battle: Tấn công đối phương tại bãi có quân Quạ (tốn 1 Action)"
+                    @onclick="() => ToggleMode(InteractionMode.Battle)">
+                <span class="cas-fb">🗡</span>
+                <img src="@FactionTheme.Common.ActBattle" alt="Battle" onerror="@FactionTheme.HideImgOnError" />
+            </button>
+
+            @* Ô 4 (Phải dưới): Trick (tráo đổi vị trí 2 Plot) *@
+            <button class="corvid-act-slot @(Mode == InteractionMode.Trick ? "active" : "")"
+                    disabled="@(!CanTrick)"
+                    title="Trick: Tráo đổi vị trí 2 Plot cùng trạng thái (cùng úp hoặc cùng ngửa) trên bản đồ (tốn 1 Action)"
+                    @onclick="() => ToggleMode(InteractionMode.Trick)">
+                <span class="cas-fb">🔀</span>
+                <img src="@FactionTheme.Corvid.ActTrick" alt="Trick" onerror="@FactionTheme.HideImgOnError" />
+            </button>
+        </div>
+
+        @* Đường thẳng kẻ dọc chia rõ 2 nửa khung *@
+        <div class="corvid-tray-divider"></div>
+
+        @* Nửa bên phải vạch dọc: Nút Exert + Nút vuông to Bỏ qua / Hủy X *@
+        <div class="corvid-right-group">
+            <button class="corvid-act-slot exert-slot"
+                    disabled="@(!CanExert)"
+                    title="@ExertTooltip"
+                    @onclick="ExecuteExert">
+                <span class="cas-fb">🐦‍⬛<small>+</small></span>
+                <img src="@FactionTheme.Corvid.ActExert" alt="Exert" onerror="@FactionTheme.HideImgOnError" />
+            </button>
+
+            <button class="corvid-big-slot @(IsCancelState ? "cancel-mode" : "end-mode")"
+                    disabled="@(!CanAct)"
+                    title="@(IsCancelState ? "Hủy hành động đang chọn" : "Bỏ qua hành động còn lại & Kết thúc lượt")"
+                    @onclick="OnBigSlotClicked">
+                @if (IsCancelState)
+                {
+                    <span class="cbs-cancel-x">✕</span>
+                    <img src="@FactionTheme.Common.ActCancel" alt="Cancel" onerror="@FactionTheme.HideImgOnError" />
+                }
+                else
+                {
+                    <span class="cbs-skip-icon">🌙<span class="arr">➡</span></span>
+                    <img src="@FactionTheme.Common.ActEndTurn" alt="Skip / End Turn" onerror="@FactionTheme.HideImgOnError" />
+                }
+            </button>
+        </div>
+    </div>
+</div>
+
+@code {
+    private static readonly PlotType[] PlotDisplayOrder =
+    {
+        PlotType.Bomb,
+        PlotType.Snare,
+        PlotType.Extortion,
+        PlotType.Raid
+    };
+
+    [Parameter, EditorRequired] public GameEngine Engine { get; set; } = default!;
+    [Parameter] public bool CanControl { get; set; } = true;
+    [Parameter] public InteractionMode Mode { get; set; }
+    [Parameter] public EventCallback<InteractionMode> ModeChanged { get; set; }
+    [Parameter] public int? SelectedClearingId { get; set; }
+    [Parameter] public int MoveCount { get; set; } = 1;
+    [Parameter] public EventCallback<int> MoveCountChanged { get; set; }
+    [Parameter] public PlotType SelectedPlotType { get; set; } = PlotType.Bomb;
+    [Parameter] public EventCallback<PlotType> SelectedPlotTypeChanged { get; set; }
+    [Parameter] public FactionId TargetDefender { get; set; }
+    [Parameter] public EventCallback<FactionId> TargetDefenderChanged { get; set; }
+    [Parameter] public EventCallback OnExert { get; set; }
+    [Parameter] public EventCallback<(int CardId, int? ClearingId)> OnRecruitCard { get; set; }
+    [Parameter] public EventCallback OnEndTurn { get; set; }
+
+    private CorvidState Corvid => Engine.State.Corvid;
+
+    private bool CanAct =>
+        CanControl &&
+        Engine.MatchPhase == MatchPhase.InProgress &&
+        Engine.CurrentTurn == FactionId.CorvidConspiracy &&
+        Engine.CurrentPhase == TurnPhase.Daylight &&
+        !Engine.State.IsGameOver;
+
+    private bool IsCancelState => Mode != InteractionMode.None;
+    private bool HasActions => Corvid.ActionsRemaining > 0;
+    private int PlotWarriorCost => CorvidConspiracyLogic.GetNextPlotWarriorCost(Corvid);
+    private int FlippablePlotCount => CorvidConspiracyLogic.GetValidFlipPlotClearings(Engine).Count;
+
+    private IReadOnlyList<FactionId> EnemyFactions =>
+        Engine.State.TurnOrder.Where(f => f != FactionId.CorvidConspiracy).ToList();
+
+    private bool CanPlacePlot =>
+        CanAct && HasActions && CorvidConspiracyLogic.GetValidPlacePlotClearings(Engine).Count > 0;
+    private bool CanMove =>
+        CanAct && HasActions && CorvidConspiracyLogic.GetValidMoveOrigins(Engine).Count > 0;
+    private bool CanBattle =>
+        CanAct && HasActions && CorvidConspiracyLogic.GetValidBattleClearings(Engine).Count > 0;
+    private bool CanTrick =>
+        CanAct && HasActions && CorvidConspiracyLogic.GetValidTrickClearings(Engine).Count >= 2;
+    private bool CanExert => CanAct && !Corvid.ExertedThisTurn;
+    private bool CanRecruitByCard =>
+        CanAct && !Corvid.RecruitedThisTurn && Corvid.WarriorSupply > 0 && Corvid.Hand.Count > 0;
+
+    private string ExertTooltip =>
+        Corvid.ExertedThisTurn
+            ? "Exert: Đã sử dụng trong lượt này (sẽ bỏ qua rút bài Evening)"
+            : "Exert: Nhận thêm +1 Action ngay bây giờ (đổi lại không rút bài ở cuối lượt Evening)";
+
+    private Task ToggleMode(InteractionMode target) =>
+        ModeChanged.InvokeAsync(Mode == target ? InteractionMode.None : target);
+
+    private async Task OpenPlacePlotMode()
+    {
+        if (Mode == InteractionMode.PlacePlot)
+        {
+            await ModeChanged.InvokeAsync(InteractionMode.None);
+            return;
+        }
+        // Nếu loại Plot đang chọn đã hết trong kho, tự chuyển sang loại Plot đầu tiên còn hàng
+        if (Corvid.PlotSupply[SelectedPlotType] <= 0)
+        {
+            var firstAvail = PlotDisplayOrder.FirstOrDefault(p => Corvid.PlotSupply[p] > 0);
+            await SelectedPlotTypeChanged.InvokeAsync(firstAvail);
+        }
+        await ModeChanged.InvokeAsync(InteractionMode.PlacePlot);
+    }
+
+    private Task SetCount(int val, int max) =>
+        MoveCountChanged.InvokeAsync(Math.Clamp(val, 1, Math.Max(1, max)));
+
+    private async Task ExecuteExert()
+    {
+        await ModeChanged.InvokeAsync(InteractionMode.None);
+        await OnExert.InvokeAsync();
+    }
+
+    private async Task RecruitWithCard(int cardId)
+    {
+        await ModeChanged.InvokeAsync(InteractionMode.None);
+        await OnRecruitCard.InvokeAsync((cardId, null));
+    }
+
+    private async Task RecruitWithBirdSuit(int cardId, Suit targetSuit)
+    {
+        int? sampleClearing = Engine.Board.Clearings.FirstOrDefault(c => c.Suit == targetSuit)?.Id;
+        await ModeChanged.InvokeAsync(InteractionMode.None);
+        await OnRecruitCard.InvokeAsync((cardId, sampleClearing));
+    }
+
+    private async Task OnBigSlotClicked()
+    {
+        if (!CanAct) return;
+        if (IsCancelState)
+            await ModeChanged.InvokeAsync(InteractionMode.None);
+        else
+            await OnEndTurn.InvokeAsync();
+    }
+}

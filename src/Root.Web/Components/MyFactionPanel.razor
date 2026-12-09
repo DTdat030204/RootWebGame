@@ -89,6 +89,65 @@
             </div>
         </div>
     }
+    else if (State is CorvidState corvid)
+    {
+        @* Khung góc trái dưới của Phe Quạ (Hình mẫu 1):
+           Icon lớn phe Quạ + vòng nguyệt quế VP + Icon số quân | Đường kẻ dọc | Lưới 2x2 hiển thị 4 loại Plot & số lượng *@
+        <div class="corvid-left-card @(IsTurn ? "is-turn" : "")"
+             style="background-image:url('@FactionTheme.Corvid.LeftPanelBg')">
+            <button class="cat-hero-btn"
+                    title="Bấm vào hình Tộc Quạ để mở Bảng trò chơi Corvid Conspiracy"
+                    @onclick="OnOpenBoard">
+                <img class="cat-hero-img" src="@FactionTheme.Corvid.Portrait" alt="Corvid Conspiracy"
+                     onerror="@FactionTheme.PortraitOnError(FactionId.CorvidConspiracy)" />
+                <div class="cat-laurel-vp" style="background-image:url('@FactionTheme.Common.LaurelVp')"
+                     title="Điểm chiến thắng: @corvid.VictoryPoints / @GameState.VictoryPointsToWin">
+                    <span>@corvid.VictoryPoints</span>
+                </div>
+            </button>
+
+            <div class="corvid-warrior-stat" title="Số quân Quạ còn trong kho dự bị">
+                <span class="cm-icon">
+                    <span class="cm-fb">🐦‍⬛</span>
+                    <img src="@FactionTheme.Corvid.IconWarrior" alt="Corvid Warriors" onerror="@FactionTheme.HideImgOnError" />
+                </span>
+                <span class="cm-num">@corvid.WarriorSupply</span>
+            </div>
+
+            <div class="corvid-left-divider"></div>
+
+            <div class="corvid-plots-grid">
+                <div class="cpg-cell" title="Bomb còn trong kho: @corvid.PlotSupply[PlotType.Bomb]">
+                    <span class="corvid-plot-disc">
+                        <span>💣</span>
+                        <img src="@FactionTheme.Corvid.PlotBomb" alt="Bomb" onerror="@FactionTheme.HideImgOnError" />
+                    </span>
+                    <span class="cm-num">@corvid.PlotSupply[PlotType.Bomb]</span>
+                </div>
+                <div class="cpg-cell" title="Extortion còn trong kho: @corvid.PlotSupply[PlotType.Extortion]">
+                    <span class="corvid-plot-disc">
+                        <span>💰</span>
+                        <img src="@FactionTheme.Corvid.PlotExtortion" alt="Extortion" onerror="@FactionTheme.HideImgOnError" />
+                    </span>
+                    <span class="cm-num">@corvid.PlotSupply[PlotType.Extortion]</span>
+                </div>
+                <div class="cpg-cell" title="Raid còn trong kho: @corvid.PlotSupply[PlotType.Raid]">
+                    <span class="corvid-plot-disc">
+                        <span>⚔</span>
+                        <img src="@FactionTheme.Corvid.PlotRaid" alt="Raid" onerror="@FactionTheme.HideImgOnError" />
+                    </span>
+                    <span class="cm-num">@corvid.PlotSupply[PlotType.Raid]</span>
+                </div>
+                <div class="cpg-cell" title="Snare còn trong kho: @corvid.PlotSupply[PlotType.Snare]">
+                    <span class="corvid-plot-disc">
+                        <span>🪤</span>
+                        <img src="@FactionTheme.Corvid.PlotSnare" alt="Snare" onerror="@FactionTheme.HideImgOnError" />
+                    </span>
+                    <span class="cm-num">@corvid.PlotSupply[PlotType.Snare]</span>
+                </div>
+            </div>
+        </div>
+    }
     else
     {
         <div class="my-panel faction-@Faction @(IsTurn ? "is-turn" : "")"
@@ -113,10 +172,6 @@
                     case HundredsState hs:
                         <div class="ms-row" title="Command / Prowess"><span class="ms-ico">⚡</span><span class="ms-val">@hs.Command/@hs.Prowess</span></div>
                         <div class="ms-row" title="Mood"><span class="ms-ico">🔥</span><span class="ms-val">@(hs.ActiveMood?.ToString() ?? "—")</span></div>
-                        break;
-                    case CorvidState corvid:
-                        <div class="ms-row" title="Plot trong kho"><span class="ms-ico">🎭</span><span class="ms-val">@corvid.PlotSupply.Values.Sum()</span></div>
-                        <div class="ms-row" title="Hành động"><span class="ms-ico">⚡</span><span class="ms-val">@corvid.ActionsRemaining</span></div>
                         break;
                     case LizardState lz:
                         <div class="ms-row" title="Outcast"><SuitBadge Suit="lz.OutcastSuit" Size="xs" /><span class="ms-val">@(lz.IsHatedOutcast ? "🔥" : "")</span></div>

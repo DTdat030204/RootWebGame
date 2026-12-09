@@ -1693,3 +1693,291 @@ button.card:disabled { cursor: default; opacity: .92; }
     .ebm-body, .ebm-lower-right { grid-template-columns: 1fr; }
     .ebm-divider-v { display: none; }
 }
+
+
+/* ==================================================================
+   CORVID CONSPIRACY — Dedicated Root Digital HUD & Player Board
+   (Links directly to wwwroot/models/corvid/ui/*.png with built-in fallbacks)
+   ================================================================== */
+
+/* Huy hiệu đếm số lượt Action còn lại trong ngày cho các phe khác trên ItemTray */
+.item-tray { position: absolute; right: 12px; bottom: 12px; }
+.generic-action-counter {
+    position: absolute; right: 8px; top: -24px;
+    min-width: 38px; height: 38px; padding: 0 6px; border-radius: 50%;
+    background: var(--fc, #7b5a34); color: #fff;
+    border: 2.5px solid #1c1208;
+    box-shadow: 0 3px 8px rgba(0,0,0,.55);
+    display: grid; place-items: center;
+    font-family: Georgia, "Times New Roman", serif;
+    font-weight: 900; font-size: 1.2rem;
+}
+
+/* 1. Góc trái dưới của Phe Quạ (Hình mẫu 1):
+   Chân dung Quạ + Số quân | Đường kẻ dọc | Lưới 2x2 hiển thị 4 loại Plot & số lượng */
+.corvid-left-card {
+    display: flex; align-items: center; gap: 14px;
+    padding: 8px 18px 8px 10px;
+    min-height: 118px;
+    background-color: #5a4478;
+    background-image: radial-gradient(circle at 22% 25%, rgba(168, 134, 214, .24), transparent 65%);
+    background-size: cover; background-position: center;
+    border: 3px solid #160f21; border-radius: 8px;
+    box-shadow: 0 10px 26px rgba(0,0,0,.65), inset 0 0 0 2px rgba(188, 156, 232, .18);
+}
+.corvid-left-card.is-turn {
+    box-shadow: 0 0 0 2.5px var(--accent), 0 10px 26px rgba(0,0,0,.7);
+}
+
+.corvid-warrior-stat {
+    display: flex; align-items: center; gap: 8px;
+}
+
+.corvid-left-divider {
+    width: 2.5px; align-self: stretch; margin: 6px 2px;
+    background: #1d142b; border-radius: 2px; opacity: .88;
+}
+
+.corvid-plots-grid {
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+    grid-template-rows: repeat(2, auto);
+    gap: 8px 16px;
+}
+.cpg-cell {
+    display: flex; align-items: center; gap: 7px;
+}
+
+.corvid-plot-disc {
+    position: relative; width: 32px; height: 32px; border-radius: 50%;
+    background: #8c6db8;
+    border: 2px solid #1b1129;
+    box-shadow: 0 2px 5px rgba(0,0,0,.45);
+    display: grid; place-items: center; font-size: .95rem; overflow: hidden; flex-shrink: 0;
+}
+.corvid-plot-disc.lg { width: 42px; height: 42px; font-size: 1.25rem; }
+.corvid-plot-disc.deployed {
+    opacity: .28; filter: grayscale(.65);
+    border-style: dashed;
+}
+.corvid-plot-disc img {
+    position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+}
+
+/* 2. Góc phải dưới của Phe Quạ (Hình mẫu 2):
+   4 ô bên trái (2x2) | Vạch kẻ dọc | Ô Exert + Ô vuông lớn + Đếm Action trên đỉnh */
+.corvid-tray-wrap {
+    position: absolute; right: 14px; bottom: 14px; z-index: 14;
+    display: flex; flex-direction: column; align-items: flex-end; gap: 10px;
+}
+
+.corvid-top-tools { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.corvid-tool-btn {
+    background: #5c457a; color: #f6efff;
+    border: 2.5px solid #160f21; border-radius: 8px;
+    padding: 5px 11px; font: inherit; font-weight: 700; font-size: .82rem;
+    box-shadow: 0 4px 12px rgba(0,0,0,.55); cursor: pointer;
+}
+.corvid-tool-btn:hover { background: #705594; border-color: var(--accent); }
+.corvid-tool-btn.active { background: var(--accent); color: #1d1308; border-color: #fff; }
+
+.corvid-subpanel {
+    max-width: 355px;
+    background: #4e396b; color: #f5eeff;
+    border: 3px solid #160f21; border-radius: 10px;
+    padding: 9px 12px; display: flex; flex-direction: column; gap: 7px;
+    box-shadow: 0 10px 24px rgba(0,0,0,.68);
+}
+.corvid-plot-picker {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px;
+}
+.cpp-item {
+    display: flex; align-items: center; gap: 7px;
+    background: rgba(24, 16, 36, .55); color: #f4ecff;
+    border: 2px solid rgba(196, 170, 235, .28); border-radius: 8px;
+    padding: 5px 8px; font: inherit; cursor: pointer;
+}
+.cpp-item:hover:not(:disabled) { background: rgba(116, 86, 160, .55); border-color: #e4d4ff; }
+.cpp-item.selected { background: rgba(242, 193, 78, .22); border-color: var(--accent); box-shadow: 0 0 0 1.5px var(--accent); }
+.cpp-item:disabled { opacity: .4; cursor: not-allowed; }
+.cpp-name { font-weight: 700; font-size: .82rem; flex: 1; text-align: left; }
+.cpp-rem { font-weight: 800; font-size: .8rem; color: var(--accent); }
+
+.corvid-action-tray {
+    position: relative;
+    display: flex; align-items: flex-end; gap: 10px;
+    padding: 12px;
+    background-color: #654d85;
+    background-size: cover; background-position: center;
+    border: 3px solid #150e20; border-radius: 9px;
+    box-shadow: 0 12px 28px rgba(0,0,0,.68), inset 0 0 0 2px rgba(196, 166, 236, .2);
+}
+.corvid-action-tray.locked { opacity: .72; }
+
+.corvid-counter-wrap {
+    position: absolute; right: 16px; top: -32px;
+    display: flex; align-items: center; justify-content: center;
+}
+.corvid-gear-bg {
+    position: absolute;
+    width: 68px; height: 68px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(164, 152, 198, .75) 45%, rgba(92, 82, 126, .45) 64%, transparent 72%);
+    border: 3px dashed rgba(176, 164, 212, .55);
+    pointer-events: none; z-index: 0;
+}
+.corvid-gear-bg img { width: 100%; height: 100%; object-fit: contain; }
+.corvid-action-count {
+    position: relative; z-index: 2;
+    min-width: 42px; height: 42px; padding: 0 6px; border-radius: 50%;
+    background: #6f5494; color: #120b1c;
+    border: 2.5px solid #160e22;
+    box-shadow: 0 3px 8px rgba(0,0,0,.55);
+    display: grid; place-items: center;
+    font-family: Georgia, "Times New Roman", serif;
+    font-weight: 900; font-size: 1.3rem;
+}
+
+.corvid-left-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 52px);
+    grid-template-rows: repeat(2, 52px);
+    gap: 7px;
+    position: relative; z-index: 1;
+}
+
+.corvid-act-slot {
+    position: relative; width: 52px; height: 52px; padding: 0;
+    background: #b8b3ac; color: #1c1326;
+    border: 2.5px solid #140d1e; border-radius: 5px;
+    box-shadow: inset 0 -3px 6px rgba(0,0,0,.22);
+    display: grid; place-items: center; cursor: pointer;
+    transition: transform .1s, background .15s, outline .12s;
+}
+.corvid-act-slot:hover:not(:disabled) {
+    transform: translateY(-2px);
+    background: #dcd6ce;
+}
+.corvid-act-slot.active {
+    background: #efe4ff;
+    outline: 3px solid #fff;
+    box-shadow: 0 0 14px rgba(214, 184, 255, .95);
+    z-index: 3;
+}
+.corvid-act-slot:disabled {
+    background: #7c7874; color: #3c3936;
+    cursor: not-allowed; filter: grayscale(.78); opacity: .76;
+}
+.corvid-act-slot img {
+    position: absolute; inset: 2px; width: calc(100% - 4px); height: calc(100% - 4px);
+    object-fit: contain;
+}
+
+/* Con số nhỏ góc dưới phải của ô Đặt Plot báo số quân Quạ cần hy sinh (1, 2, 3...) */
+.corvid-cost-pip {
+    position: absolute; right: -7px; bottom: -7px; z-index: 4;
+    min-width: 22px; height: 22px; padding: 0 4px; border-radius: 50%;
+    background: #6c4f94; color: #ffffff;
+    border: 2px solid #170f24;
+    box-shadow: 0 2px 5px rgba(0,0,0,.55);
+    display: grid; place-items: center;
+    font-family: Georgia, "Times New Roman", serif;
+    font-weight: 800; font-size: .78rem; line-height: 1;
+}
+
+.corvid-tray-divider {
+    width: 2.5px; align-self: stretch; margin: 2px 2px;
+    background: #191026; border-radius: 2px; opacity: .9;
+}
+
+.corvid-right-group {
+    display: flex; align-items: flex-end; gap: 9px;
+}
+
+.corvid-big-slot {
+    position: relative; z-index: 1;
+    width: 108px; height: 108px; padding: 0;
+    background: #a9a5a0; color: #1c1424;
+    border: 3px solid #140d1e; border-radius: 6px;
+    box-shadow: inset 0 3px 10px rgba(0,0,0,.35);
+    display: grid; place-items: center; cursor: pointer; overflow: hidden;
+    transition: background .15s, transform .1s;
+}
+.corvid-big-slot:hover:not(:disabled) { background: #beb9b3; transform: scale(1.02); }
+.corvid-big-slot.cancel-mode { background: #7c261e; color: #fff; }
+.corvid-big-slot:disabled { opacity: .55; cursor: not-allowed; }
+.corvid-big-slot img {
+    position: absolute; inset: 4px; width: calc(100% - 8px); height: calc(100% - 8px);
+    object-fit: contain;
+}
+
+/* 3. Bảng Chơi Chung Đầy Đủ của Phe Quạ (Corvid Conspiracy Full Board — Hình mẫu 3) */
+.corvid-board-modal {
+    position: relative; width: min(1090px, 96vw); max-height: 92vh; overflow-y: auto;
+    background-color: #4f3d63;
+    background-image: radial-gradient(ellipse at 50% 15%, rgba(128, 102, 162, .38), rgba(49, 37, 64, .96) 75%);
+    background-size: cover; background-position: center;
+    border: 4px solid #140d1c; border-radius: 14px;
+    padding: 20px 62px 18px;
+    box-shadow: 0 28px 70px rgba(0,0,0,.82);
+    color: #f4eeff;
+}
+
+.vbm-header { display: flex; gap: 22px; align-items: center; }
+.vbm-vp-pill {
+    background: rgba(20, 13, 30, .62); border: 1.5px solid rgba(202, 176, 240, .45);
+    border-radius: 999px; padding: 3px 12px; font-weight: 700; font-size: .85rem; color: #ffe79e;
+}
+.vbm-traits-three {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px;
+}
+.cbm-trait-ico.purple { background: #221630; border-color: #0e0816; }
+
+.vbm-divider-h {
+    height: 2.5px; background: #1c1326; border-radius: 2px;
+    margin: 14px 0 16px; opacity: .9;
+}
+
+.vbm-body {
+    display: grid;
+    grid-template-columns: 1.25fr 2.5px 1fr;
+    gap: 22px; align-items: stretch;
+}
+.vbm-divider-v { background: #1c1326; border-radius: 2px; opacity: .85; }
+
+.vbm-plots-col {
+    display: flex; flex-direction: column; gap: 12px;
+}
+.vbm-plots-heading {
+    margin: 0 0 2px; text-align: center;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 1.25rem; font-weight: 700; color: #fff;
+}
+.vbm-plot-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 14px;
+}
+.vbm-plot-desc {
+    margin: 0; flex: 1;
+    font-size: .82rem; line-height: 1.32; color: #ede4fa;
+}
+.vbm-plot-desc strong { color: #fff; }
+.vbm-plot-tokens {
+    display: flex; align-items: center; gap: 8px; flex-shrink: 0;
+}
+
+.vbm-purple-bar {
+    width: 100%; min-height: 42px;
+    background: rgba(34, 24, 48, .68);
+    border: 2px solid #191024; border-radius: 6px;
+    box-shadow: inset 0 2px 6px rgba(0,0,0,.45);
+    padding: 5px 10px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px;
+}
+
+.cbm-badge-ico.purple { background: #261938; border-color: #110a1a; }
+.cbm-badge-plaque.purple { background: #302242; border-color: #110a1a; }
+
+@media (max-width: 900px) {
+    .corvid-board-modal { padding: 16px 20px; }
+    .vbm-traits-three, .vbm-body { grid-template-columns: 1fr; }
+    .vbm-divider-v { display: none; }
+}

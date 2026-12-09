@@ -120,9 +120,28 @@
                                         OnEndPhase="EndPhase" />
                     }
                 }
+                else if (my == FactionId.CorvidConspiracy)
+                {
+                    <CorvidActionTray Engine="Engine"
+                                      CanControl="@Session.CanLocalPlayerControl(FactionId.CorvidConspiracy)"
+                                      Mode="_mode" ModeChanged="SetMode"
+                                      SelectedClearingId="_selected"
+                                      @bind-MoveCount="_moveCount"
+                                      @bind-SelectedPlotType="_selectedPlotType"
+                                      @bind-TargetDefender="_targetDefender"
+                                      OnExert="CorvidExert"
+                                      OnRecruitCard="CorvidRecruitWithCard"
+                                      OnEndTurn="EndPhase" />
+                }
                 else
                 {
-                    <ItemTray Items="myState.Items" Faction="my" />
+                    int? remActions = myState switch
+                    {
+                        DuchyState ds => ds.ActionsRemaining,
+                        HundredsState hs => hs.CommandActionsRemaining + hs.WarlordActionsRemaining,
+                        _ => null
+                    };
+                    <ItemTray Items="myState.Items" Faction="my" ActionsRemaining="remActions" />
                 }
             }
 
@@ -248,10 +267,10 @@
                 }
             </div>
 
-            @* Khi đang ở lượt của Mèo hoặc Chim trong trận, mọi thao tác đã nằm ở giao diện riêng góc phải dưới nên ẩn thanh ActionBar phía trên *@
+            @* Khi đang ở lượt của Mèo, Chim hoặc Quạ trong trận, mọi thao tác đã nằm ở giao diện riêng góc phải dưới nên ẩn thanh ActionBar phía trên *@
             @if (Engine.MatchPhase == MatchPhase.BoardSetup ||
                  Engine.State.IsGameOver ||
-                 (Engine.CurrentTurn is not (FactionId.MarquiseCat or FactionId.EyrieDynasty)) ||
+                 (Engine.CurrentTurn is not (FactionId.MarquiseCat or FactionId.EyrieDynasty or FactionId.CorvidConspiracy)) ||
                  !Session.CanLocalPlayerControl(Engine.CurrentTurn))
             {
                 <ActionBar Engine="Engine"
@@ -407,6 +426,23 @@
             return EyrieDynastyLogic.GetValidCurrentStepClearings(Engine, _selected, _moveCount);
         }
 
+        if (Engine.CurrentTurn == FactionId.CorvidConspiracy && Engine.CurrentPhase == TurnPhase.Daylight)
+        {
+            return _mode switch
+            {
+                InteractionMode.PlacePlot => CorvidConspiracyLogic.GetValidPlacePlotClearings(Engine, _selectedPlotType),
+                InteractionMode.FlipPlot => CorvidConspiracyLogic.GetValidFlipPlotClearings(Engine),
+                InteractionMode.Trick => CorvidConspiracyLogic.GetValidTrickClearings(Engine, _selected),
+                InteractionMode.Move when _selected is int cFrom &&
+                                          Engine.Board.TryGet(cFrom, out var fc) &&
+                                          fc.Warriors[FactionId.CorvidConspiracy] > 0
+                    => CorvidConspiracyLogic.GetValidMoveTargets(Engine, cFrom, Math.Min(_moveCount, fc.Warriors[FactionId.CorvidConspiracy])),
+                InteractionMode.Move => CorvidConspiracyLogic.GetValidMoveOrigins(Engine),
+                InteractionMode.Battle => CorvidConspiracyLogic.GetValidBattleClearings(Engine),
+                _ => Enumerable.Empty<int>()
+            };
+        }
+
         if ((_mode == InteractionMode.Move || _mode == InteractionMode.Crusade) && _selected is int from)
             return Engine.Board.NeighborsFor(from, Engine.CurrentTurn).Select(n => n.Id);
 
@@ -536,7 +572,8 @@
                     else
                     {
                         _selected = null;
-                        if (me == FactionId.MarquiseCat) _mode = InteractionMode.None;
+                        if (me is FactionId.MarquiseCat or FactionId.CorvidConspiracy)
+                            _mode = InteractionMode.None;
                     }
                 }
                 else
@@ -554,7 +591,8 @@
                 break;
 
             case InteractionMode.Battle:
-                if (Session.Apply(new BattleAction(me, clearingId, PickDefenderAt(clearingId, me))) && me == FactionId.MarquiseCat)
+                if (Session.Apply(new BattleAction(me, clearingId, PickDefenderAt(clearingId, me))) &&
+                    me is FactionId.MarquiseCat or FactionId.CorvidConspiracy)
                     _mode = InteractionMode.None;
                 _selected = clearingId;
                 break;
@@ -603,20 +641,28 @@
                 break;
 
             case InteractionMode.PlacePlot:
-                Session.Apply(new PlacePlotAction(me, clearingId, _selectedPlotType));
+                if (Session.Apply(new PlacePlotAction(me, clearingId, _selectedPlotType)))
+                    _mode = InteractionMode.None;
                 _selected = clearingId;
                 break;
 
             case InteractionMode.FlipPlot:
-                Session.Apply(new FlipPlotAction(me, clearingId));
+                if (Session.Apply(new FlipPlotAction(me, clearingId)) &&
+                    CorvidConspiracyLogic.GetValidFlipPlotClearings(Engine).Count == 0)
+                    _mode = InteractionMode.None;
                 _selected = clearingId;
                 break;
 
             case InteractionMode.Trick when _selected is int plotA && plotA != clearingId:
                 if (Session.Apply(new TrickAction(me, plotA, clearingId)))
+                {
                     _selected = null;
+                    _mode = InteractionMode.None;
+                }
                 else
+                {
                     _selected = clearingId;
+                }
                 break;
 
             case InteractionMode.ExposePlot:
@@ -823,6 +869,15 @@
     private void HawksForHire(int? cardId)
     {
         if (Session.Apply(new HawksForHireAction(FactionId.MarquiseCat, cardId)))
+            _activeHandCardId = null;
+    }
+
+    private void CorvidExert() =>
+        Session.Apply(new ExertAction(FactionId.CorvidConspiracy));
+
+    private void CorvidRecruitWithCard((int CardId, int? ClearingId) args)
+    {
+        if (Session.Apply(new RecruitAction(FactionId.CorvidConspiracy, args.ClearingId, args.CardId)))
             _activeHandCardId = null;
     }
 

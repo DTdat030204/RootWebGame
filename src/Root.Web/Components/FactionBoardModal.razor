@@ -399,6 +399,180 @@
             }
         </section>
     }
+    else if (State is CorvidState corvid)
+    {
+        @* Bảng chơi chung đầy đủ của Phe Quạ (Corvid Conspiracy — đúng y bố cục Hình mẫu 3) *@
+        <section class="corvid-board-modal"
+                 style="background-image:url('@FactionTheme.Corvid.BoardBg')"
+                 @onclick:stopPropagation="true">
+            <button class="bm-close" title="Đóng bảng phe" @onclick="OnClose">✕</button>
+
+            @if (Factions.Count > 1)
+            {
+                <button class="bm-arrow left" title="Xem bảng phe trước" @onclick="() => Cycle(-1)">◀</button>
+                <button class="bm-arrow right" title="Xem bảng phe kế tiếp" @onclick="() => Cycle(1)">▶</button>
+            }
+
+            @* Header: Chân dung Quạ bên trái + Corvid Conspiracy + 3 kỹ năng Exposure, Embedded Agents, Nimble *@
+            <header class="vbm-header">
+                <div class="cbm-hero">
+                    <img src="@FactionTheme.Corvid.Portrait" alt="Corvid Conspiracy"
+                         onerror="@FactionTheme.PortraitOnError(FactionId.CorvidConspiracy)" />
+                </div>
+
+                <div class="cbm-heading">
+                    <div class="cbm-title-line">
+                        <h2>Corvid Conspiracy</h2>
+                        <span class="vbm-vp-pill">@corvid.VictoryPoints / @GameState.VictoryPointsToWin VP · @SeatLabel</span>
+                    </div>
+
+                    <div class="vbm-traits-three">
+                        <div class="cbm-trait">
+                            <div class="cbm-trait-head">
+                                <span class="cbm-trait-ico purple">
+                                    <span>🔍</span>
+                                    <img src="@FactionTheme.Corvid.TraitExposure" alt="" onerror="@FactionTheme.HideImgOnError" />
+                                </span>
+                                <strong>Exposure</strong>
+                            </div>
+                            <p>Phe địch tại bãi có Plot úp mặt có thể lộ 1 lá bài khớp chất bãi đó để đoán loại Plot. Đoán đúng: gỡ Plot (+1 VP). Đoán sai: nộp lá bài đó cho bạn.</p>
+                        </div>
+
+                        <div class="cbm-trait">
+                            <div class="cbm-trait-head">
+                                <span class="cbm-trait-ico purple">
+                                    <span>🗡</span>
+                                    <img src="@FactionTheme.Corvid.TraitEmbeddedAgents" alt="" onerror="@FactionTheme.HideImgOnError" />
+                                </span>
+                                <strong>Embedded Agents</strong>
+                            </div>
+                            <p>Khi phòng thủ trong giao tranh tại bãi có Plot úp mặt, bạn gây thêm +1 sát thương (extra hit).</p>
+                        </div>
+
+                        <div class="cbm-trait">
+                            <div class="cbm-trait-head">
+                                <span class="cbm-trait-ico purple">
+                                    <span>🪽</span>
+                                    <img src="@FactionTheme.Corvid.TraitNimble" alt="" onerror="@FactionTheme.HideImgOnError" />
+                                </span>
+                                <strong>Nimble</strong>
+                            </div>
+                            <p>Bạn được di chuyển quân tự do bất chấp ai đang kiểm soát bãi đi hay bãi đến.</p>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <div class="vbm-divider-h"></div>
+
+            @* Thân bảng chia 2 cột: Trái là bảng 4 loại Plots kèm mỗi loại 2 ô token tròn; Phải là Crafted Items/Cards + Quân & Bài *@
+            <div class="vbm-body">
+                <div class="vbm-plots-col">
+                    <h3 class="vbm-plots-heading">Plots</h3>
+
+                    @foreach (var row in CorvidBoardPlots)
+                    {
+                        int inSupply = corvid.PlotSupply[row.Type];
+                        <div class="vbm-plot-row">
+                            <p class="vbm-plot-desc">
+                                <strong>@row.Type:</strong> @row.Description
+                            </p>
+                            <div class="vbm-plot-tokens">
+                                @for (int i = 0; i < CorvidState.PlotsPerType; i++)
+                                {
+                                    bool available = i < inSupply;
+                                    <span class="corvid-plot-disc lg @(available ? "in-supply" : "deployed")"
+                                          title="@(available ? $"{row.Type}: đang sẵn sàng trên bảng" : $"{row.Type}: đã đặt ra bản đồ")">
+                                        <span>@FactionTheme.Corvid.PlotFallbackEmoji(row.Type)</span>
+                                        <img src="@FactionTheme.Corvid.PlotIconUrl(row.Type)" alt="@row.Type"
+                                             onerror="@FactionTheme.HideImgOnError" />
+                                    </span>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+
+                <div class="vbm-divider-v"></div>
+
+                <div class="cbm-right">
+                    <div class="cbm-slot-group">
+                        <div class="cbm-slot-label">Crafted Items</div>
+                        <div class="vbm-purple-bar">
+                            @if (corvid.Items.Count == 0)
+                            {
+                                <span class="cbm-bar-empty">—</span>
+                            }
+                            else
+                            {
+                                @foreach (var it in corvid.Items)
+                                {
+                                    <span class="cbm-crafted-chip" title="@it">
+                                        <span>@FactionTheme.ItemEmoji(it)</span>
+                                        <img src="@FactionTheme.ItemIconUrl(it)" alt="@it" onerror="@FactionTheme.HideImgOnError" />
+                                    </span>
+                                }
+                            }
+                        </div>
+                    </div>
+
+                    <div class="cbm-slot-group">
+                        <div class="cbm-slot-label">Crafted Cards</div>
+                        <div class="vbm-purple-bar">
+                            @if (CanCraftInModal && CraftableHandCards.Count > 0)
+                            {
+                                @foreach (var c in CraftableHandCards)
+                                {
+                                    var cardId = c.Id;
+                                    <button class="btn tiny primary"
+                                            title="Chế tạo @c.Name (+@c.CraftPoints VP)"
+                                            @onclick="() => OnCraftCard.InvokeAsync(cardId)">
+                                        🛠 @c.Name (+@c.CraftPoints VP)
+                                    </button>
+                                }
+                            }
+                            else
+                            {
+                                <span class="cbm-bar-empty">—</span>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="cbm-bottom-badges">
+                        <div class="cbm-badge" title="Số quân Quạ còn trong kho dự bị">
+                            <span class="cbm-badge-ico purple">
+                                <span>🐦‍⬛</span>
+                                <img src="@FactionTheme.Corvid.IconWarrior" alt="" onerror="@FactionTheme.HideImgOnError" />
+                            </span>
+                            <span class="cbm-badge-plaque purple">@corvid.WarriorSupply</span>
+                        </div>
+
+                        <div class="cbm-badge" title="Số thẻ bài trên tay">
+                            <span class="cbm-badge-ico purple">
+                                <span>🃏</span>
+                                <img src="@FactionTheme.Common.IconCards" alt="" onerror="@FactionTheme.HideImgOnError" />
+                            </span>
+                            <span class="cbm-badge-plaque purple">@corvid.Hand.Count</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            @if (Factions.Count > 1)
+            {
+                <div class="bm-dots">
+                    @foreach (var f in Factions)
+                    {
+                        var target = f;
+                        <button class="bm-dot @(f == Faction ? "active" : "")" title="Xem bảng @TopBanner.FactionName(f)"
+                                @onclick="() => FactionChanged.InvokeAsync(target)">
+                            <img src="@FactionTheme.PortraitUrl(f)" alt="@f" onerror="@FactionTheme.PortraitOnError(f)" />
+                        </button>
+                    }
+                </div>
+            }
+        </section>
+    }
     else
     {
         <section class="board-modal faction-@Faction"
@@ -461,18 +635,6 @@
                                     <span class="fb-pill">🏯 Stronghold: <b>@hs.StrongholdsPlaced / 3</b></span>
                                     <span class="fb-pill">🔥 Mob trên bàn: <b>@(HundredsState.MaxMobs - hs.MobSupply) / @HundredsState.MaxMobs</b></span>
                                     <span class="fb-pill">👑 Mood: <b>@(hs.ActiveMood?.ToString() ?? "Chưa chọn")</b></span>
-                                </div>
-                            </div>
-                            break;
-
-                        case CorvidState corvid:
-                            <div class="fb-section">
-                                <div class="fb-sec-title">🎭 Kho Bẫy Bí Mật (Plot Tokens)</div>
-                                <div class="fb-plot-grid">
-                                    <div class="fb-plot-box"><b>💣 Bomb ×@corvid.PlotSupply[PlotType.Bomb]</b><small>Khi lật: huỷ diệt toàn bộ quân/nhà địch tại bãi.</small></div>
-                                    <div class="fb-plot-box"><b>🪤 Snare ×@corvid.PlotSupply[PlotType.Snare]</b><small>Khi ngửa: chặn quân địch đặt quân hoặc rời bãi.</small></div>
-                                    <div class="fb-plot-box"><b>💰 Extortion ×@corvid.PlotSupply[PlotType.Extortion]</b><small>Khi lật: cướp 1 lá bài từ mỗi phe địch có mặt.</small></div>
-                                    <div class="fb-plot-box"><b>⚔ Raid ×@corvid.PlotSupply[PlotType.Raid]</b><small>Khi bị phá: đặt 1 quân Quạ ở mọi bãi kề.</small></div>
                                 </div>
                             </div>
                             break;
@@ -560,6 +722,13 @@
     };
 
     private static readonly int[] EyrieVpTrack = { 0, 1, 2, 3, 4, 4, 5 };
+    private static readonly (PlotType Type, string Description)[] CorvidBoardPlots =
+    {
+        (PlotType.Bomb, "Khi lật ngửa, xoá sạch toàn bộ quân, công trình & token đối phương tại bãi đó, sau đó tháo token này về lại bảng."),
+        (PlotType.Snare, "Khi đang ngửa mặt, quân cờ đối phương không thể đặt vào hoặc di chuyển rời khỏi bãi trống này."),
+        (PlotType.Extortion, "Khi lật ngửa, lấy 1 lá bài từ mỗi người chơi có quân cờ tại bãi đó. Khi còn ngửa, rút thêm +1 lá bài ở Evening."),
+        (PlotType.Raid, "Khi bị phá huỷ (ngoại trừ bị Expose đoán trúng), đặt 1 quân Quạ vào mỗi bãi trống kề xung quanh.")
+    };
     private static readonly string[] LizardGardenLabels = { "—", "+2 VP", "+2/🃏", "+3 VP", "+4 VP" };
 
     [Parameter, EditorRequired] public FactionState State { get; set; } = default!;

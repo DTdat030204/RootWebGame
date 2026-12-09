@@ -176,6 +176,7 @@ public sealed class CorvidState : FactionState
     public int ActionsRemaining { get; set; }
     public int PlotsPlacedThisTurn { get; set; }
     public bool RecruitedThisTurn { get; set; }
+    public bool ExertedThisTurn { get; set; }
 }
 
 public sealed class LizardState : FactionState

@@ -140,12 +140,57 @@ public static class FactionTheme
     }
 
     // =========================================================================
-    // 4. TRA CỨU ĐA HÌNH THEO FACTION
+    // 4. TÀI NGUYÊN RIÊNG CỦA PHE QUẠ (wwwroot/models/corvid/ui/)
+    // =========================================================================
+    public static class Corvid
+    {
+        public const string LeftPanelBg = "models/corvid/ui/left_panel_bg.png";
+        public const string Portrait = "models/corvid/ui/corvid_portrait.png";
+        public const string IconWarrior = "models/corvid/ui/icon_warrior.png";
+
+        public const string PlotBomb = "models/corvid/ui/plot_bomb.png";
+        public const string PlotExtortion = "models/corvid/ui/plot_extortion.png";
+        public const string PlotRaid = "models/corvid/ui/plot_raid.png";
+        public const string PlotSnare = "models/corvid/ui/plot_snare.png";
+
+        public const string ActionTrayBg = "models/corvid/ui/action_tray_bg.png";
+        public const string ActionCounterBg = "models/corvid/ui/action_counter_bg.png";
+        public const string ActPlot = "models/corvid/ui/act_plot.png";
+        public const string ActTrick = "models/corvid/ui/act_trick.png";
+        public const string ActExert = "models/corvid/ui/act_exert.png";
+
+        public const string BoardBg = "models/corvid/ui/board_bg.png";
+        public const string TraitExposure = "models/corvid/ui/trait_exposure.png";
+        public const string TraitEmbeddedAgents = "models/corvid/ui/trait_embedded_agents.png";
+        public const string TraitNimble = "models/corvid/ui/trait_nimble.png";
+
+        public static string PlotIconUrl(PlotType type) => type switch
+        {
+            PlotType.Bomb => PlotBomb,
+            PlotType.Extortion => PlotExtortion,
+            PlotType.Raid => PlotRaid,
+            PlotType.Snare => PlotSnare,
+            _ => PlotBomb
+        };
+
+        public static string PlotFallbackEmoji(PlotType type) => type switch
+        {
+            PlotType.Bomb => "💣",
+            PlotType.Extortion => "💰",
+            PlotType.Raid => "⚔",
+            PlotType.Snare => "🪤",
+            _ => "🎭"
+        };
+    }
+
+    // =========================================================================
+    // 5. TRA CỨU ĐA HÌNH THEO FACTION
     // =========================================================================
     public static string PortraitUrl(FactionId f) => f switch
     {
         FactionId.MarquiseCat => Cat.Portrait,
         FactionId.EyrieDynasty => Bird.Portrait,
+        FactionId.CorvidConspiracy => Corvid.Portrait,
         _ => $"models/{Folder(f)}/ui/portrait.png"
     };
 

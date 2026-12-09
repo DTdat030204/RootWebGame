@@ -183,4 +183,29 @@ public class CorvidConspiracyTests
         Assert.Equal(PlotType.Bomb, map.Get(1).Plots[0].Type);
         Assert.Equal(PlotType.Snare, map.Get(2).Plots[0].Type);
     }
+
+    [Fact]
+    public void Exert_GrantsOneExtraDaylightAction_OncePerTurn_AndSkipsEveningCardDraw()
+    {
+        var map = TestMapFactory.Line(3);
+        map.Get(1).With(Corvid, 2).WithPlot(PlotType.Extortion, isRevealed: true);
+
+        var engine = TestMapFactory.CorvidEngine(map);
+        var corvid = engine.State.Corvid;
+        corvid.Hand.Clear();
+        Assert.Equal(3, corvid.ActionsRemaining);
+
+        // Exert lần 1 thành công → +1 Action (lên 4)
+        var ok = engine.TryApply(new ExertAction(Corvid));
+        Assert.True(ok.Success, ok.Error);
+        Assert.Equal(4, corvid.ActionsRemaining);
+        Assert.True(corvid.ExertedThisTurn);
+
+        // Không được Exert lần 2 trong cùng một lượt
+        Assert.False(engine.TryApply(new ExertAction(Corvid)).Success);
+
+        // Kết thúc lượt: vì đã Exert nên không được rút bài Evening (kể cả khi đang có Extortion ngửa)
+        Assert.True(engine.TryApply(new EndPhaseAction(Corvid)));
+        Assert.Empty(corvid.Hand);
+    }
 }

@@ -24,6 +24,7 @@ namespace Root.Core.Models;
 [JsonDerivedType(typeof(PlacePlotAction), "placePlot")]
 [JsonDerivedType(typeof(FlipPlotAction), "flipPlot")]
 [JsonDerivedType(typeof(TrickAction), "trick")]
+[JsonDerivedType(typeof(ExertAction), "exert")]
 [JsonDerivedType(typeof(ExposePlotAction), "exposePlot")]
 [JsonDerivedType(typeof(CrusadeAction), "crusade")]
 [JsonDerivedType(typeof(ConvertAction), "convert")]
@@ -123,6 +124,9 @@ public sealed record TrickAction(
     FactionId Faction,
     int ClearingIdA,
     int ClearingIdB) : GameAction(Faction);
+
+/// <summary>Tộc Quạ (Exert): nhận thêm +1 hành động trong Daylight đổi lại không rút bài ở pha Evening (1 lần/lượt).</summary>
+public sealed record ExertAction(FactionId Faction) : GameAction(Faction);
 
 public sealed record ExposePlotAction(
     FactionId Faction,

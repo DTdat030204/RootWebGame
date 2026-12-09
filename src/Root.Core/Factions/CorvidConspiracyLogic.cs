@@ -41,6 +41,7 @@ public sealed class CorvidConspiracyLogic : IFactionLogic
         var corvid = engine.State.Corvid;
         corvid.PlotsPlacedThisTurn = 0;
         corvid.RecruitedThisTurn = false;
+        corvid.ExertedThisTurn = false;
         return true; // Chuyển sang Daylight để người chơi chủ động Flip Plot, Recruit, Craft & thực hiện 3 hành động.
     }
 
@@ -60,6 +61,7 @@ public sealed class CorvidConspiracyLogic : IFactionLogic
             FlipPlotAction f => FlipPlot(engine, corvid, f),
             CraftAction c => CraftResolver.TryCraft(engine, Id, c.CardId),
             RecruitAction r => Recruit(engine, corvid, r),
+            ExertAction => Exert(engine, corvid),
             PlacePlotAction p => PlacePlot(engine, corvid, p),
             TrickAction t => Trick(engine, corvid, t),
             MoveAction m => Move(engine, corvid, m),
@@ -72,9 +74,25 @@ public sealed class CorvidConspiracyLogic : IFactionLogic
 
     public void OnEvening(GameEngine engine)
     {
+        if (engine.State.Corvid.ExertedThisTurn)
+        {
+            engine.AddLog("Tộc Quạ đã Exert trong lượt nên không rút bài ở Evening.");
+            return;
+        }
         int faceUpExtortions = engine.Board.Clearings.Sum(c =>
             c.Plots.Count(p => p.IsRevealed && p.Type == PlotType.Extortion));
         engine.DrawCards(Id, 1 + faceUpExtortions);
+    }
+
+    private ActionResult Exert(GameEngine engine, CorvidState corvid)
+    {
+        if (corvid.ExertedThisTurn)
+            return ActionResult.Fail("Tộc Quạ chỉ được Exert 1 lần mỗi lượt.");
+
+        corvid.ExertedThisTurn = true;
+        corvid.ActionsRemaining++;
+        engine.AddLog($"Tộc Quạ (Exert): gắng sức nhận +1 hành động (còn {corvid.ActionsRemaining}, bỏ qua rút bài Evening).");
+        return ActionResult.Ok();
     }
 
     // ---------------------------------------------------------------- Plot: Place, Flip, Trick & Expose
@@ -351,4 +369,74 @@ public sealed class CorvidConspiracyLogic : IFactionLogic
         corvid.ActionsRemaining--;
         return ActionResult.Ok();
     }
+
+    // ---------------------------------------------------------------- UI / Board Query Helpers
+
+    public static int GetNextPlotWarriorCost(CorvidState corvid) => corvid.PlotsPlacedThisTurn + 1;
+
+    public static IReadOnlyList<int> GetValidPlacePlotClearings(GameEngine engine, PlotType? plotType = null)
+    {
+        var corvid = engine.State.Corvid;
+        if (plotType.HasValue && (!corvid.PlotSupply.TryGetValue(plotType.Value, out int rem) || rem <= 0))
+            return Array.Empty<int>();
+        if (!plotType.HasValue && corvid.PlotSupply.Values.All(v => v <= 0))
+            return Array.Empty<int>();
+
+        int cost = GetNextPlotWarriorCost(corvid);
+        return engine.Board.Clearings
+            .Where(c => c.Plots.Count == 0 && c.Warriors[FactionId.CorvidConspiracy] >= cost)
+            .Select(c => c.Id)
+            .ToList();
+    }
+
+    public static IReadOnlyList<int> GetValidFlipPlotClearings(GameEngine engine) =>
+        engine.Board.Clearings
+            .Where(c => c.Warriors[FactionId.CorvidConspiracy] > 0 && c.Plots.Any(p => !p.IsRevealed))
+            .Select(c => c.Id)
+            .ToList();
+
+    public static IReadOnlyList<int> GetValidTrickClearings(GameEngine engine, int? selectedFirstPlotId = null)
+    {
+        if (selectedFirstPlotId is int firstId &&
+            engine.Board.TryGet(firstId, out var firstNode) &&
+            firstNode.Plots.Count > 0)
+        {
+            bool revealed = firstNode.Plots[0].IsRevealed;
+            return engine.Board.Clearings
+                .Where(c => c.Id != firstId && c.Plots.Count > 0 && c.Plots[0].IsRevealed == revealed)
+                .Select(c => c.Id)
+                .ToList();
+        }
+
+        int facedownCount = engine.Board.Clearings.Count(c => c.Plots.Count > 0 && !c.Plots[0].IsRevealed);
+        int faceupCount = engine.Board.Clearings.Count(c => c.Plots.Count > 0 && c.Plots[0].IsRevealed);
+
+        return engine.Board.Clearings
+            .Where(c => c.Plots.Count > 0 &&
+                        (c.Plots[0].IsRevealed ? faceupCount >= 2 : facedownCount >= 2))
+            .Select(c => c.Id)
+            .ToList();
+    }
+
+    public static IReadOnlyList<int> GetValidMoveOrigins(GameEngine engine) =>
+        engine.Board.Clearings
+            .Where(c => c.Warriors[FactionId.CorvidConspiracy] > 0 &&
+                        engine.Board.NeighborsFor(c.Id, FactionId.CorvidConspiracy)
+                            .Any(n => engine.Board.CanMove(FactionId.CorvidConspiracy, c.Id, n.Id, 1).Success))
+            .Select(c => c.Id)
+            .ToList();
+
+    public static IReadOnlyList<int> GetValidMoveTargets(GameEngine engine, int fromId, int count) =>
+        engine.Board.NeighborsFor(fromId, FactionId.CorvidConspiracy)
+            .Where(n => engine.Board.CanMove(FactionId.CorvidConspiracy, fromId, n.Id, Math.Max(1, count)).Success)
+            .Select(n => n.Id)
+            .ToList();
+
+    public static IReadOnlyList<int> GetValidBattleClearings(GameEngine engine) =>
+        engine.Board.Clearings
+            .Where(c => engine.State.TurnOrder.Any(enemy =>
+                enemy != FactionId.CorvidConspiracy &&
+                BattleResolver.Validate(engine.State, FactionId.CorvidConspiracy, c.Id, enemy).Success))
+            .Select(c => c.Id)
+            .ToList();
 }
