@@ -75,7 +75,7 @@
                          OnLizardSacrifice="LizardSacrifice"
                          OnLizardScore="LizardScore" />
 
-                @* Góc phải dưới: riêng Mèo hiển thị Khung 7 ô hành động (6 ô nhỏ + 1 ô lớn Bỏ qua/Hủy X + Khung Build 3 cột) *@
+                @* Góc phải dưới: Mèo hiển thị Khay 7 ô; Chim hiển thị Khay Decree thu nhỏ (hoặc Bảng Decree đầy đủ ở đầu lượt Birdsong) *@
                 @if (my == FactionId.MarquiseCat)
                 {
                     <CatActionTray Engine="Engine"
@@ -90,13 +90,43 @@
                                    OnHawksForHire="HawksForHire"
                                    OnEndTurn="EndPhase" />
                 }
+                else if (my == FactionId.EyrieDynasty)
+                {
+                    bool showFullBirdDecree = Engine.MatchPhase == MatchPhase.InProgress &&
+                                              Engine.CurrentTurn == FactionId.EyrieDynasty &&
+                                              Engine.CurrentPhase == TurnPhase.Birdsong &&
+                                              Session.CanLocalPlayerControl(FactionId.EyrieDynasty) &&
+                                              !_birdDecreeCollapsed;
+
+                    @if (showFullBirdDecree)
+                    {
+                        <BirdDecreeOverlay Eyrie="Engine.State.Eyrie"
+                                           @bind-SelectedCardId="_activeHandCardId"
+                                           OnAddToDecree="AddToDecree"
+                                           OnFinishBirdsong="EndPhase"
+                                           OnCollapse="() => _birdDecreeCollapsed = true" />
+                    }
+                    else
+                    {
+                        <BirdDecreeTray Engine="Engine"
+                                        CanControl="@Session.CanLocalPlayerControl(FactionId.EyrieDynasty)"
+                                        SelectedClearingId="_selected"
+                                        OnCancelSelection="CancelBirdSelection"
+                                        @bind-SelectedCardId="_activeHandCardId"
+                                        @bind-MoveCount="_moveCount"
+                                        @bind-TargetDefender="_targetDefender"
+                                        OnAddToDecree="AddToDecree"
+                                        OnExpandFullDecree="() => _birdDecreeCollapsed = false"
+                                        OnEndPhase="EndPhase" />
+                    }
+                }
                 else
                 {
                     <ItemTray Items="myState.Items" Faction="my" />
                 }
             }
 
-            @* Bảng phe đầy đủ khi bấm vào icon con Mèo ở góc trái hoặc icon người chơi khác *@
+            @* Bảng phe đầy đủ khi bấm vào icon phe mình ở góc trái hoặc icon người chơi khác *@
             @if (_boardFaction is FactionId bf && Engine.State.Factions.TryGetValue(bf, out var boardState))
             {
                 int pNum = Engine.State.GetControllingPlayer(bf);
@@ -109,6 +139,8 @@
                                    Factions="Engine.State.TurnOrder"
                                    SeatLabel="@Engine.State.GetSeatDisplayLabel(pNum)"
                                    IsOwnedByLocal="@Session.CanLocalPlayerControl(bf)"
+                                   IsCurrentTurnFaction="@(Engine.MatchPhase == MatchPhase.InProgress && bf == Engine.CurrentTurn)"
+                                   CurrentPhase="Engine.CurrentPhase"
                                    CanCraftInModal="canCraftModal"
                                    HasKeep="hasKeep"
                                    BurrowWarriors="@Engine.Board.Burrow.Warriors[FactionId.UndergroundDuchy]"
@@ -162,7 +194,7 @@
                         }
                         else
                         {
-                            <h4>@FactionHud.SuitIcon(c.Suit) Bãi trống @c.Id <small>(@c.Suit)</small></h4>
+                            <h4 style="display:flex;align-items:center;gap:6px;"><SuitBadge Suit="c.Suit" Size="xs" /> Bãi trống @c.Id <small>(@c.Suit)</small></h4>
                             <div>Kiểm soát: <b>@(c.GetRuler()?.ToString() ?? "—")</b> · Ô xây: @c.Buildings.Count/@c.BuildingSlots</div>
                             <div>
                                 🐱 @c.Warriors[FactionId.MarquiseCat]
@@ -216,11 +248,11 @@
                 }
             </div>
 
-            @* Khi đang ở lượt của Mèo trong trận, mọi thao tác đã nằm gọn ở Khay 7 ô góc phải dưới nên ẩn thanh ActionBar phía trên *@
+            @* Khi đang ở lượt của Mèo hoặc Chim trong trận, mọi thao tác đã nằm ở giao diện riêng góc phải dưới nên ẩn thanh ActionBar phía trên *@
             @if (Engine.MatchPhase == MatchPhase.BoardSetup ||
                  Engine.State.IsGameOver ||
-                 Engine.CurrentTurn != FactionId.MarquiseCat ||
-                 !Session.CanLocalPlayerControl(FactionId.MarquiseCat))
+                 (Engine.CurrentTurn is not (FactionId.MarquiseCat or FactionId.EyrieDynasty)) ||
+                 !Session.CanLocalPlayerControl(Engine.CurrentTurn))
             {
                 <ActionBar Engine="Engine"
                            CanControlActiveFaction="@Session.CanLocalPlayerControl(Engine.CurrentTurn)"
@@ -257,10 +289,12 @@
     private FactionId _targetDefender = FactionId.EyrieDynasty;
 
     private FactionId? _trackedTurn;
+    private TurnPhase? _trackedTurnPhase;
     private MatchPhase? _trackedMatchPhase;
     private FactionId? _boardFaction;
     private FactionId? _pinnedMyFaction;
     private bool _showLog;
+    private bool _birdDecreeCollapsed;
 
     private GameEngine? Engine => Session.Engine;
 
@@ -368,6 +402,11 @@
             };
         }
 
+        if (Engine.CurrentTurn == FactionId.EyrieDynasty && Engine.CurrentPhase == TurnPhase.Daylight)
+        {
+            return EyrieDynastyLogic.GetValidCurrentStepClearings(Engine, _selected, _moveCount);
+        }
+
         if ((_mode == InteractionMode.Move || _mode == InteractionMode.Crusade) && _selected is int from)
             return Engine.Board.NeighborsFor(from, Engine.CurrentTurn).Select(n => n.Id);
 
@@ -461,8 +500,20 @@
             return Task.CompletedTask;
         }
 
-        // Nếu không phải lượt của phe mình sở hữu: chỉ cho phép click xem thông tin bãi trống nếu chưa bật mode hành động
+        // Tộc Chim trong pha Daylight: tự động thực thi bước Sắc lệnh (Decree) đang sáng mà không cần bấm chọn Mode thủ công
         var me = Engine.CurrentTurn;
+        if (me == FactionId.EyrieDynasty &&
+            Engine.CurrentPhase == TurnPhase.Daylight &&
+            Session.CanLocalPlayerControl(me) &&
+            _mode == InteractionMode.None &&
+            !Engine.State.Eyrie.DecreeCompleted)
+        {
+            HandleEyrieDecreeClick(clearingId);
+            StateHasChanged();
+            return Task.CompletedTask;
+        }
+
+        // Nếu không phải lượt của phe mình sở hữu: chỉ cho phép click xem thông tin bãi trống nếu chưa bật mode hành động
         if (_mode == InteractionMode.None)
         {
             _selected = _selected == clearingId ? null : clearingId;
@@ -660,15 +711,73 @@
         }
     }
 
+    private void HandleEyrieDecreeClick(int clearingId)
+    {
+        if (Engine is null) return;
+        const FactionId bird = FactionId.EyrieDynasty;
+        var eyrie = Engine.State.Eyrie;
+
+        switch (eyrie.CursorColumn)
+        {
+            case DecreeColumn.Recruit:
+                Session.Apply(new RecruitAction(bird, clearingId));
+                _selected = clearingId;
+                break;
+
+            case DecreeColumn.Move:
+                if (_selected is int fromId && fromId != clearingId)
+                {
+                    int maxW = Engine.Board.TryGet(fromId, out var src) ? src.Warriors[bird] : _moveCount;
+                    int count = Math.Clamp(_moveCount, 1, Math.Max(1, maxW));
+                    if (Session.Apply(new MoveAction(bird, fromId, clearingId, count)))
+                    {
+                        _selected = null;
+                    }
+                    else if (EyrieDynastyLogic.GetValidMoveOrigins(Engine).Contains(clearingId))
+                    {
+                        _selected = clearingId;
+                        _moveCount = Math.Clamp(_moveCount, 1, Engine.Map[clearingId].Warriors[bird]);
+                    }
+                }
+                else
+                {
+                    _selected = _selected == clearingId ? null : clearingId;
+                    if (_selected is int origin && Engine.Board.TryGet(origin, out var node) && node.Warriors[bird] > 0)
+                        _moveCount = Math.Clamp(_moveCount, 1, node.Warriors[bird]);
+                }
+                break;
+
+            case DecreeColumn.Battle:
+                Session.Apply(new BattleAction(bird, clearingId, PickDefenderAt(clearingId, bird)));
+                _selected = clearingId;
+                break;
+
+            case DecreeColumn.Build:
+                Session.Apply(new BuildAction(bird, clearingId, BuildingType.Roost));
+                _selected = clearingId;
+                break;
+        }
+    }
+
+    private void CancelBirdSelection()
+    {
+        _selected = null;
+        _mode = InteractionMode.None;
+    }
+
     private void SyncDefaultsIfTurnChanged()
     {
         if (Engine is null) return;
-        if (_trackedTurn != Engine.CurrentTurn || _trackedMatchPhase != Engine.MatchPhase)
+        if (_trackedTurn != Engine.CurrentTurn || _trackedMatchPhase != Engine.MatchPhase || _trackedTurnPhase != Engine.CurrentPhase)
         {
             _trackedTurn = Engine.CurrentTurn;
+            _trackedTurnPhase = Engine.CurrentPhase;
             _trackedMatchPhase = Engine.MatchPhase;
             _mode = InteractionMode.None;
+            _selected = null;
             _activeHandCardId = null;
+            if (Engine.CurrentTurn == FactionId.EyrieDynasty && Engine.CurrentPhase == TurnPhase.Birdsong)
+                _birdDecreeCollapsed = false;
             SyncDefaultsForTurn();
         }
     }
@@ -739,11 +848,23 @@
                 return $"Đang chờ {Engine.State.GetSeatDisplayLabel(pNum)} thực hiện lượt đi…";
             }
 
+            if (Engine.CurrentTurn == FactionId.EyrieDynasty && Engine.CurrentPhase == TurnPhase.Birdsong)
+            {
+                return $"Birdsong: Chọn 1–2 lá bài đưa vào Sắc lệnh Decree (đã thêm {Engine.State.Eyrie.CardsAddedThisTurn}/2).";
+            }
             if (Engine.CurrentTurn == FactionId.EyrieDynasty && Engine.CurrentPhase == TurnPhase.Daylight)
             {
                 var card = EyrieDynastyLogic.CurrentDecreeCard(Engine.State.Eyrie);
-                if (card is null) return "Decree hoàn tất — kết thúc lượt.";
-                return $"Decree: {Engine.State.Eyrie.CursorColumn} với lá {card.Card.Name} ({card.Card.Suit}).";
+                if (card is null) return "Đã hoàn tất Sắc lệnh (Decree) — bấm nút lớn ▶ góc phải dưới để kết thúc lượt!";
+                return Engine.State.Eyrie.CursorColumn switch
+                {
+                    DecreeColumn.Recruit => $"Chọn bãi có tổ Roost (khớp chất {card.Card.Suit}) để tuyển quân.",
+                    DecreeColumn.Move when _selected is null => $"Chọn bãi xuất phát có quân Chim (khớp chất {card.Card.Suit}) để di chuyển.",
+                    DecreeColumn.Move => $"Chọn bãi kề đang sáng xanh để di chuyển {_moveCount} quân Chim.",
+                    DecreeColumn.Battle => $"Chọn bãi có quân địch (khớp chất {card.Card.Suit}) để giao tranh.",
+                    DecreeColumn.Build => $"Chọn bãi bạn kiểm soát chưa có tổ (khớp chất {card.Card.Suit}) để xây Roost.",
+                    _ => $"Decree: {Engine.State.Eyrie.CursorColumn} ({card.Card.Suit})"
+                };
             }
             if (Engine.CurrentTurn == FactionId.LordOfTheHundreds && Engine.CurrentPhase == TurnPhase.Birdsong)
             {

@@ -1,4 +1,6 @@
-@* Khung thông tin góc trái dưới: riêng phe Mèo thiết kế đúng chuẩn 1 chân dung Mèo + vòng nguyệt quế VP + 3 icon dọc (Quân, Gỗ, Bài) *@
+@* Khung thông tin góc trái dưới:
+   - Mèo (Marquise de Cat): khung cam + hình Mèo + vòng nguyệt quế VP + 3 dòng (Quân, Gỗ, Bài dùng chung).
+   - Chim (Eyrie Dynasties): khung xanh lam + hình Tộc Chim + vòng nguyệt quế VP + 2 dòng (Đầu chim số quân, Bài dùng chung). *@
 <div class="my-panel-wrap">
     @if (OwnedFactions.Count > 1)
     {
@@ -23,7 +25,7 @@
                     @onclick="OnOpenBoard">
                 <img class="cat-hero-img" src="@FactionTheme.Cat.Portrait" alt="Marquise de Cat"
                      onerror="@FactionTheme.PortraitOnError(FactionId.MarquiseCat)" />
-                <div class="cat-laurel-vp" style="background-image:url('@FactionTheme.Cat.LaurelVp')"
+                <div class="cat-laurel-vp" style="background-image:url('@FactionTheme.Common.LaurelVp')"
                      title="Điểm chiến thắng: @cat.VictoryPoints / @GameState.VictoryPointsToWin">
                     <span>@cat.VictoryPoints</span>
                 </div>
@@ -44,12 +46,45 @@
                     </span>
                     <span class="cm-num">@WoodOnBoard</span>
                 </div>
-                <div class="cat-metric-row" title="Số thẻ bài đang có trên tay">
+                <div class="cat-metric-row" title="Số thẻ bài đang cầm trên tay">
                     <span class="cm-icon">
                         <span class="cm-fb">🃏</span>
-                        <img src="@FactionTheme.Cat.IconCards" alt="Cards" onerror="@FactionTheme.HideImgOnError" />
+                        <img src="@FactionTheme.Common.IconCards" alt="Cards" onerror="@FactionTheme.HideImgOnError" />
                     </span>
                     <span class="cm-num">@cat.Hand.Count</span>
+                </div>
+            </div>
+        </div>
+    }
+    else if (State is EyrieState eyrie)
+    {
+        <div class="bird-left-card @(IsTurn ? "is-turn" : "")"
+             style="background-image:url('@FactionTheme.Bird.LeftPanelBg')">
+            <button class="cat-hero-btn"
+                    title="Bấm vào hình Tộc Chim để mở Bảng trò chơi Eyrie Dynasties"
+                    @onclick="OnOpenBoard">
+                <img class="cat-hero-img" src="@FactionTheme.Bird.Portrait" alt="Eyrie Dynasties"
+                     onerror="@FactionTheme.PortraitOnError(FactionId.EyrieDynasty)" />
+                <div class="cat-laurel-vp" style="background-image:url('@FactionTheme.Common.LaurelVp')"
+                     title="Điểm chiến thắng: @eyrie.VictoryPoints / @GameState.VictoryPointsToWin">
+                    <span>@eyrie.VictoryPoints</span>
+                </div>
+            </button>
+
+            <div class="cat-metrics">
+                <div class="cat-metric-row" title="Số quân Chim còn trong kho dự bị">
+                    <span class="cm-icon">
+                        <span class="cm-fb">🦅</span>
+                        <img src="@FactionTheme.Bird.IconWarrior" alt="Bird Warriors" onerror="@FactionTheme.HideImgOnError" />
+                    </span>
+                    <span class="cm-num">@eyrie.WarriorSupply</span>
+                </div>
+                <div class="cat-metric-row" title="Số thẻ bài đang cầm trên tay">
+                    <span class="cm-icon">
+                        <span class="cm-fb">🃏</span>
+                        <img src="@FactionTheme.Common.IconCards" alt="Cards" onerror="@FactionTheme.HideImgOnError" />
+                    </span>
+                    <span class="cm-num">@eyrie.Hand.Count</span>
                 </div>
             </div>
         </div>
@@ -71,10 +106,6 @@
                 </div>
                 @switch (State)
                 {
-                    case EyrieState eyrie:
-                        <div class="ms-row" title="Tổ Roost"><span class="ms-ico">🪺</span><span class="ms-val">@eyrie.RoostsPlaced</span></div>
-                        <div class="ms-row" title="Thẻ Decree"><span class="ms-ico">📜</span><span class="ms-val">@eyrie.AllDecreeCards.Count()</span></div>
-                        break;
                     case DuchyState duchy:
                         <div class="ms-row" title="Quân trong Burrow"><span class="ms-ico">🕳</span><span class="ms-val">@BurrowWarriors</span></div>
                         <div class="ms-row" title="Bộ trưởng"><span class="ms-ico">👑</span><span class="ms-val">@duchy.SwayedMinisters.Count</span></div>
@@ -88,12 +119,15 @@
                         <div class="ms-row" title="Hành động"><span class="ms-ico">⚡</span><span class="ms-val">@corvid.ActionsRemaining</span></div>
                         break;
                     case LizardState lz:
-                        <div class="ms-row" title="Outcast"><span class="ms-ico">@FactionHud.SuitIcon(lz.OutcastSuit)</span><span class="ms-val">@(lz.IsHatedOutcast ? "🔥" : "")</span></div>
+                        <div class="ms-row" title="Outcast"><SuitBadge Suit="lz.OutcastSuit" Size="xs" /><span class="ms-val">@(lz.IsHatedOutcast ? "🔥" : "")</span></div>
                         <div class="ms-row" title="Acolytes"><span class="ms-ico">🙏</span><span class="ms-val">@lz.Acolytes</span></div>
                         break;
                 }
                 <div class="ms-row" title="Số lá bài trên tay">
-                    <span class="ms-ico">🃏</span>
+                    <span class="cm-icon mini">
+                        <span class="cm-fb">🃏</span>
+                        <img src="@FactionTheme.Common.IconCards" alt="Cards" onerror="@FactionTheme.HideImgOnError" />
+                    </span>
                     <span class="ms-val">@State.Hand.Count</span>
                 </div>
             </div>

@@ -1,4 +1,6 @@
-@* Bảng phe đầy đủ: riêng phe Mèo (Marquise de Cat) thiết kế đúng chuẩn bố cục bảng gốc Root Digital *@
+@* Bảng phe đầy đủ:
+   - Mèo (Marquise de Cat): bảng màu cam hoàng gia 3 dãy Workshops / Sawmills / Recruiters.
+   - Chim (Eyrie Dynasties): bảng màu xanh đậm gồm cuộn giấy Decree 4 cột (có gạch chéo trắng bước đã đi) + dãy 7 ô Roosts + Crafted Items/Cards + 2 huy hiệu Bài & Quân. *@
 <div class="board-modal-backdrop" @onclick="OnClose">
     @if (State is MarquiseState cat)
     {
@@ -13,7 +15,6 @@
                 <button class="bm-arrow right" title="Xem bảng phe kế tiếp" @onclick="() => Cycle(1)">▶</button>
             }
 
-            @* Header: Hình nhân vật Mèo bên trái + Tên Marquise de Cat + 2 kỹ năng Field Hospital & The Keep *@
             <header class="cbm-header">
                 <div class="cbm-hero">
                     <img src="@FactionTheme.Cat.Portrait" alt="Marquise de Cat"
@@ -52,9 +53,7 @@
 
             <div class="cbm-divider-h"></div>
 
-            @* Thân bảng chia 2 cột Trái / Phải bởi vạch dọc *@
             <div class="cbm-body">
-                @* Cột trái: 3 dãy Workshops / Sawmills / Recruiters + mũi tên chỉ giá gỗ dưới ô chưa xây đầu tiên *@
                 <div class="cbm-tracks">
                     @foreach (var track in CatBoardTracks)
                     {
@@ -108,7 +107,6 @@
 
                 <div class="cbm-divider-v"></div>
 
-                @* Cột phải: Crafted Items, Crafted Cards, và 2 huy hiệu Quân dự bị / Bài trên tay *@
                 <div class="cbm-right">
                     <div class="cbm-slot-group">
                         <div class="cbm-slot-label">Crafted Items</div>
@@ -164,9 +162,223 @@
                         <div class="cbm-badge" title="Số thẻ bài trên tay">
                             <span class="cbm-badge-ico">
                                 <span>🃏</span>
-                                <img src="@FactionTheme.Cat.IconCards" alt="" onerror="@FactionTheme.HideImgOnError" />
+                                <img src="@FactionTheme.Common.IconCards" alt="" onerror="@FactionTheme.HideImgOnError" />
                             </span>
                             <span class="cbm-badge-plaque">@cat.Hand.Count</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            @if (Factions.Count > 1)
+            {
+                <div class="bm-dots">
+                    @foreach (var f in Factions)
+                    {
+                        var target = f;
+                        <button class="bm-dot @(f == Faction ? "active" : "")" title="Xem bảng @TopBanner.FactionName(f)"
+                                @onclick="() => FactionChanged.InvokeAsync(target)">
+                            <img src="@FactionTheme.PortraitUrl(f)" alt="@f" onerror="@FactionTheme.PortraitOnError(f)" />
+                        </button>
+                    }
+                </div>
+            }
+        </section>
+    }
+    else if (State is EyrieState eyrie)
+    {
+        @* Bảng chơi đầy đủ của Tộc Chim (Eyrie Dynasties — đúng y bố cục Hình mẫu 4) *@
+        <section class="bird-board-modal"
+                 style="background-image:url('@FactionTheme.Bird.BoardBg')"
+                 @onclick:stopPropagation="true">
+            <button class="bm-close" title="Đóng bảng phe" @onclick="OnClose">✕</button>
+
+            @if (Factions.Count > 1)
+            {
+                <button class="bm-arrow left" title="Xem bảng phe trước" @onclick="() => Cycle(-1)">◀</button>
+                <button class="bm-arrow right" title="Xem bảng phe kế tiếp" @onclick="() => Cycle(1)">▶</button>
+            }
+
+            @* Header: Hình nhân vật Tộc Chim bên trái + Eyrie Dynasties + Dải giấy da Leader + 2 kỹ năng Lords of the Forest & Disdain for Trade *@
+            <header class="ebm-header">
+                <div class="cbm-hero">
+                    <img src="@FactionTheme.Bird.Portrait" alt="Eyrie Dynasties"
+                         onerror="@FactionTheme.PortraitOnError(FactionId.EyrieDynasty)" />
+                </div>
+
+                <div class="cbm-heading">
+                    <div class="cbm-title-line">
+                        <h2>Eyrie Dynasties</h2>
+                        <span class="ebm-vp-pill">@eyrie.VictoryPoints / @GameState.VictoryPointsToWin VP · @SeatLabel</span>
+                    </div>
+
+                    <div class="ebm-leader-banner">
+                        <strong>Loyal Viziers:</strong> Khởi đầu với 2 Cố vấn trung thành tại cột Recruit &amp; Move — thực thi đủ Sắc lệnh mỗi lượt nếu không sẽ rơi vào vỡ trận (Turmoil).
+                    </div>
+
+                    <div class="cbm-traits">
+                        <div class="cbm-trait">
+                            <div class="cbm-trait-head">
+                                <span class="cbm-trait-ico">
+                                    <span>👑</span>
+                                    <img src="@FactionTheme.Bird.TraitLords" alt="" onerror="@FactionTheme.HideImgOnError" />
+                                </span>
+                                <strong>Lords of the Forest</strong>
+                            </div>
+                            <p>Bạn kiểm soát (Rule) mọi bãi trống nơi bạn có tổng quân và công trình bằng (hoà) đối thủ cao nhất.</p>
+                        </div>
+
+                        <div class="cbm-trait">
+                            <div class="cbm-trait-head">
+                                <span class="cbm-trait-ico">
+                                    <span>🪺</span>
+                                    <img src="@FactionTheme.Bird.TraitDisdain" alt="" onerror="@FactionTheme.HideImgOnError" />
+                                </span>
+                                <strong>Disdain for Trade</strong>
+                            </div>
+                            <p>Vương triều Chim đặt danh dự lãnh thổ lên trên thương mại khi chế tạo vật phẩm.</p>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <div class="ebm-divider-h"></div>
+
+            @* Thân bảng chia 2 nửa: Trái là cuộn giấy Decree 4 cột (gạch chéo trắng bước đã đi), Phải là dãy 7 ô Roosts + Crafted + 2 huy hiệu Bài & Quân *@
+            <div class="ebm-body">
+                @* Cột trái: Cuộn giấy da Decree *@
+                <div class="ebm-decree-area">
+                    <h3 class="ebm-sec-title">Decree</h3>
+
+                    <div class="ebm-scroll-wrap">
+                        <img class="ebm-quill-deco" src="@FactionTheme.Bird.DecreeScroll" alt="" onerror="@FactionTheme.HideImgOnError" />
+
+                        <div class="ebm-parchment-scroll">
+                            @foreach (var col in Enum.GetValues<DecreeColumn>())
+                            {
+                                var cards = eyrie.Decree[col];
+                                bool activeCol = IsCurrentTurnFaction && CurrentPhase == TurnPhase.Daylight &&
+                                                 !eyrie.DecreeCompleted && eyrie.CursorColumn == col;
+
+                                <div class="ebm-scroll-col @(activeCol ? "active" : "")">
+                                    <div class="bdt-seal" style="background-image:url('@FactionTheme.Bird.SealBg')" title="@col">
+                                        <span class="bdt-seal-fb">@FactionTheme.Bird.ColumnFallbackEmoji(col)</span>
+                                        <img src="@FactionTheme.Bird.ColumnIconUrl(col)" alt="@col" onerror="@FactionTheme.HideImgOnError" />
+                                    </div>
+
+                                    <div class="ebm-scroll-suits">
+                                        @for (int i = 0; i < cards.Count; i++)
+                                        {
+                                            var dc = cards[i];
+                                            bool done = IsCurrentTurnFaction && EyrieDynastyLogic.IsCardResolved(eyrie, CurrentPhase, col, i);
+                                            bool current = activeCol && i == eyrie.CursorIndex;
+                                            <SuitBadge Suit="dc.Card.Suit"
+                                                       Size="md"
+                                                       CrossedOut="done"
+                                                       Highlight="current"
+                                                       Title="@($"{col}: {dc.Card.Name} ({dc.Card.Suit}){(done ? " — Đã thực hiện" : "")}")" />
+                                        }
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <div class="ebm-divider-v"></div>
+
+                @* Cột phải: Roosts (7 ô) ở trên + Crafted Items / Cards & 2 huy hiệu Bài / Quân ở dưới *@
+                <div class="ebm-right-area">
+                    <div class="ebm-roosts-block">
+                        <div class="ebm-roosts-head">
+                            <span class="ebm-roost-art">
+                                <span>🪺</span>
+                                <img src="@FactionTheme.Bird.RoostArt" alt="Roost" onerror="@FactionTheme.HideImgOnError" />
+                            </span>
+                            <h3 class="ebm-sec-title">Roosts</h3>
+                        </div>
+
+                        <div class="ebm-roost-squares">
+                            @for (int i = 0; i < EyrieState.MaxRoosts; i++)
+                            {
+                                bool isBuilt = i < eyrie.RoostsPlaced;
+                                bool hasBonusCard = i == 2 || i == 5;
+
+                                <div class="ebm-roost-sq @(isBuilt ? "built" : "locked")"
+                                     title="@(isBuilt ? $"Tổ #{i + 1}: đang trên bản đồ ({EyrieVpTrack[i]} VP mỗi Evening)" : $"Tổ #{i + 1}: đặt lên bàn để đạt {EyrieVpTrack[i]} VP mỗi Evening")">
+                                    <span class="cbm-sq-num">@EyrieVpTrack[i]</span>
+                                    @if (hasBonusCard)
+                                    {
+                                        <span class="cbm-sq-card" title="Rút thêm +1 lá bài ở pha Evening">🃏</span>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="ebm-divider-sub"></div>
+
+                    <div class="ebm-lower-right">
+                        <div class="ebm-crafted-col">
+                            <div class="cbm-slot-group">
+                                <div class="cbm-slot-label">Crafted Items</div>
+                                <div class="ebm-navy-bar">
+                                    @if (eyrie.Items.Count == 0)
+                                    {
+                                        <span class="cbm-bar-empty">—</span>
+                                    }
+                                    else
+                                    {
+                                        @foreach (var it in eyrie.Items)
+                                        {
+                                            <span class="cbm-crafted-chip" title="@it">
+                                                <span>@FactionTheme.ItemEmoji(it)</span>
+                                                <img src="@FactionTheme.ItemIconUrl(it)" alt="@it" onerror="@FactionTheme.HideImgOnError" />
+                                            </span>
+                                        }
+                                    }
+                                </div>
+                            </div>
+
+                            <div class="cbm-slot-group">
+                                <div class="cbm-slot-label">Crafted Cards</div>
+                                <div class="ebm-navy-bar">
+                                    @if (CanCraftInModal && CraftableHandCards.Count > 0)
+                                    {
+                                        @foreach (var c in CraftableHandCards)
+                                        {
+                                            var cardId = c.Id;
+                                            <button class="btn tiny primary"
+                                                    title="Chế tạo @c.Name"
+                                                    @onclick="() => OnCraftCard.InvokeAsync(cardId)">
+                                                🛠 @c.Name
+                                            </button>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <span class="cbm-bar-empty">—</span>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="ebm-side-badges">
+                            <div class="cbm-badge" title="Số thẻ bài trên tay">
+                                <span class="cbm-badge-ico navy">
+                                    <span>🃏</span>
+                                    <img src="@FactionTheme.Common.IconCards" alt="" onerror="@FactionTheme.HideImgOnError" />
+                                </span>
+                                <span class="cbm-badge-plaque navy">@eyrie.Hand.Count</span>
+                            </div>
+
+                            <div class="cbm-badge" title="Số quân Chim còn trong kho dự bị">
+                                <span class="cbm-badge-ico navy">
+                                    <span>🦅</span>
+                                    <img src="@FactionTheme.Bird.IconWarrior" alt="" onerror="@FactionTheme.HideImgOnError" />
+                                </span>
+                                <span class="cbm-badge-plaque navy">@eyrie.WarriorSupply</span>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -228,22 +440,6 @@
                 <div class="bm-main">
                     @switch (State)
                     {
-                        case EyrieState eyrie:
-                            <div class="fb-section">
-                                <div class="fb-sec-title">🪺 Dãy Tổ Chim (Roosts — Ghi điểm mỗi cuối lượt Evening)</div>
-                                <div class="fb-slots">
-                                    @for (int i = 0; i < EyrieState.MaxRoosts; i++)
-                                    {
-                                        bool uncovered = i < eyrie.RoostsPlaced;
-                                        <div class="fb-slot @(uncovered ? "open" : "covered")">
-                                            <span>@EyrieVpTrack[i] VP</span>
-                                            <small>🪺 @(i + 1)</small>
-                                        </div>
-                                    }
-                                </div>
-                            </div>
-                            break;
-
                         case DuchyState duchy:
                             <div class="fb-section">
                                 <div class="fb-sec-title">🏰 Công trình Ngầm & Vương miện Hội đồng</div>
@@ -288,7 +484,7 @@
                                 {
                                     int gCount = lz.GardensPlaced[suit];
                                     <div class="fb-track-row">
-                                        <span class="fb-track-label">@FactionHud.SuitIcon(suit) @suit</span>
+                                        <span class="fb-track-label"><SuitBadge Suit="suit" Size="xs" /> @suit</span>
                                         <div class="fb-slots">
                                             @for (int i = 0; i < LizardState.MaxGardensPerSuit; i++)
                                             {
@@ -302,7 +498,7 @@
                                     </div>
                                 }
                                 <div class="fb-counters">
-                                    <span class="fb-pill">Outcast: <b>@FactionHud.SuitIcon(lz.OutcastSuit) @lz.OutcastSuit @(lz.IsHatedOutcast ? "🔥" : "")</b></span>
+                                    <span class="fb-pill">Outcast: <SuitBadge Suit="lz.OutcastSuit" Size="xs" /> <b>@lz.OutcastSuit @(lz.IsHatedOutcast ? "🔥" : "")</b></span>
                                     <span class="fb-pill">🙏 Acolytes: <b>@lz.Acolytes</b></span>
                                     <span class="fb-pill">💀 Lost Souls: <b>@lz.LostSouls.Count</b></span>
                                 </div>
@@ -356,7 +552,6 @@
 </div>
 
 @code {
-    // Đúng thứ tự từ trên xuống dưới như bảng gốc Marquise de Cat: Workshops → Sawmills → Recruiters
     private static readonly (BuildingType Type, string Label, string FallbackEmoji, int[] Vp)[] CatBoardTracks =
     {
         (BuildingType.Workshop,  "Workshops",  "🔨", new[] { 0, 2, 2, 3, 4, 5 }),
@@ -371,6 +566,8 @@
     [Parameter, EditorRequired] public IReadOnlyList<FactionId> Factions { get; set; } = Array.Empty<FactionId>();
     [Parameter] public string SeatLabel { get; set; } = "";
     [Parameter] public bool IsOwnedByLocal { get; set; }
+    [Parameter] public bool IsCurrentTurnFaction { get; set; }
+    [Parameter] public TurnPhase CurrentPhase { get; set; }
     [Parameter] public bool CanCraftInModal { get; set; }
     [Parameter] public bool HasKeep { get; set; } = true;
     [Parameter] public int BurrowWarriors { get; set; }
@@ -393,11 +590,6 @@
 
     private (string Title, string Text)[] Traits => Faction switch
     {
-        FactionId.EyrieDynasty => new[]
-        {
-            ("🦅 Lords of the Forest", "Kiểm soát (Rule) bãi trống ngay cả khi hoà tổng quân + nhà."),
-            ("📜 Sắc Lệnh & Turmoil", "Phải hoàn thành toàn bộ thẻ Decree từ trái sang phải nếu không sẽ bị vỡ trận.")
-        },
         FactionId.UndergroundDuchy => new[]
         {
             ("🕳 The Burrow", "Hang ngầm ngoài bản đồ luôn do Chuột Chũi kiểm soát, nối tới mọi Tunnel."),

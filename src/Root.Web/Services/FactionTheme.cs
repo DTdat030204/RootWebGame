@@ -5,8 +5,10 @@ using Root.Core.Models;
 namespace Root.Web.Services;
 
 /// <summary>
-/// Quản lý đường dẫn tài nguyên giao diện 2D riêng của từng phe đặt ngay trong wwwroot/models/&lt;phe&gt;/ui/.
-/// Khi người dùng chưa thêm file ảnh 2D nào, hệ thống tự động ẩn thẻ &lt;img&gt; lỗi hoặc dùng hình dự phòng để giao diện luôn sạch đẹp.
+/// Quản lý đồng bộ toàn bộ đường dẫn tài nguyên 2D UI:
+/// - Dùng chung toàn bàn cờ: wwwroot/models/common/ui/ (4 icon tròn chất bài, icon xấp bài, vòng nguyệt quế VP, chiếc ủng Move, thanh kiếm Battle...)
+/// - Riêng từng phe: wwwroot/models/&lt;phe&gt;/ui/ (Mèo: models/cat/ui/, Chim: models/bird/ui/, ...)
+/// Nếu file ảnh chưa được người dùng thêm vào, giao diện tự động fallback mượt mà không bị lỗi ảnh vỡ.
 /// </summary>
 public static class FactionTheme
 {
@@ -21,22 +23,44 @@ public static class FactionTheme
         _ => "cat"
     };
 
-    // --- Đường dẫn 2D UI theo thư mục models/<phe>/ui/ (có fallback tự động) ---
-    public static string UiAsset(FactionId f, string fileName) => $"models/{Folder(f)}/ui/{fileName}";
+    // =========================================================================
+    // 1. TÀI NGUYÊN DÙNG CHUNG TOÀN GAME (wwwroot/models/common/ui/)
+    // =========================================================================
+    public static class Common
+    {
+        public const string SuitFox = "models/common/ui/suit_fox.png";
+        public const string SuitRabbit = "models/common/ui/suit_rabbit.png";
+        public const string SuitMouse = "models/common/ui/suit_mouse.png";
+        public const string SuitBird = "models/common/ui/suit_bird.png";
 
-    public static string PortraitUrl(FactionId f) =>
-        f == FactionId.MarquiseCat ? "models/cat/ui/cat_portrait.png" : $"models/{Folder(f)}/ui/portrait.png";
+        public const string IconCards = "models/common/ui/icon_cards.png";
+        public const string LaurelVp = "models/common/ui/laurel_vp.png";
+        public const string ActMove = "models/common/ui/act_move.png";
+        public const string ActBattle = "models/common/ui/act_battle.png";
+        public const string ActEndTurn = "models/common/ui/act_end_turn.png";
+        public const string ActCancel = "models/common/ui/act_cancel.png";
+        public const string DaylightSun = "models/common/ui/daylight_sun.png";
+        public const string CardBack = "models/common/ui/card_back.png";
 
-    public static string PanelUrl(FactionId f) =>
-        f == FactionId.MarquiseCat ? "models/cat/ui/left_panel_bg.png" : $"models/{Folder(f)}/ui/left_panel_bg.png";
+        public static string SuitIconUrl(Suit suit) => suit switch
+        {
+            Suit.Fox => SuitFox,
+            Suit.Rabbit => SuitRabbit,
+            Suit.Mouse => SuitMouse,
+            Suit.Bird => SuitBird,
+            _ => SuitBird
+        };
+    }
 
-    public static string TrayUrl(FactionId f) =>
-        f == FactionId.MarquiseCat ? "models/cat/ui/action_tray_bg.png" : $"models/{Folder(f)}/ui/action_tray_bg.png";
+    /// <summary>Nếu phe chưa có file riêng trong models/&lt;phe&gt;/ui/, tự động thử tiếp file dùng chung trong models/common/ui/ rồi mới ẩn.</summary>
+    public static string FallbackToCommonOrHide(string commonUrl) =>
+        $"if(!this.dataset.triedCommon){{this.dataset.triedCommon='1';this.src='{commonUrl}';}}else{{this.style.display='none';}}";
 
-    public static string BoardUrl(FactionId f) =>
-        f == FactionId.MarquiseCat ? "models/cat/ui/board_bg.png" : $"models/{Folder(f)}/ui/board_bg.png";
+    public const string HideImgOnError = "this.style.display='none'";
 
-    // --- Các đường dẫn ảnh 2D chuyên biệt của phe Mèo (wwwroot/models/cat/ui/) ---
+    // =========================================================================
+    // 2. TÀI NGUYÊN RIÊNG CỦA PHE MÈO (wwwroot/models/cat/ui/)
+    // =========================================================================
     public static class Cat
     {
         public const string LeftPanelBg = "models/cat/ui/left_panel_bg.png";
@@ -44,18 +68,18 @@ public static class FactionTheme
         public const string LaurelVp = "models/cat/ui/laurel_vp.png";
         public const string IconWarrior = "models/cat/ui/icon_warrior.png";
         public const string IconWood = "models/cat/ui/icon_wood.png";
-        public const string IconCards = "models/cat/ui/icon_cards.png";
+        public const string IconCards = Common.IconCards;
 
         public const string ActionTrayBg = "models/cat/ui/action_tray_bg.png";
-        public const string DaylightSun = "models/cat/ui/daylight_sun.png";
-        public const string ActMove = "models/cat/ui/act_move.png";
+        public const string DaylightSun = Common.DaylightSun;
+        public const string ActMove = Common.ActMove;
         public const string ActBuild = "models/cat/ui/act_build.png";
         public const string ActRecruit = "models/cat/ui/act_recruit.png";
-        public const string ActBattle = "models/cat/ui/act_battle.png";
+        public const string ActBattle = Common.ActBattle;
         public const string ActHawks = "models/cat/ui/act_hawks.png";
         public const string ActOverwork = "models/cat/ui/act_overwork.png";
-        public const string ActEndTurn = "models/cat/ui/act_end_turn.png";
-        public const string ActCancel = "models/cat/ui/act_cancel.png";
+        public const string ActEndTurn = Common.ActEndTurn;
+        public const string ActCancel = Common.ActCancel;
 
         public const string BuildPickerBg = "models/cat/ui/build_picker_bg.png";
         public const string BldWorkshop = "models/cat/ui/bld_workshop.png";
@@ -75,7 +99,60 @@ public static class FactionTheme
         };
     }
 
-    /// <summary>Ảnh dự phòng khi chưa chép cat_portrait.png: dùng ảnh meeple sẵn có trong models/&lt;phe&gt;/.</summary>
+    // =========================================================================
+    // 3. TÀI NGUYÊN RIÊNG CỦA TỘC CHIM (wwwroot/models/bird/ui/)
+    // =========================================================================
+    public static class Bird
+    {
+        public const string LeftPanelBg = "models/bird/ui/left_panel_bg.png";
+        public const string Portrait = "models/bird/ui/bird_portrait.png";
+        public const string IconWarrior = "models/bird/ui/icon_warrior.png";
+        public const string ActBuildRoost = "models/bird/ui/act_build_roost.png";
+
+        public const string MiniDecreeBg = "models/bird/ui/mini_decree_bg.png";
+        public const string SealBg = "models/bird/ui/seal_bg.png";
+        public const string ParchmentColBg = "models/bird/ui/parchment_col_bg.png";
+        public const string FullDecreeBg = "models/bird/ui/full_decree_bg.png";
+        public const string DecreeScroll = "models/bird/ui/decree_scroll.png";
+
+        public const string BoardBg = "models/bird/ui/board_bg.png";
+        public const string RoostArt = "models/bird/ui/roost.png";
+        public const string TraitLords = "models/bird/ui/trait_lords.png";
+        public const string TraitDisdain = "models/bird/ui/trait_disdain.png";
+
+        public static string ColumnIconUrl(DecreeColumn col) => col switch
+        {
+            DecreeColumn.Recruit => IconWarrior,        // Đầu chim dùng chung với số quân
+            DecreeColumn.Move => Common.ActMove,        // Chiếc ủng dùng chung với Mèo
+            DecreeColumn.Battle => Common.ActBattle,    // Thanh kiếm dùng chung
+            DecreeColumn.Build => ActBuildRoost,        // Chiếc búa với cành cây xây tổ
+            _ => IconWarrior
+        };
+
+        public static string ColumnFallbackEmoji(DecreeColumn col) => col switch
+        {
+            DecreeColumn.Recruit => "🦅",
+            DecreeColumn.Move => "🥾",
+            DecreeColumn.Battle => "⚔",
+            DecreeColumn.Build => "🔨🌿",
+            _ => "?"
+        };
+    }
+
+    // =========================================================================
+    // 4. TRA CỨU ĐA HÌNH THEO FACTION
+    // =========================================================================
+    public static string PortraitUrl(FactionId f) => f switch
+    {
+        FactionId.MarquiseCat => Cat.Portrait,
+        FactionId.EyrieDynasty => Bird.Portrait,
+        _ => $"models/{Folder(f)}/ui/portrait.png"
+    };
+
+    public static string PanelUrl(FactionId f) => $"models/{Folder(f)}/ui/left_panel_bg.png";
+    public static string TrayUrl(FactionId f) => $"models/{Folder(f)}/ui/action_tray_bg.png";
+    public static string BoardUrl(FactionId f) => $"models/{Folder(f)}/ui/board_bg.png";
+
     public static string FallbackPortraitUrl(FactionId f) => f switch
     {
         FactionId.MarquiseCat => "models/cat/Cat_meeple.png",
@@ -90,10 +167,8 @@ public static class FactionTheme
     public static string PortraitOnError(FactionId f) =>
         $"this.onerror=null;this.src='{FallbackPortraitUrl(f)}';this.classList.add('fallback');";
 
-    public const string HideImgOnError = "this.style.display='none'";
-
     public static string ItemIconUrl(ItemType item) => $"models/common/ui/item_{item}.png";
-    public static string CardBackUrl => "models/common/ui/card_back.png";
+    public static string CardBackUrl => Common.CardBack;
 
     public static string ItemEmoji(ItemType item) => item switch
     {

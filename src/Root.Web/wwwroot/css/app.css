@@ -1228,3 +1228,468 @@ button.card:disabled { cursor: default; opacity: .92; }
     .cbm-body { grid-template-columns: 1fr; }
     .cbm-divider-v { display: none; }
 }
+
+
+/* ==================================================================
+   SHARED SUIT CIRCLES (models/common/ui/suit_*.png) & EYRIE DYNASTIES UI
+   ================================================================== */
+
+/* 1. Bốn icon tròn đồng bộ của 4 loại chất bài cơ bản + gạch chéo trắng khi đã thực hiện */
+.suit-circle {
+    position: relative;
+    display: inline-grid; place-items: center;
+    border-radius: 50%;
+    border: 2px solid #f4efe4;
+    box-shadow: 0 2px 5px rgba(0,0,0,.45);
+    overflow: hidden; flex-shrink: 0;
+    user-select: none;
+}
+.suit-circle.suit-Fox { background: #c9483b; }
+.suit-circle.suit-Rabbit { background: #dfb84c; }
+.suit-circle.suit-Mouse { background: #dc7e38; }
+.suit-circle.suit-Bird { background: #3b7d8c; }
+
+.suit-circle.size-xs { width: 18px; height: 18px; border-width: 1.5px; font-size: .62rem; }
+.suit-circle.size-sm { width: 26px; height: 26px; border-width: 2px; font-size: .85rem; }
+.suit-circle.size-md { width: 32px; height: 32px; border-width: 2px; font-size: 1.05rem; }
+.suit-circle.size-lg { width: 42px; height: 42px; border-width: 2.5px; font-size: 1.35rem; }
+
+.suit-circle .sc-fb { line-height: 1; filter: drop-shadow(0 1px 1px rgba(0,0,0,.4)); }
+.suit-circle img {
+    position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+}
+
+.suit-circle.current-step {
+    outline: 2.5px solid #fff176;
+    box-shadow: 0 0 12px rgba(255, 241, 118, .95);
+    z-index: 5 !important;
+}
+
+/* Dấu gạch chéo trắng nhỏ nổi bật khi người chơi Tộc Chim đã thực hiện xong bước của lá bài đó */
+.suit-circle.crossed { opacity: .86; }
+.suit-circle .sc-slash {
+    position: absolute;
+    width: 135%; height: 3.2px;
+    background: #ffffff;
+    border-radius: 2px;
+    box-shadow: 0 0 3px rgba(0,0,0,.85);
+    transform: rotate(42deg);
+    z-index: 4;
+    pointer-events: none;
+}
+.suit-circle.size-xs .sc-slash { height: 2px; }
+
+.cm-icon.mini {
+    width: 18px; height: 18px; border-width: 1.5px; font-size: .68rem;
+    display: inline-grid; vertical-align: middle;
+}
+.opp-stat-chip { display: inline-flex; align-items: center; gap: 3px; }
+.fan-suit-pos { position: absolute; top: 9px; left: 7px; z-index: 2; }
+
+/* 2. Góc trái dưới của Tộc Chim (Khung xanh lam + Chân dung + Vòng nguyệt quế VP + 2 dòng Quân & Bài) */
+.bird-left-card {
+    display: flex; align-items: center; gap: 16px;
+    padding: 8px 20px 8px 10px;
+    min-width: 205px; min-height: 118px;
+    background-color: #365799;
+    background-image: radial-gradient(circle at 25% 25%, rgba(126, 168, 248, .25), transparent 65%);
+    background-size: cover; background-position: center;
+    border: 3px solid #10192b; border-radius: 8px;
+    box-shadow: 0 10px 26px rgba(0,0,0,.62), inset 0 0 0 2px rgba(145, 182, 255, .22);
+}
+.bird-left-card.is-turn {
+    box-shadow: 0 0 0 2.5px var(--accent), 0 10px 26px rgba(0,0,0,.68);
+}
+
+/* 3. Bảng Decree Đầy Đủ giữa màn hình ở pha Birdsong (Hình mẫu 2) */
+.bird-decree-overlay {
+    position: absolute; left: 50%; top: 44%; transform: translate(-50%, -50%);
+    z-index: 18;
+    width: min(980px, 94vw);
+    display: flex; flex-direction: column; align-items: center;
+}
+.bdo-banner {
+    position: relative; z-index: 2;
+    margin-bottom: -18px;
+    padding: 6px 46px;
+    background: linear-gradient(180deg, #efe1bc, #d7c18e);
+    color: #16110a;
+    border: 3px solid #1a130a; border-radius: 6px;
+    box-shadow: 0 6px 16px rgba(0,0,0,.55);
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 2rem; font-weight: 800; letter-spacing: .5px;
+}
+
+.bdo-frame {
+    position: relative;
+    width: 100%;
+    padding: 34px 118px 22px 28px;
+    background-color: #274882;
+    background-image: radial-gradient(circle at 50% 30%, rgba(77, 126, 207, .35), rgba(21, 40, 74, .92));
+    background-size: cover; background-position: center;
+    border: 3.5px solid #0e1729; border-radius: 10px;
+    box-shadow: 0 24px 60px rgba(0,0,0,.75);
+}
+.bdo-scroll-deco {
+    position: absolute; left: -24px; bottom: 8px;
+    width: 96px; height: 96px; object-fit: contain;
+    pointer-events: none; z-index: 3;
+}
+
+.bdo-columns {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;
+}
+.bdo-col {
+    display: flex; flex-direction: column; align-items: center; text-align: center;
+}
+
+.bdo-box {
+    position: relative;
+    width: 100%; min-height: 175px;
+    padding: 16px 12px;
+    background: rgba(15, 29, 54, .58);
+    border: 2px solid rgba(255, 255, 255, .82);
+    border-radius: 4px;
+    color: #fff; font: inherit;
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+    cursor: default;
+    transition: background .15s, transform .12s, box-shadow .15s;
+}
+.bdo-box.droppable {
+    cursor: pointer;
+    background: rgba(45, 86, 156, .55);
+    box-shadow: 0 0 0 2px var(--accent), inset 0 0 18px rgba(255, 232, 138, .28);
+}
+.bdo-box.droppable:hover {
+    transform: translateY(-3px);
+    background: rgba(65, 114, 196, .72);
+}
+
+/* 4 hoa văn góc trắng kiểu khung Decree Root Digital */
+.bdo-corner {
+    position: absolute; width: 12px; height: 12px;
+    border: 2px solid #fff; border-radius: 3px; pointer-events: none;
+}
+.bdo-corner.tl { top: -5px; left: -5px; }
+.bdo-corner.tr { top: -5px; right: -5px; }
+.bdo-corner.bl { bottom: -5px; left: -5px; }
+.bdo-corner.br { bottom: -5px; right: -5px; }
+
+.bdo-suits {
+    display: flex; flex-direction: column; gap: 10px; align-items: center; width: 100%;
+}
+.bdo-suit-row {
+    display: flex; align-items: center; gap: 8px;
+}
+.bdo-mult {
+    font-family: Georgia, "Times New Roman", serif;
+    font-style: italic; font-weight: 800; font-size: 1.35rem; color: #fff;
+    text-shadow: 0 2px 4px rgba(0,0,0,.7);
+}
+
+.bdo-col-title {
+    margin-top: 10px;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 1.45rem; font-weight: 700; color: #fff;
+    text-shadow: 0 2px 4px rgba(0,0,0,.65);
+}
+.bdo-col-desc {
+    margin: 4px 0 0;
+    font-family: Georgia, "Times New Roman", serif;
+    font-style: italic; font-size: .86rem; line-height: 1.25;
+    color: #d7e4fc;
+}
+
+.bdo-side-actions {
+    position: absolute; right: 10px; top: 50%; transform: translateY(-42%);
+    display: flex; flex-direction: column; align-items: center; gap: 18px;
+}
+.bdo-collapse-btn {
+    width: 46px; height: 42px; border-radius: 7px;
+    background: #d7c399; color: #1d150b;
+    border: 2.5px solid #161008;
+    box-shadow: 0 4px 10px rgba(0,0,0,.5);
+    font-size: 1.25rem; font-weight: 900; cursor: pointer;
+}
+.bdo-collapse-btn:hover { background: #efe0bd; }
+
+.bdo-footer-hint {
+    margin-top: 8px; padding: 5px 14px;
+    background: rgba(14, 22, 38, .88); border: 1.5px solid rgba(154, 188, 245, .45);
+    border-radius: 999px; font-size: .84rem; color: #eaf1ff;
+    box-shadow: 0 6px 16px rgba(0,0,0,.5);
+}
+.bdo-footer-hint b { color: var(--accent); }
+
+/* 4. Khung Decree Thu Nhỏ ở góc phải dưới (Hình mẫu 1 & 5) */
+.bird-tray-wrap {
+    position: absolute; right: 14px; bottom: 14px; z-index: 14;
+    display: flex; flex-direction: column; align-items: flex-end; gap: 10px;
+}
+.bird-top-mini-tools { display: flex; gap: 8px; }
+.bird-mini-tool-btn {
+    background: #365799; color: #fff;
+    border: 2.5px solid #10192b; border-radius: 8px;
+    padding: 5px 11px; font: inherit; font-weight: 700; font-size: .82rem;
+    box-shadow: 0 4px 12px rgba(0,0,0,.5); cursor: pointer;
+}
+.bird-mini-tool-btn:hover { background: #466cb8; border-color: var(--accent); }
+
+.bird-subpanel {
+    max-width: 340px;
+    background: #2b4a82; color: #f2f6ff;
+    border: 3px solid #10192b; border-radius: 10px;
+    padding: 9px 12px; display: flex; flex-direction: column; gap: 6px;
+    box-shadow: 0 10px 24px rgba(0,0,0,.65);
+}
+
+.bird-decree-tray {
+    position: relative;
+    display: flex; align-items: flex-end; gap: 8px;
+    padding: 24px 10px 10px 10px;
+    background-color: #365899;
+    background-size: cover; background-position: center;
+    border: 3px solid #101829; border-radius: 9px;
+    box-shadow: 0 12px 28px rgba(0,0,0,.65), inset 0 0 0 2px rgba(150, 186, 255, .22);
+}
+.bird-decree-tray.locked { opacity: .82; }
+
+.bird-sun-rays {
+    position: absolute; right: 6px; top: -44px;
+    width: 92px; height: 92px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 241, 140, .92) 32%, rgba(247, 192, 56, .45) 58%, transparent 72%);
+    pointer-events: none; z-index: 0;
+}
+.bird-sun-rays img { width: 100%; height: 100%; object-fit: contain; }
+
+.bdt-cols {
+    display: grid; grid-template-columns: repeat(4, 52px); gap: 6px;
+    position: relative; z-index: 1;
+}
+.bdt-col {
+    position: relative;
+    display: flex; flex-direction: column; align-items: center;
+}
+.bdt-col.droppable { cursor: pointer; }
+.bdt-col.droppable:hover .bdt-parchment {
+    outline: 2.5px solid var(--accent);
+    filter: brightness(1.08);
+}
+.bdt-col.active-col .bdt-parchment {
+    outline: 3px solid #ffffff;
+    box-shadow: 0 0 14px rgba(255, 255, 255, .75);
+}
+
+/* Con dấu tròn màu xanh đậm trên đỉnh mỗi cột */
+.bdt-seal {
+    position: relative; z-index: 3;
+    width: 48px; height: 48px; margin-bottom: -14px;
+    border-radius: 50%;
+    background-color: #1f3b70;
+    background-image: radial-gradient(circle at 35% 30%, #355ea6, #162b52);
+    background-size: contain; background-position: center;
+    border: 2.5px solid #0d172b;
+    box-shadow: 0 3px 7px rgba(0,0,0,.55), inset 0 0 0 2px rgba(132, 170, 240, .28);
+    display: grid; place-items: center; overflow: hidden; flex-shrink: 0;
+}
+.bdt-seal-fb { font-size: 1.25rem; line-height: 1; }
+.bdt-seal img {
+    position: absolute; inset: 4px; width: calc(100% - 8px); height: calc(100% - 8px);
+    object-fit: contain;
+}
+
+/* Ô chữ nhật đứng màu da dưới con dấu chứa các icon tròn chất bài nằm đè lên nhau 1 chút */
+.bdt-parchment {
+    width: 50px; min-height: 92px;
+    padding: 18px 3px 6px;
+    background-color: #bca06a;
+    background-image: linear-gradient(180deg, rgba(0,0,0,.14), transparent 24%);
+    background-size: cover; background-position: center;
+    border: 2px solid #1b140b; border-radius: 4px;
+    display: flex; align-items: center; justify-content: center;
+}
+
+.bdt-suit-stack {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+    padding: 2px 0;
+}
+/* Hiệu ứng các icon tròn chất bài đè nhẹ lên nhau để giữ gọn không gian như Hình mẫu 1 & 5 */
+.bdt-suit-stack .suit-circle {
+    margin: -3px -4px;
+}
+.bdt-suit-stack .suit-circle:first-child {
+    margin-left: -2px;
+}
+
+/* Ô vuông lớn bên phải của Chim (Bỏ qua / Tiếp tục ▶ hoặc Hủy X) */
+.bird-big-slot {
+    position: relative; z-index: 1;
+    width: 96px; height: 96px; padding: 0;
+    background: #c7b186; color: #191209;
+    border: 3px solid #14100a; border-radius: 6px;
+    box-shadow: inset 0 2px 8px rgba(0,0,0,.3);
+    display: grid; place-items: center; cursor: pointer; overflow: hidden;
+    transition: transform .1s, filter .15s, background .15s;
+}
+.bird-big-slot:hover:not(:disabled) { filter: brightness(1.07); transform: scale(1.02); }
+.bird-big-slot.cancel-mode { background: #7c261e; color: #fff; }
+.bird-big-slot:disabled {
+    background: #8a8884; color: #474542;
+    cursor: not-allowed; opacity: .72;
+}
+.bird-big-slot img {
+    position: absolute; inset: 4px; width: calc(100% - 8px); height: calc(100% - 8px);
+    object-fit: contain;
+}
+.bird-play-arrow {
+    font-size: 3.1rem; color: #ffffff;
+    text-shadow: 0 0 2px #000, 0 3px 6px rgba(0,0,0,.75);
+    line-height: 1;
+}
+
+/* 5. Bảng Trò Chơi Đầy Đủ của Tộc Chim (Eyrie Dynasties Player Board — Hình mẫu 4) */
+.bird-board-modal {
+    position: relative; width: min(1080px, 96vw); max-height: 92vh; overflow-y: auto;
+    background-color: #1f3968;
+    background-image: radial-gradient(ellipse at 50% 12%, rgba(72, 118, 199, .38), rgba(19, 36, 68, .96) 75%);
+    background-size: cover; background-position: center;
+    border: 4px solid #0c1424; border-radius: 14px;
+    padding: 20px 62px 18px;
+    box-shadow: 0 28px 70px rgba(0,0,0,.82);
+    color: #eef4ff;
+}
+
+.ebm-header { display: flex; gap: 22px; align-items: center; }
+.ebm-vp-pill {
+    background: rgba(11, 20, 38, .62); border: 1.5px solid rgba(164, 198, 255, .45);
+    border-radius: 999px; padding: 3px 12px; font-weight: 700; font-size: .85rem; color: #ffe79e;
+}
+.ebm-leader-banner {
+    background: #e6d6b3; color: #19130b;
+    border: 2px solid #1c150c; border-radius: 4px;
+    padding: 5px 12px; margin-bottom: 10px;
+    font-family: Georgia, "Times New Roman", serif; font-size: .88rem;
+    box-shadow: 0 3px 8px rgba(0,0,0,.35);
+}
+
+.ebm-divider-h {
+    height: 2.5px; background: #0d182e; border-radius: 2px;
+    margin: 14px 0 16px; opacity: .9;
+}
+
+.ebm-body {
+    display: grid;
+    grid-template-columns: 1fr 2.5px 1.25fr;
+    gap: 22px; align-items: stretch;
+}
+.ebm-divider-v { background: #0d182e; border-radius: 2px; opacity: .85; }
+
+.ebm-sec-title {
+    margin: 0;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 1.85rem; font-weight: 700; color: #fff;
+    text-shadow: 0 2px 4px rgba(0,0,0,.55);
+}
+
+/* Cột trái Bảng Chim: Cuộn giấy da Decree 4 cột */
+.ebm-decree-area {
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+}
+.ebm-scroll-wrap {
+    position: relative; width: 100%; display: flex; justify-content: center;
+}
+.ebm-quill-deco {
+    position: absolute; left: -12px; bottom: -8px;
+    width: 76px; height: 76px; object-fit: contain; pointer-events: none; z-index: 3;
+}
+.ebm-parchment-scroll {
+    display: grid; grid-template-columns: repeat(4, 58px); gap: 4px;
+    padding: 10px 14px 18px;
+    background: linear-gradient(180deg, #e8d8b2, #d8c394);
+    border: 3px solid #17120b; border-radius: 8px;
+    box-shadow: 0 10px 24px rgba(0,0,0,.5);
+    min-height: 230px;
+}
+.ebm-scroll-col {
+    display: flex; flex-direction: column; align-items: center; gap: 16px;
+    border-right: 1px dashed rgba(45, 33, 16, .32);
+    padding: 0 3px;
+}
+.ebm-scroll-col:last-child { border-right: none; }
+.ebm-scroll-col .bdt-seal { margin-bottom: 0; width: 46px; height: 46px; }
+
+.ebm-scroll-suits {
+    display: flex; flex-direction: column; align-items: center;
+}
+.ebm-scroll-suits .suit-circle + .suit-circle {
+    margin-top: -5px;
+}
+
+/* Cột phải Bảng Chim: 7 ô Roosts + Crafted Items/Cards + 2 huy hiệu Bài & Quân */
+.ebm-right-area {
+    display: flex; flex-direction: column; justify-content: space-between; gap: 14px;
+}
+.ebm-roosts-block {
+    display: flex; flex-direction: column; align-items: center; gap: 12px;
+}
+.ebm-roosts-head {
+    display: flex; align-items: center; gap: 12px;
+}
+.ebm-roost-art {
+    position: relative; width: 54px; height: 54px;
+    display: grid; place-items: center; font-size: 2rem;
+}
+.ebm-roost-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+
+.ebm-roost-squares {
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 7px;
+}
+.ebm-roost-sq {
+    position: relative; width: 48px; height: 48px; border-radius: 5px;
+    display: grid; place-items: center;
+    border: 2.5px solid #0e1729;
+    box-shadow: 0 3px 6px rgba(0,0,0,.45);
+}
+.ebm-roost-sq.built {
+    background: #1d2b3a; color: #fff;
+    border: 3px solid #f4efe4;
+    box-shadow: 0 0 0 1.5px #0e1729, 0 4px 10px rgba(0,0,0,.5);
+}
+.ebm-roost-sq.locked {
+    background: #131f36; color: #cddbf5;
+}
+
+.ebm-divider-sub {
+    height: 2px; background: rgba(10, 19, 36, .75); margin: 4px 0;
+}
+
+.ebm-lower-right {
+    display: grid; grid-template-columns: 1fr auto; gap: 18px; align-items: center;
+}
+.ebm-crafted-col { display: flex; flex-direction: column; gap: 12px; }
+.ebm-navy-bar {
+    width: 100%; min-height: 40px;
+    background: rgba(14, 26, 48, .72);
+    border: 2px solid #0c1528; border-radius: 6px;
+    box-shadow: inset 0 2px 6px rgba(0,0,0,.45);
+    padding: 5px 10px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px;
+}
+
+.ebm-side-badges {
+    display: flex; flex-direction: column; gap: 14px;
+}
+.cbm-badge-ico.navy { background: #101d34; border-color: #09101f; }
+.cbm-badge-plaque.navy { background: #142542; border-color: #09101f; }
+
+@media (max-width: 900px) {
+    .bdo-columns { grid-template-columns: repeat(2, 1fr); }
+    .bdo-frame { padding: 26px 16px 84px; }
+    .bdo-side-actions {
+        top: auto; bottom: 10px; right: 16px; transform: none;
+        flex-direction: row;
+    }
+    .bird-board-modal { padding: 16px 20px; }
+    .ebm-body, .ebm-lower-right { grid-template-columns: 1fr; }
+    .ebm-divider-v { display: none; }
+}

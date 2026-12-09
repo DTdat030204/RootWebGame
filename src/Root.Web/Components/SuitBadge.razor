@@ -1,0 +1,27 @@
+@* Icon tròn đồng bộ toàn game cho 4 loại chất bài cơ bản (Fox, Rabbit, Mouse, Bird) từ models/common/ui/suit_*.png *@
+<span class="suit-circle suit-@Suit size-@Size @(CrossedOut ? "crossed" : "") @(Highlight ? "current-step" : "")"
+      title="@(Title ?? Suit.ToString())">
+    <span class="sc-fb">@FallbackGlyph(Suit)</span>
+    <img src="@FactionTheme.Common.SuitIconUrl(Suit)" alt="@Suit" onerror="@FactionTheme.HideImgOnError" />
+    @if (CrossedOut)
+    {
+        <span class="sc-slash" aria-hidden="true"></span>
+    }
+</span>
+
+@code {
+    [Parameter, EditorRequired] public Suit Suit { get; set; }
+    [Parameter] public string Size { get; set; } = "md";
+    [Parameter] public bool CrossedOut { get; set; }
+    [Parameter] public bool Highlight { get; set; }
+    [Parameter] public string? Title { get; set; }
+
+    private static string FallbackGlyph(Suit s) => s switch
+    {
+        Suit.Fox => "🦊",
+        Suit.Rabbit => "🐰",
+        Suit.Mouse => "🐭",
+        Suit.Bird => "🦅",
+        _ => "?"
+    };
+}

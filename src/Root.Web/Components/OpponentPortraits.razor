@@ -1,4 +1,4 @@
-@* Cột ảnh đại diện các phe khác ở góc trái trên (bấm vào bất kỳ icon nào để xem Bảng phe đầy đủ của họ) *@
+@* Cột ảnh đại diện các phe khác ở góc trái trên: dùng đồng bộ icon bài & icon 4 chất bài từ models/common/ui/ *@
 <div class="opponent-strip">
     @foreach (var f in Factions)
     {
@@ -10,7 +10,8 @@
                 @onclick="() => OnOpenBoard.InvokeAsync(faction)">
             <div class="opp-portrait">
                 <img src="@FactionTheme.PortraitUrl(f)" alt="@f" onerror="@FactionTheme.PortraitOnError(f)" />
-                <span class="vp-badge" title="@fs.VictoryPoints điểm chiến thắng">@fs.VictoryPoints</span>
+                <span class="vp-badge" style="background-image:url('@FactionTheme.Common.LaurelVp')"
+                      title="@fs.VictoryPoints điểm chiến thắng">@fs.VictoryPoints</span>
                 @if (isTurn)
                 {
                     <span class="turn-sun" title="Đang tới lượt đi">☀</span>
@@ -19,12 +20,19 @@
 
             <div class="opp-info">
                 <div class="opp-stats">
-                    <span title="Bài trên tay">🃏@fs.Hand.Count</span>
+                    <span class="opp-stat-chip" title="Số thẻ bài trên tay">
+                        <span class="cm-icon mini">
+                            <span class="cm-fb">🃏</span>
+                            <img src="@FactionTheme.Common.IconCards" alt="" onerror="@FactionTheme.HideImgOnError" />
+                        </span>
+                        @fs.Hand.Count
+                    </span>
                     <span title="Quân trong kho">🪖@fs.WarriorSupply</span>
                     @switch (fs)
                     {
-                        case MarquiseState cat:
-                            <span title="Gỗ">🪵@cat.WoodSupply</span>
+                        case MarquiseState:
+                            int wood = Engine.Board.Clearings.Sum(c => c.CountTokens(FactionId.MarquiseCat, TokenType.Wood));
+                            <span title="Gỗ trên bàn">🪵@wood</span>
                             break;
                         case EyrieState eyrie:
                             <span title="Tổ Roost trên bàn">🪺@eyrie.RoostsPlaced</span>
@@ -40,13 +48,15 @@
                             <span title="Plot còn trong kho">🎭@corvid.PlotSupply.Values.Sum()</span>
                             break;
                         case LizardState lz:
-                            <span title="Chất Outcast hiện tại">@FactionHud.SuitIcon(lz.OutcastSuit)@(lz.IsHatedOutcast ? "🔥" : "")</span>
+                            <span class="opp-stat-chip" title="Chất Outcast hiện tại">
+                                <SuitBadge Suit="lz.OutcastSuit" Size="xs" />@(lz.IsHatedOutcast ? "🔥" : "")
+                            </span>
                             <span title="Tín đồ Acolytes">🙏@lz.Acolytes</span>
                             break;
                     }
                 </div>
 
-                @* Riêng phe Chim hiển thị trực tiếp Bảng chính trị (Decree 4 cột) ngay cạnh chân dung *@
+                @* Riêng phe Chim hiển thị trực tiếp Bảng chính trị (Decree 4 cột) với 4 icon tròn chất bài đồng bộ *@
                 @if (fs is EyrieState e)
                 {
                     <div class="mini-decree" title="Bảng Sắc lệnh (Recruit / Move / Battle / Build)">
@@ -55,9 +65,11 @@
                             <div class="md-col">
                                 <span class="md-title">@DecreeShort(col)</span>
                                 <div class="md-dots">
-                                    @foreach (var d in e.Decree[col])
+                                    @for (int i = 0; i < e.Decree[col].Count; i++)
                                     {
-                                        <span class="md-dot suit-@d.Card.Suit" title="@col: @d.Card.Name (@d.Card.Suit)"></span>
+                                        var d = e.Decree[col][i];
+                                        bool done = isTurn && EyrieDynastyLogic.IsCardResolved(e, Engine.CurrentPhase, col, i);
+                                        <SuitBadge Suit="d.Card.Suit" Size="xs" CrossedOut="done" />
                                     }
                                 </div>
                             </div>

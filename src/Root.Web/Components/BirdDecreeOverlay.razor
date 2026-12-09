@@ -1,0 +1,139 @@
+@* Bảng Decree Đầy Đủ của Tộc Chim hiện ra ở đầu lượt (pha Birdsong — Hình mẫu 2) *@
+<div class="bird-decree-overlay">
+    <div class="bdo-banner">Decree</div>
+
+    <div class="bdo-frame" style="background-image:url('@FactionTheme.Bird.FullDecreeBg')">
+        <img class="bdo-scroll-deco" src="@FactionTheme.Bird.DecreeScroll" alt="" onerror="@FactionTheme.HideImgOnError" />
+
+        <div class="bdo-columns">
+            @foreach (var col in Enum.GetValues<DecreeColumn>())
+            {
+                var column = col;
+                var grouped = Eyrie.Decree[column]
+                    .GroupBy(d => d.Card.Suit)
+                    .Select(g => (Suit: g.Key, Count: g.Count()))
+                    .ToList();
+                bool canDropHere = CanAddCard;
+
+                <div class="bdo-col">
+                    <button class="bdo-box @(canDropHere ? "droppable" : "")"
+                            disabled="@(!canDropHere)"
+                            title="@(canDropHere ? $"Bấm để đưa lá bài đang chọn vào cột {column}" : "Hãy chọn 1 lá bài ở quạt bài bên dưới trước")"
+                            @onclick="() => AddSelectedTo(column)">
+                        <span class="bdo-corner tl"></span>
+                        <span class="bdo-corner tr"></span>
+                        <span class="bdo-corner bl"></span>
+                        <span class="bdo-corner br"></span>
+
+                        <div class="bdo-suits">
+                            @foreach (var item in grouped)
+                            {
+                                <div class="bdo-suit-row">
+                                    <SuitBadge Suit="item.Suit" Size="lg" Title="@($"{column}: {item.Suit} ×{item.Count}")" />
+                                    <span class="bdo-mult">x@(item.Count)</span>
+                                </div>
+                            }
+                        </div>
+                    </button>
+
+                    <div class="bdo-col-title">@column</div>
+                    <p class="bdo-col-desc">@ColumnDescription(column)</p>
+                </div>
+            }
+        </div>
+
+        @* Cột nút xác nhận / hủy & nút thu nhỏ xuống góc phải dưới (giống mép phải Hình mẫu 2) *@
+        <div class="bdo-side-actions">
+            <button class="bird-big-slot @(HasSelectedCard ? "cancel-mode" : "end-mode")"
+                    disabled="@(!HasSelectedCard && !CanFinishBirdsong)"
+                    title="@BigButtonTooltip"
+                    @onclick="OnBigButtonClicked">
+                @if (HasSelectedCard)
+                {
+                    <span class="cbs-cancel-x">✕</span>
+                    <img src="@FactionTheme.Common.ActCancel" alt="Cancel" onerror="@FactionTheme.HideImgOnError" />
+                }
+                else
+                {
+                    <span class="bird-play-arrow">▶</span>
+                    <img src="@FactionTheme.Common.ActEndTurn" alt="Confirm Decree" onerror="@FactionTheme.HideImgOnError" />
+                }
+            </button>
+
+            <button class="bdo-collapse-btn"
+                    title="Thu nhỏ bảng Decree xuống góc phải dưới để quan sát bản đồ 3D"
+                    @onclick="OnCollapse">
+                ↘
+            </button>
+        </div>
+    </div>
+
+    <div class="bdo-footer-hint">
+        @if (Eyrie.CardsAddedThisTurn >= 2)
+        {
+            <span>Đã thêm đủ tối đa 2 lá vào Sắc lệnh lượt này — bấm nút lớn bên phải để bắt đầu hành quân (Daylight).</span>
+        }
+        else if (SelectedCard is Card c)
+        {
+            <span>Đang chọn lá <b>@c.Name (@c.Suit)</b> — hãy bấm vào 1 trong 4 khung phía trên để đưa vào Sắc lệnh!</span>
+        }
+        else
+        {
+            <span>Đã thêm <b>@Eyrie.CardsAddedThisTurn/2</b> lá (tối đa 1 lá Chim) — chọn lá bài ở dưới màn hình rồi bấm vào khung hành động.</span>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public EyrieState Eyrie { get; set; } = default!;
+    [Parameter] public int? SelectedCardId { get; set; }
+    [Parameter] public EventCallback<int?> SelectedCardIdChanged { get; set; }
+    [Parameter] public EventCallback<(int CardId, DecreeColumn Column)> OnAddToDecree { get; set; }
+    [Parameter] public EventCallback OnFinishBirdsong { get; set; }
+    [Parameter] public EventCallback OnCollapse { get; set; }
+
+    private Card? SelectedCard =>
+        SelectedCardId is int id ? Eyrie.Hand.FirstOrDefault(c => c.Id == id) : null;
+
+    private bool HasSelectedCard => SelectedCard is not null;
+
+    private bool CanAddCard =>
+        SelectedCard is Card c &&
+        Eyrie.CardsAddedThisTurn < 2 &&
+        !(c.Suit == Suit.Bird && Eyrie.BirdCardsAddedThisTurn >= 1);
+
+    private bool CanFinishBirdsong => Eyrie.CardsAddedThisTurn >= 1 || Eyrie.Hand.Count == 0;
+
+    private string BigButtonTooltip =>
+        HasSelectedCard ? "Bỏ chọn lá bài hiện tại"
+        : CanFinishBirdsong ? "Chốt Sắc lệnh (Decree) & chuyển sang pha Daylight"
+        : "Cần thêm ít nhất 1 lá bài vào Decree trước khi sang Daylight";
+
+    private async Task AddSelectedTo(DecreeColumn col)
+    {
+        if (SelectedCard is not Card c) return;
+        await SelectedCardIdChanged.InvokeAsync(null);
+        await OnAddToDecree.InvokeAsync((c.Id, col));
+    }
+
+    private async Task OnBigButtonClicked()
+    {
+        if (HasSelectedCard)
+        {
+            await SelectedCardIdChanged.InvokeAsync(null);
+        }
+        else if (CanFinishBirdsong)
+        {
+            await OnFinishBirdsong.InvokeAsync();
+        }
+    }
+
+    private static string ColumnDescription(DecreeColumn col) => col switch
+    {
+        DecreeColumn.Recruit => "...warriors in a matching clearing with a roost.",
+        DecreeColumn.Move => "...warriors from a matching clearing.",
+        DecreeColumn.Battle => "...in a matching clearing.",
+        DecreeColumn.Build => "...in a matching clearing you rule without a roost.",
+        _ => ""
+    };
+}

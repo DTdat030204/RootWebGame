@@ -89,7 +89,8 @@ public sealed class EyrieDynastyLogic : IFactionLogic
             eyrie.VictoryPoints += vp;
             if (vp > 0) engine.AddLog($"Chim: +{vp} VP từ {eyrie.RoostsPlaced} Roost.");
         }
-        engine.DrawCards(Id, 1);
+        int drawCount = 1 + (eyrie.RoostsPlaced >= 3 ? 1 : 0) + (eyrie.RoostsPlaced >= 6 ? 1 : 0);
+        engine.DrawCards(Id, drawCount);
     }
 
     // ---------------------------------------------------------------- Birdsong
@@ -256,5 +257,87 @@ public sealed class EyrieDynastyLogic : IFactionLogic
         }
         eyrie.DecreeCompleted = true;
         engine.AddLog($"Chim: TURMOIL! Mất {loss} VP, Decree bị xoá (giữ lại Vizier).");
+    }
+
+    // ---------------------------------------------------------------- UI / Board Query Helpers
+
+    public static bool IsCardResolved(EyrieState eyrie, TurnPhase phase, DecreeColumn column, int index) =>
+        phase == TurnPhase.Daylight &&
+        (eyrie.DecreeCompleted ||
+         column < eyrie.CursorColumn ||
+         (column == eyrie.CursorColumn && index < eyrie.CursorIndex));
+
+    public static IReadOnlyList<int> GetValidMoveOrigins(GameEngine engine)
+    {
+        var eyrie = engine.State.Eyrie;
+        if (CurrentDecreeCard(eyrie) is not { } dc || eyrie.CursorColumn != DecreeColumn.Move)
+            return Array.Empty<int>();
+
+        return engine.Board.Clearings
+            .Where(c => dc.Card.Matches(c.Suit) &&
+                        c.Warriors[FactionId.EyrieDynasty] > 0 &&
+                        engine.Board.NeighborsFor(c.Id, FactionId.EyrieDynasty)
+                            .Any(n => engine.Board.CanMove(FactionId.EyrieDynasty, c.Id, n.Id, 1).Success))
+            .Select(c => c.Id)
+            .ToList();
+    }
+
+    public static IReadOnlyList<int> GetValidMoveTargets(GameEngine engine, int fromId, int count)
+    {
+        var eyrie = engine.State.Eyrie;
+        if (CurrentDecreeCard(eyrie) is not { } dc || eyrie.CursorColumn != DecreeColumn.Move)
+            return Array.Empty<int>();
+        if (!engine.Board.TryGet(fromId, out var from) || !dc.Card.Matches(from.Suit))
+            return Array.Empty<int>();
+
+        return engine.Board.NeighborsFor(fromId, FactionId.EyrieDynasty)
+            .Where(n => engine.Board.CanMove(FactionId.EyrieDynasty, fromId, n.Id, Math.Max(1, count)).Success)
+            .Select(n => n.Id)
+            .ToList();
+    }
+
+    public static IReadOnlyList<int> GetValidCurrentStepClearings(GameEngine engine, int? selectedOrigin = null, int moveCount = 1)
+    {
+        var eyrie = engine.State.Eyrie;
+        if (engine.CurrentPhase != TurnPhase.Daylight || CurrentDecreeCard(eyrie) is not { } dc)
+            return Array.Empty<int>();
+
+        var card = dc.Card;
+        return eyrie.CursorColumn switch
+        {
+            DecreeColumn.Recruit => eyrie.WarriorSupply <= 0
+                ? Array.Empty<int>()
+                : engine.Board.Clearings
+                    .Where(c => card.Matches(c.Suit) && c.HasBuilding(FactionId.EyrieDynasty, BuildingType.Roost))
+                    .Select(c => c.Id)
+                    .ToList(),
+
+            DecreeColumn.Move => selectedOrigin is int fromId &&
+                                 engine.Board.TryGet(fromId, out var fc) &&
+                                 card.Matches(fc.Suit) &&
+                                 fc.Warriors[FactionId.EyrieDynasty] > 0
+                ? GetValidMoveTargets(engine, fromId, Math.Min(moveCount, fc.Warriors[FactionId.EyrieDynasty]))
+                : GetValidMoveOrigins(engine),
+
+            DecreeColumn.Battle => engine.Board.Clearings
+                .Where(c => card.Matches(c.Suit) &&
+                            engine.State.TurnOrder.Any(enemy =>
+                                enemy != FactionId.EyrieDynasty &&
+                                BattleResolver.Validate(engine.State, FactionId.EyrieDynasty, c.Id, enemy).Success))
+                .Select(c => c.Id)
+                .ToList(),
+
+            DecreeColumn.Build => eyrie.RoostsPlaced >= EyrieState.MaxRoosts
+                ? Array.Empty<int>()
+                : engine.Board.Clearings
+                    .Where(c => card.Matches(c.Suit) &&
+                                c.FreeSlots > 0 &&
+                                !c.HasBuilding(BuildingType.Roost) &&
+                                engine.Board.Rules(FactionId.EyrieDynasty, c.Id))
+                    .Select(c => c.Id)
+                    .ToList(),
+
+            _ => Array.Empty<int>()
+        };
     }
 }

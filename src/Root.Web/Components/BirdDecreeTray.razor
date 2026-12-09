@@ -1,0 +1,213 @@
+@* Khung Decree thu nhỏ của Tộc Chim ở góc phải dưới (Hình mẫu 1 & 5):
+   4 con dấu tròn trên 4 ô chữ nhật màu da + các icon chất bài xếp đè lên nhau (gạch chéo trắng khi đã đi xong) + 1 ô vuông lớn *@
+<div class="bird-tray-wrap">
+    @* Nút mở lại bảng Decree đầy đủ khi đang ở pha Birdsong mà người chơi thu nhỏ xuống xem bản đồ *@
+    @if (CanControl && IsMyTurn && Phase == TurnPhase.Birdsong)
+    {
+        <div class="bird-top-mini-tools">
+            <button class="bird-mini-tool-btn" title="Mở rộng bảng Decree đầy đủ giữa màn hình" @onclick="OnExpandFullDecree">
+                📜 Mở Decree
+            </button>
+        </div>
+    }
+
+    @* Khung phụ chỉnh số quân khi đang giải quyết cột Move và đã chọn bãi xuất phát *@
+    @if (CanControl && IsMyTurn && Phase == TurnPhase.Daylight && !Eyrie.DecreeCompleted && Eyrie.CursorColumn == DecreeColumn.Move &&
+         SelectedClearingId is int fromId && Engine.Board.TryGet(fromId, out var fromClearing) && fromClearing.Warriors[FactionId.EyrieDynasty] > 0)
+    {
+        int maxW = fromClearing.Warriors[FactionId.EyrieDynasty];
+        <div class="bird-subpanel">
+            <div class="csp-row">
+                <span>🥾 Số quân Chim đi từ Bãi #@fromId:</span>
+                <div class="csp-stepper">
+                    <button class="btn tiny" disabled="@(MoveCount <= 1)" @onclick="() => SetCount(MoveCount - 1, maxW)">−</button>
+                    <b>@Math.Min(MoveCount, maxW)</b>
+                    <button class="btn tiny" disabled="@(MoveCount >= maxW)" @onclick="() => SetCount(MoveCount + 1, maxW)">+</button>
+                    <button class="btn tiny" @onclick="() => SetCount(maxW, maxW)">Tất cả (@maxW)</button>
+                </div>
+            </div>
+            <div class="csp-hint">👉 Bấm bãi kề đang sáng xanh để di chuyển.</div>
+        </div>
+    }
+
+    @* Khung phụ chọn phe địch khi đang giải quyết cột Battle và có nhiều phe địch *@
+    @if (CanControl && IsMyTurn && Phase == TurnPhase.Daylight && !Eyrie.DecreeCompleted && Eyrie.CursorColumn == DecreeColumn.Battle && EnemyFactions.Count > 1)
+    {
+        <div class="bird-subpanel">
+            <div class="csp-row">
+                <span>⚔ Mục tiêu:</span>
+                @foreach (var enemy in EnemyFactions)
+                {
+                    var target = enemy;
+                    <button class="btn tiny @(TargetDefender == target ? "active" : "")"
+                            @onclick="() => TargetDefenderChanged.InvokeAsync(target)">
+                        @ActionBar.ShortName(target)
+                    </button>
+                }
+            </div>
+        </div>
+    }
+
+    <div class="bird-decree-tray @(!CanControl || !IsMyTurn ? "locked" : "")"
+         style="background-image:url('@FactionTheme.Bird.MiniDecreeBg')">
+
+        @* Mặt trời toả sáng phía sau góc phải trên khi đang trong lượt của Chim *@
+        @if (IsMyTurn)
+        {
+            <div class="bird-sun-rays">
+                <img src="@FactionTheme.Common.DaylightSun" alt="" onerror="@FactionTheme.HideImgOnError" />
+            </div>
+        }
+
+        @* 4 cột Sắc lệnh: con dấu tròn xanh ở trên + ô chữ nhật màu da chứa các icon chất bài xếp chồng ở dưới *@
+        <div class="bdt-cols">
+            @foreach (var col in Enum.GetValues<DecreeColumn>())
+            {
+                var column = col;
+                var cards = Eyrie.Decree[column];
+                bool isActiveCol = IsMyTurn && Phase == TurnPhase.Daylight && !Eyrie.DecreeCompleted && Eyrie.CursorColumn == column;
+                bool canDropInMini = CanControl && IsMyTurn && Phase == TurnPhase.Birdsong && CanAddSelectedToBirdsong;
+
+                <div class="bdt-col @(isActiveCol ? "active-col" : "") @(canDropInMini ? "droppable" : "")"
+                     title="@ColumnTooltip(column, cards.Count, canDropInMini)"
+                     @onclick="() => OnColumnClicked(column)">
+
+                    <div class="bdt-seal" style="background-image:url('@FactionTheme.Bird.SealBg')">
+                        <span class="bdt-seal-fb">@FactionTheme.Bird.ColumnFallbackEmoji(column)</span>
+                        <img src="@FactionTheme.Bird.ColumnIconUrl(column)" alt="@column" onerror="@FactionTheme.HideImgOnError" />
+                    </div>
+
+                    <div class="bdt-parchment" style="background-image:url('@FactionTheme.Bird.ParchmentColBg')">
+                        <div class="bdt-suit-stack">
+                            @for (int i = 0; i < cards.Count; i++)
+                            {
+                                var dc = cards[i];
+                                bool done = IsMyTurn && EyrieDynastyLogic.IsCardResolved(Eyrie, Phase, column, i);
+                                bool isCurrent = isActiveCol && i == Eyrie.CursorIndex;
+                                <SuitBadge Suit="dc.Card.Suit"
+                                           Size="sm"
+                                           CrossedOut="done"
+                                           Highlight="isCurrent"
+                                           Title="@($"{column}: {dc.Card.Name} ({dc.Card.Suit}){(done ? " — Đã thực hiện" : "")}")" />
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        @* Ô vuông lớn bên phải: Hủy thao tác đang chọn (dấu X) hoặc Tiếp tục / Qua lượt (▶) *@
+        <button class="bird-big-slot @(IsCancelState ? "cancel-mode" : "end-mode")"
+                disabled="@(!CanClickBigSlot)"
+                title="@BigSlotTooltip"
+                @onclick="OnBigSlotClicked">
+            @if (IsCancelState)
+            {
+                <span class="cbs-cancel-x">✕</span>
+                <img src="@FactionTheme.Common.ActCancel" alt="Cancel" onerror="@FactionTheme.HideImgOnError" />
+            }
+            else
+            {
+                <span class="bird-play-arrow">▶</span>
+                <img src="@FactionTheme.Common.ActEndTurn" alt="Continue / End Turn" onerror="@FactionTheme.HideImgOnError" />
+            }
+        </button>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public GameEngine Engine { get; set; } = default!;
+    [Parameter] public bool CanControl { get; set; } = true;
+    [Parameter] public int? SelectedClearingId { get; set; }
+    [Parameter] public EventCallback OnCancelSelection { get; set; }
+    [Parameter] public int? SelectedCardId { get; set; }
+    [Parameter] public EventCallback<int?> SelectedCardIdChanged { get; set; }
+    [Parameter] public int MoveCount { get; set; } = 1;
+    [Parameter] public EventCallback<int> MoveCountChanged { get; set; }
+    [Parameter] public FactionId TargetDefender { get; set; }
+    [Parameter] public EventCallback<FactionId> TargetDefenderChanged { get; set; }
+    [Parameter] public EventCallback<(int CardId, DecreeColumn Column)> OnAddToDecree { get; set; }
+    [Parameter] public EventCallback OnExpandFullDecree { get; set; }
+    [Parameter] public EventCallback OnEndPhase { get; set; }
+
+    private EyrieState Eyrie => Engine.State.Eyrie;
+    private TurnPhase Phase => Engine.CurrentPhase;
+    private bool IsMyTurn =>
+        Engine.MatchPhase == MatchPhase.InProgress &&
+        Engine.CurrentTurn == FactionId.EyrieDynasty &&
+        !Engine.State.IsGameOver;
+
+    private IReadOnlyList<FactionId> EnemyFactions =>
+        Engine.State.TurnOrder.Where(f => f != FactionId.EyrieDynasty).ToList();
+
+    private Card? SelectedHandCard =>
+        SelectedCardId is int id ? Eyrie.Hand.FirstOrDefault(c => c.Id == id) : null;
+
+    private bool CanAddSelectedToBirdsong =>
+        SelectedHandCard is Card c &&
+        Eyrie.CardsAddedThisTurn < 2 &&
+        !(c.Suit == Suit.Bird && Eyrie.BirdCardsAddedThisTurn >= 1);
+
+    private bool HasActiveMoveOrigin =>
+        IsMyTurn && Phase == TurnPhase.Daylight && !Eyrie.DecreeCompleted &&
+        Eyrie.CursorColumn == DecreeColumn.Move && SelectedClearingId.HasValue;
+
+    private bool IsCancelState =>
+        CanControl && IsMyTurn && (SelectedHandCard is not null || HasActiveMoveOrigin);
+
+    private bool CanClickBigSlot
+    {
+        get
+        {
+            if (!CanControl || !IsMyTurn) return false;
+            if (IsCancelState) return true;
+            if (Phase == TurnPhase.Birdsong) return Eyrie.CardsAddedThisTurn >= 1 || Eyrie.Hand.Count == 0;
+            return Phase == TurnPhase.Daylight;
+        }
+    }
+
+    private string BigSlotTooltip
+    {
+        get
+        {
+            if (!IsMyTurn) return "Đang chờ tới lượt Tộc Chim";
+            if (IsCancelState) return "Hủy thao tác / bỏ chọn hiện tại";
+            if (Phase == TurnPhase.Birdsong)
+                return Eyrie.CardsAddedThisTurn >= 1
+                    ? "Xong Birdsong — Bắt đầu thực thi Sắc lệnh (Daylight)"
+                    : "Cần đưa ít nhất 1 lá bài vào Decree trước khi sang Daylight";
+            return Eyrie.DecreeCompleted
+                ? "Hoàn tất Sắc lệnh — Kết thúc lượt nhận điểm Roosts!"
+                : "Bỏ qua phần Sắc lệnh còn lại (Cảnh báo: sẽ kích hoạt Vỡ trận TURMOIL!)";
+        }
+    }
+
+    private static string ColumnTooltip(DecreeColumn col, int count, bool canDrop) =>
+        canDrop ? $"Bấm để thêm lá bài đang chọn vào cột {col}" : $"Cột {col} ({count} thẻ)";
+
+    private Task SetCount(int val, int max) =>
+        MoveCountChanged.InvokeAsync(Math.Clamp(val, 1, Math.Max(1, max)));
+
+    private async Task OnColumnClicked(DecreeColumn col)
+    {
+        if (!CanControl || !IsMyTurn || Phase != TurnPhase.Birdsong || SelectedHandCard is not Card c) return;
+        if (!CanAddSelectedToBirdsong) return;
+
+        await SelectedCardIdChanged.InvokeAsync(null);
+        await OnAddToDecree.InvokeAsync((c.Id, col));
+    }
+
+    private async Task OnBigSlotClicked()
+    {
+        if (!CanClickBigSlot) return;
+        if (IsCancelState)
+        {
+            await SelectedCardIdChanged.InvokeAsync(null);
+            await OnCancelSelection.InvokeAsync();
+        }
+        else
+        {
+            await OnEndPhase.InvokeAsync();
+        }
+    }
+}
