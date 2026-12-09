@@ -1,0 +1,33 @@
+@* Khung cảnh báo hầm sập & cháy khi Chuột Chũi mất công trình và bị bãi nhiệm Bộ trưởng (Price of Failure! — Hình mẫu 5) *@
+<div class="board-modal-backdrop" @onclick="OnDismiss">
+    <section class="duchy-pof-modal"
+             style="background-image:url('@FactionTheme.Duchy.PriceOfFailureBg')"
+             @onclick:stopPropagation="true">
+        <div class="dpof-flames" aria-hidden="true"></div>
+
+        <div class="dpof-mine-frame">
+            <div class="dpof-banner">Price of Failure!</div>
+
+            @if (DismissedMinister is MinisterId mId)
+            {
+                var info = MinisterCatalog.Get(mId);
+                <div class="dpof-victim-box" title="@info.Name (@info.Rank)">
+                    <span class="dpof-victim-fb">@FactionTheme.Duchy.MinisterFallbackEmoji(mId)</span>
+                    <img src="@FactionTheme.Duchy.MinisterArt(mId)" alt="@info.Name"
+                         onerror="@FactionTheme.HideImgOnError" />
+                </div>
+                <p class="dpof-caption">
+                    Công trình của Chuột Chũi bị phá huỷ — <b>@info.Name (@info.Rank)</b> đã bị bãi nhiệm@(VpLost > 0 ? $" (−{VpLost} VP)" : "")!
+                </p>
+            }
+
+            <button class="duchy-close-btn" @onclick="OnDismiss">Continue</button>
+        </div>
+    </section>
+</div>
+
+@code {
+    [Parameter] public MinisterId? DismissedMinister { get; set; }
+    [Parameter] public int VpLost { get; set; }
+    [Parameter] public EventCallback OnDismiss { get; set; }
+}

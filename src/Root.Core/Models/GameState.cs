@@ -102,6 +102,11 @@ public sealed class DuchyState : FactionState
     public int FreeBuilds { get; set; }
     public bool SwayedThisTurn { get; set; }
 
+    /// <summary>Đếm số lần Price of Failure xảy ra để giao diện bật thông báo bãi nhiệm Bộ trưởng đồng bộ ở mọi client.</summary>
+    public int PriceOfFailureCount { get; set; }
+    public MinisterId? LastDismissedMinister { get; set; }
+    public int LastPriceOfFailureVpLost { get; set; }
+
     public int TunnelsOnMap => MaxTunnels - TunnelSupply;
 }
 

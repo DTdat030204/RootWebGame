@@ -1981,3 +1981,570 @@ button.card:disabled { cursor: default; opacity: .92; }
     .vbm-traits-three, .vbm-body { grid-template-columns: 1fr; }
     .vbm-divider-v { display: none; }
 }
+
+
+/* ==================================================================
+   UNDERGROUND DUCHY (PHE CHUỘT CHŨI) — Dedicated Root Digital HUD,
+   3-Page Ministers Modal, Revealed Cards, Build Picker, Price of Failure & Full Board
+   ================================================================== */
+
+/* Hoạ tiết nền kẻ caro đỏ-vàng hoàng gia đặc trưng của Chuột Chũi khi chưa thêm ảnh PNG */
+.duchy-checker-bg,
+.duchy-left-card,
+.duchy-action-tray,
+.duchy-build-picker,
+.duchy-ministers-modal,
+.duchy-revealed-modal {
+    background-color: #b45a46;
+    background-image:
+        linear-gradient(45deg, rgba(226, 168, 72, .32) 25%, transparent 25%),
+        linear-gradient(-45deg, rgba(226, 168, 72, .32) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, rgba(226, 168, 72, .32) 75%),
+        linear-gradient(-45deg, transparent 75%, rgba(226, 168, 72, .32) 75%);
+    background-size: 36px 36px;
+    background-position: 0 0, 0 18px, 18px -18px, -18px 0;
+}
+
+/* 1. Khung góc trái dưới của Chuột Chũi (Hình mẫu 2) */
+.duchy-left-wrap {
+    position: relative;
+    display: flex; flex-direction: column; align-items: flex-start;
+}
+.duchy-crown-pillow {
+    position: relative; z-index: 3;
+    margin: 0 0 -10px 6px;
+    width: 58px; height: 38px; padding: 0;
+    background: radial-gradient(ellipse at 50% 72%, #39486b 45%, transparent 72%);
+    border: none; cursor: pointer;
+    display: grid; place-items: center; font-size: 1.55rem;
+    filter: drop-shadow(0 3px 6px rgba(0,0,0,.6));
+    transition: transform .12s;
+}
+.duchy-crown-pillow:hover { transform: scale(1.1) translateY(-2px); }
+.duchy-crown-pillow img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+
+.duchy-left-card {
+    display: flex; align-items: center; gap: 12px;
+    padding: 8px 14px 8px 10px;
+    min-height: 118px;
+    border: 3px solid #1d100a; border-radius: 8px;
+    box-shadow: 0 10px 26px rgba(0,0,0,.65), inset 0 0 0 2px rgba(255, 214, 140, .2);
+}
+.duchy-left-card.is-turn {
+    box-shadow: 0 0 0 2.5px var(--accent), 0 10px 26px rgba(0,0,0,.7);
+}
+
+.duchy-four-grid {
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+    grid-template-rows: repeat(2, auto);
+    gap: 8px 16px;
+}
+.dfg-cell { display: flex; align-items: center; gap: 7px; }
+
+.duchy-left-divider {
+    width: 2.5px; align-self: stretch; margin: 4px 2px;
+    background: #2b160d; border-radius: 2px; opacity: .88;
+}
+
+.duchy-right-btns {
+    display: flex; flex-direction: column; gap: 6px;
+}
+.duchy-sq-btn {
+    position: relative; width: 48px; height: 48px; padding: 0;
+    background: #dcd0b4; color: #1f140b;
+    border: 2.5px solid #1a0f08; border-radius: 5px;
+    box-shadow: inset 0 -2px 5px rgba(0,0,0,.22);
+    display: grid; place-items: center; cursor: pointer;
+    transition: transform .1s, filter .15s;
+}
+.duchy-sq-btn:hover { transform: translateY(-1px); filter: brightness(1.07); }
+.duchy-sq-btn.dark-mole { background: #cbbd9d; color: #16100a; }
+.duchy-sq-btn img {
+    position: absolute; inset: 2px; width: calc(100% - 4px); height: calc(100% - 4px);
+    object-fit: contain;
+}
+.dsb-fb { font-size: 1.15rem; line-height: 1; }
+.duchy-pip {
+    position: absolute; right: -6px; top: -6px; z-index: 3;
+    min-width: 20px; height: 20px; padding: 0 4px; border-radius: 50%;
+    background: var(--accent); color: #1d1206; border: 2px solid #1a0f08;
+    font-weight: 900; font-size: .72rem; display: grid; place-items: center;
+}
+
+/* 2. Khung hành động góc phải dưới của Chuột Chũi (Hình mẫu 3) & Khung chọn Citadel/Market (Hình mẫu 6) */
+.duchy-tray-wrap {
+    position: absolute; right: 14px; bottom: 14px; z-index: 14;
+    display: flex; flex-direction: column; align-items: flex-end; gap: 10px;
+}
+
+.duchy-swayed-strip {
+    display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; max-width: 390px;
+}
+.duchy-min-pill {
+    background: #8c3f2f; color: #fff6e6;
+    border: 2px solid #1e1009; border-radius: 999px;
+    padding: 4px 10px; font: inherit; font-size: .78rem; font-weight: 700;
+    box-shadow: 0 4px 10px rgba(0,0,0,.5); cursor: pointer;
+}
+.duchy-min-pill:hover:not(:disabled) { background: #a84d3a; border-color: var(--accent); }
+.duchy-min-pill.used, .duchy-min-pill:disabled { opacity: .48; cursor: default; filter: grayscale(.6); }
+
+.duchy-subpanel {
+    max-width: 350px;
+    background: #8b4232; color: #fff5e6;
+    border: 3px solid #1c0f08; border-radius: 10px;
+    padding: 9px 12px; display: flex; flex-direction: column; gap: 6px;
+    box-shadow: 0 10px 24px rgba(0,0,0,.68);
+}
+
+/* Khung chọn Citadel hoặc Market (Hình mẫu 6) */
+.duchy-build-picker {
+    display: grid; grid-template-columns: repeat(2, 118px); gap: 14px;
+    padding: 14px 20px;
+    border: 3px solid #1d1008; border-radius: 10px;
+    box-shadow: 0 14px 32px rgba(0,0,0,.72);
+}
+.dbp-col {
+    display: flex; flex-direction: column; align-items: center; gap: 5px;
+    background: rgba(145, 55, 36, .65); color: #fff8ec;
+    border: 2px solid transparent; border-radius: 9px;
+    padding: 8px 8px 10px; cursor: pointer; font: inherit;
+    transition: transform .12s, border-color .15s, background .15s;
+}
+.dbp-col:hover:not(:disabled) {
+    transform: translateY(-2px);
+    background: rgba(175, 68, 45, .82);
+    border-color: rgba(255, 232, 176, .7);
+}
+.dbp-col.selected {
+    border-color: #fff;
+    box-shadow: 0 0 0 2.5px var(--accent);
+    background: rgba(192, 82, 54, .88);
+}
+.dbp-col.exhausted { opacity: .42; cursor: not-allowed; }
+.dbp-title {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 1.15rem; font-weight: 700; color: #fff;
+    text-shadow: 0 2px 4px rgba(0,0,0,.65);
+}
+.dbp-bonus-tag {
+    background: rgba(34, 18, 10, .55); border: 1.5px solid #1c0f08;
+    border-radius: 999px; padding: 1px 8px; font-size: .78rem; font-weight: 800; color: #ffe7b0;
+}
+.dbp-icon-box {
+    position: relative; width: 64px; height: 64px; border-radius: 8px;
+    background: #c86452; border: 2.5px solid #190d06;
+    box-shadow: 0 4px 10px rgba(0,0,0,.45);
+    display: grid; place-items: center; overflow: hidden;
+}
+.dbp-fb { font-size: 2.1rem; }
+.dbp-icon-box img { position: absolute; inset: 3px; width: calc(100% - 6px); height: calc(100% - 6px); object-fit: contain; }
+
+.duchy-action-tray {
+    position: relative;
+    display: flex; align-items: stretch; gap: 10px;
+    padding: 12px;
+    border: 3px solid #1b0f08; border-radius: 9px;
+    box-shadow: 0 12px 28px rgba(0,0,0,.68), inset 0 0 0 2px rgba(255, 214, 140, .2);
+}
+.duchy-action-tray.locked { opacity: .72; }
+
+.duchy-action-counter {
+    position: absolute; right: 12px; top: -26px; z-index: 3;
+    min-width: 42px; height: 42px; padding: 0 7px; border-radius: 50%;
+    background: #b85842; color: #190e06;
+    border: 2.5px solid #1b0f08;
+    box-shadow: 0 3px 8px rgba(0,0,0,.55);
+    display: grid; place-items: center;
+    font-family: Georgia, "Times New Roman", serif;
+    font-weight: 900; font-size: 1.25rem;
+}
+
+.duchy-left-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 52px);
+    grid-template-rows: repeat(2, 52px);
+    gap: 7px;
+}
+.duchy-act-slot {
+    position: relative; width: 52px; height: 52px; padding: 0;
+    background: #a9a5a0; color: #1c120b;
+    border: 2.5px solid #170d06; border-radius: 5px;
+    box-shadow: inset 0 -3px 6px rgba(0,0,0,.22);
+    display: grid; place-items: center; cursor: pointer; overflow: hidden;
+    transition: transform .1s, background .15s, outline .12s;
+}
+.duchy-act-slot:hover:not(:disabled) { transform: translateY(-2px); background: #ccc7c0; }
+.duchy-act-slot.active {
+    background: #fff1cc; outline: 3px solid #fff;
+    box-shadow: 0 0 14px rgba(255, 224, 118, .95); z-index: 3;
+}
+.duchy-act-slot:disabled {
+    background: #77736e; color: #3c3834;
+    cursor: not-allowed; filter: grayscale(.78); opacity: .75;
+}
+.duchy-act-slot img {
+    position: absolute; inset: 2px; width: calc(100% - 4px); height: calc(100% - 4px);
+    object-fit: contain;
+}
+
+.duchy-tray-divider {
+    width: 2.5px; align-self: stretch; margin: 2px;
+    background: #231209; border-radius: 2px; opacity: .9;
+}
+
+.duchy-big-slot {
+    position: relative;
+    width: 110px; height: 111px; padding: 0;
+    background: #a9a5a0; color: #1c120b;
+    border: 3px solid #170d06; border-radius: 6px;
+    box-shadow: inset 0 3px 10px rgba(0,0,0,.35);
+    display: grid; place-items: center; cursor: pointer; overflow: hidden;
+    transition: background .15s, transform .1s;
+}
+.duchy-big-slot:hover:not(:disabled) { background: #beb9b2; transform: scale(1.02); }
+.duchy-big-slot.cancel-mode { background: #7c261e; color: #fff; }
+.duchy-big-slot:disabled { opacity: .55; cursor: not-allowed; }
+.duchy-big-slot img {
+    position: absolute; inset: 4px; width: calc(100% - 8px); height: calc(100% - 8px);
+    object-fit: contain;
+}
+
+/* 3. Hộp thoại 3 Trang Bộ Trưởng (Hình mẫu 4) & Hộp thoại Bài đã Reveal */
+.duchy-ministers-modal, .duchy-revealed-modal {
+    position: relative;
+    width: min(940px, 95vw); max-height: 92vh; overflow-y: auto;
+    border: 4px solid #1a0f08; border-radius: 12px;
+    padding: 22px 58px 18px;
+    box-shadow: 0 28px 70px rgba(0,0,0,.82);
+    display: flex; flex-direction: column; align-items: center; gap: 12px;
+    color: #fff6e8;
+}
+.duchy-revealed-modal { width: min(620px, 94vw); padding: 22px 28px 18px; }
+
+.dmm-banner, .drm-banner {
+    padding: 6px 42px;
+    background: linear-gradient(180deg, #f3e4c2, #dcc799);
+    color: #191108;
+    border: 3px solid #1c1209; border-radius: 6px;
+    box-shadow: 0 5px 14px rgba(0,0,0,.5);
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 1.75rem; font-weight: 700;
+}
+.dmm-subtitle, .drm-sub {
+    margin: 0; text-align: center; font-size: .88rem; color: #fff4df;
+    text-shadow: 0 1px 3px rgba(0,0,0,.7);
+}
+
+.dmm-page-arrow {
+    position: absolute; top: 48%; transform: translateY(-50%);
+    width: 48px; height: 48px; border-radius: 8px;
+    background: #efe3c6; color: #1d1208;
+    border: 3px solid #1a0f08;
+    box-shadow: 0 5px 14px rgba(0,0,0,.55);
+    font-size: 1.45rem; cursor: pointer;
+}
+.dmm-page-arrow:hover { background: #fff; transform: translateY(-50%) scale(1.06); }
+.dmm-page-arrow.left { left: 8px; }
+.dmm-page-arrow.right { right: 8px; }
+
+.dmm-cards-row {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; width: 100%;
+}
+.dmm-card {
+    background: #924836;
+    border: 2.5px solid #2b150c; border-radius: 8px;
+    overflow: hidden; display: flex; flex-direction: column;
+    box-shadow: 0 8px 20px rgba(0,0,0,.5);
+    transition: transform .14s, box-shadow .15s;
+}
+.dmm-card.sway-ready {
+    cursor: pointer;
+    outline: 3px solid var(--accent);
+    box-shadow: 0 0 18px rgba(242, 193, 78, .85);
+}
+.dmm-card.sway-ready:hover { transform: translateY(-4px); }
+.dmm-card.swayed { opacity: .68; }
+
+.dmm-card-top {
+    position: relative;
+    background: #f5dcc8; color: #1d1209;
+    padding: 6px 12px 6px 52px;
+    display: flex; justify-content: flex-end; align-items: center;
+    font-family: Georgia, "Times New Roman", serif; font-weight: 800; font-size: 1rem;
+}
+.dmm-ribbon {
+    position: absolute; left: 10px; top: 4px; z-index: 3;
+    width: 34px; padding: 4px 0 6px;
+    background: #e5c3a8; color: #6e4e3a;
+    border: 2px solid #fff; border-radius: 16px 16px 4px 4px;
+    display: flex; flex-direction: column; align-items: center; line-height: 1;
+    box-shadow: 0 3px 6px rgba(0,0,0,.35);
+}
+.dmm-ribbon-crown { font-size: .9rem; }
+.dmm-chevrons { font-size: .72rem; font-weight: 900; letter-spacing: -1px; }
+
+.dmm-art-area {
+    position: relative; height: 155px;
+    display: grid; place-items: center; overflow: hidden;
+}
+.dmm-art-fb { font-size: 4rem; filter: drop-shadow(0 4px 8px rgba(0,0,0,.5)); }
+.dmm-art-area img {
+    position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; z-index: 1;
+}
+.dmm-desk {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 22px;
+    background: linear-gradient(180deg, #dfbe6f, #b99648);
+    border-top: 2px solid #5c4318; z-index: 2;
+}
+.dmm-swayed-stamp {
+    position: absolute; right: 8px; top: 8px; z-index: 4;
+    background: rgba(28, 74, 32, .92); color: #d8f8d0;
+    border: 1.5px solid #8de07b; border-radius: 6px;
+    padding: 2px 7px; font-size: .72rem; font-weight: 800;
+}
+
+.dmm-card-bottom {
+    background: #f5ebd4; color: #1c130a;
+    padding: 10px 10px 12px; text-align: center; flex: 1;
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 6px;
+}
+.dmm-card-bottom h4 {
+    margin: 0;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 1.1rem; color: #191007;
+}
+.dmm-card-bottom p {
+    margin: 0; font-size: .8rem; line-height: 1.28; color: #362718;
+}
+
+.dmm-hand-picker {
+    width: 100%;
+    background: rgba(28, 15, 9, .68); border: 2px solid #2b150c; border-radius: 9px;
+    padding: 8px 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: .84rem;
+}
+.dmm-hand-chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: #efe2c6; color: #1c1208;
+    border: 2px solid #24140a; border-radius: 7px;
+    padding: 4px 9px; font: inherit; font-weight: 700; cursor: pointer;
+}
+.dmm-hand-chip.picked {
+    background: var(--accent); outline: 2.5px solid #fff;
+}
+
+.dmm-rank-tabs {
+    display: flex; gap: 16px; justify-content: center; flex-wrap: wrap;
+}
+.dmm-tab-col { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.dmm-tab {
+    min-width: 112px; padding: 5px 16px;
+    background: #d8d3cb; color: #1b130b;
+    border: 2.5px solid #181009; border-radius: 5px;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 1.05rem; font-weight: 700; cursor: pointer;
+}
+.dmm-tab.active {
+    background: #fff; outline: 3px solid #fff;
+    box-shadow: 0 0 12px rgba(255,255,255,.75);
+}
+.dmm-tab-meta {
+    font-size: .82rem; font-weight: 800; color: #fff6e0;
+    text-shadow: 0 1px 3px #000; display: flex; gap: 6px;
+}
+.dmm-tab-vp { color: var(--accent); }
+
+.duchy-close-btn {
+    min-width: 116px; padding: 6px 22px;
+    background: #dcd6ce; color: #181109;
+    border: 2.5px solid #170f08; border-radius: 5px;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 1.08rem; font-weight: 700; cursor: pointer;
+    box-shadow: 0 4px 10px rgba(0,0,0,.45);
+}
+.duchy-close-btn:hover { background: #fff; }
+
+.drm-empty {
+    padding: 20px; background: rgba(26, 14, 8, .5); border-radius: 8px;
+    font-style: italic; color: #f5e6cf;
+}
+.drm-cards { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.drm-card {
+    display: flex; align-items: center; gap: 8px;
+    background: #1c1916; color: #fff6e6;
+    border: 2.5px solid #2b1e12; border-radius: 9px;
+    padding: 10px 14px; font-weight: 700;
+    box-shadow: 0 6px 16px rgba(0,0,0,.55);
+}
+
+/* 4. Thông báo Hầm sập & Cháy Price of Failure! (Hình mẫu 5) */
+.duchy-pof-modal {
+    position: relative; width: min(680px, 94vw); min-height: 330px;
+    background-color: #241710;
+    background-size: cover; background-position: center;
+    border: 4px solid #160c06; border-radius: 14px;
+    box-shadow: 0 0 50px rgba(255, 110, 20, .65), 0 28px 70px rgba(0,0,0,.85);
+    padding: 26px 28px 22px;
+    display: grid; place-items: center; overflow: hidden;
+}
+.dpof-flames {
+    position: absolute; inset: 0; pointer-events: none;
+    background:
+        radial-gradient(circle at 20% 15%, rgba(255, 152, 24, .52), transparent 45%),
+        radial-gradient(circle at 80% 18%, rgba(255, 110, 18, .48), transparent 46%),
+        radial-gradient(circle at 50% 0%, rgba(255, 208, 64, .4), transparent 55%);
+}
+.dpof-mine-frame {
+    position: relative; z-index: 2; width: 100%;
+    background: rgba(24, 17, 12, .84);
+    border: 4px solid #5a381d; border-radius: 10px;
+    padding: 20px;
+    display: flex; flex-direction: column; align-items: center; gap: 14px;
+    text-align: center;
+}
+.dpof-banner {
+    margin-top: -36px; padding: 6px 32px;
+    background: #f2e4c3; color: #191008;
+    border: 3px solid #191008; border-radius: 5px;
+    transform: rotate(-1.5deg);
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 1.9rem; font-weight: 800;
+    box-shadow: 0 6px 16px rgba(0,0,0,.6);
+}
+.dpof-victim-box {
+    position: relative; width: 104px; height: 104px; border-radius: 7px;
+    background: #b85645; border: 3px solid #180d06;
+    box-shadow: 0 8px 20px rgba(0,0,0,.65);
+    display: grid; place-items: center; overflow: hidden;
+}
+.dpof-victim-fb { font-size: 3.2rem; }
+.dpof-victim-box img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.dpof-caption { margin: 0; color: #ffeede; font-size: .95rem; }
+.dpof-caption b { color: var(--accent); }
+
+/* 5. Bảng Board Đầy Đủ của Phe Chuột Chũi (Underground Duchy Full Board — Hình mẫu 1) */
+.duchy-board-modal {
+    position: relative; width: min(1100px, 96vw); max-height: 92vh; overflow-y: auto;
+    background-color: #7c3f2e;
+    background-image: radial-gradient(ellipse at 50% 20%, rgba(168, 92, 66, .45), rgba(88, 43, 31, .96) 75%);
+    background-size: cover; background-position: center;
+    border: 4px solid #180d07; border-radius: 14px;
+    padding: 18px 62px 16px;
+    box-shadow: 0 28px 70px rgba(0,0,0,.84);
+    color: #fff6ea;
+}
+
+.dbm-header { display: flex; gap: 22px; align-items: center; }
+.dbm-vp-pill {
+    background: rgba(28, 14, 8, .62); border: 1.5px solid rgba(248, 206, 138, .48);
+    border-radius: 999px; padding: 3px 12px; font-weight: 700; font-size: .85rem; color: #ffe79e;
+}
+.cbm-trait-ico.brown { background: #361c12; border-color: #160a05; }
+.dbm-burrow-counter { margin-top: 6px; display: inline-flex; align-items: center; }
+.cbm-badge-ico.brown { background: #2c170f; border-color: #120804; }
+.cbm-badge-plaque.brown { background: #4a281b; border-color: #160b06; }
+.cbm-badge-ico.sm { width: 42px; height: 42px; font-size: 1.3rem; }
+.cbm-badge-plaque.sm { padding: 4px 14px 4px 16px; font-size: 1.15rem; }
+
+/* Dãy giữa 9 Bộ trưởng (3 + 3 + 3) */
+.dbm-ministers-tier {
+    margin-top: 14px;
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px;
+}
+.dbm-rank-group {
+    display: flex; flex-direction: column; align-items: center; gap: 7px;
+}
+.dbm-portraits-row {
+    display: flex; gap: 8px; justify-content: center;
+}
+.dbm-min-box {
+    position: relative; width: 58px; height: 58px; border-radius: 5px;
+    background: #8a4b2a;
+    border: 2.5px solid #1d1007;
+    box-shadow: 0 3px 8px rgba(0,0,0,.45);
+    display: grid; place-items: center; font-size: 1.6rem; overflow: hidden;
+}
+.dbm-min-box img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.dbm-min-box.swayed {
+    border: 3px solid #f5ebd2;
+    box-shadow: 0 0 0 2px #1d1007, 0 0 12px rgba(255, 232, 162, .75);
+}
+.dbm-min-box.exhausted { filter: grayscale(.65); opacity: .72; }
+
+.dbm-rank-caption {
+    display: flex; align-items: center; gap: 8px;
+}
+.dbm-laurel-plus {
+    width: 34px; height: 34px; border-radius: 50%;
+    background-color: #cbb98a; background-size: contain; background-position: center;
+    border: 2px solid #1c1006; color: #1a1108;
+    font-family: Georgia, "Times New Roman", serif;
+    font-weight: 900; font-size: .92rem;
+    display: grid; place-items: center;
+}
+.dbm-rank-text { font-size: .82rem; line-height: 1.25; }
+.dbm-rank-text em { color: #ebd8be; }
+.dbm-crown-inline {
+    position: relative; display: inline-grid; place-items: center;
+    width: 18px; height: 16px; vertical-align: middle; margin: 0 2px;
+}
+.dbm-crown-inline img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+
+.dbm-divider-h {
+    height: 2.5px; background: #26130b; border-radius: 2px;
+    margin: 14px 0; opacity: .88;
+}
+
+.dbm-bottom {
+    display: grid;
+    grid-template-columns: 1fr 2.5px 1.3fr;
+    gap: 22px; align-items: center;
+}
+.dbm-divider-v { background: #26130b; align-self: stretch; border-radius: 2px; opacity: .85; }
+
+.dbm-buildings-col {
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+}
+.dbm-sec-title {
+    margin: 0;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 1.4rem; font-weight: 700; color: #fff;
+}
+.dbm-bld-row {
+    display: flex; align-items: center; gap: 12px;
+}
+.dbm-bld-label { min-width: 68px; text-align: right; font-size: .9rem; font-weight: 700; }
+.dbm-bld-slots { display: flex; gap: 8px; }
+.dbm-bld-sq {
+    position: relative; width: 46px; height: 46px; border-radius: 5px;
+    background: #be6554; border: 2.5px solid #1a0d06;
+    display: grid; place-items: center; font-size: 1.45rem; overflow: hidden;
+    box-shadow: 0 3px 6px rgba(0,0,0,.45);
+}
+.dbm-bld-sq img { position: absolute; inset: 3px; width: calc(100% - 6px); height: calc(100% - 6px); object-fit: contain; }
+.dbm-bld-sq.built {
+    background: rgba(38, 20, 12, .48);
+    border-style: dashed; opacity: .42;
+}
+
+.dbm-right-col {
+    display: grid; grid-template-columns: 1fr auto; gap: 18px; align-items: center;
+}
+.dbm-brown-bar {
+    width: 100%; min-height: 40px;
+    background: rgba(52, 26, 17, .68);
+    border: 2px solid #221009; border-radius: 6px;
+    box-shadow: inset 0 2px 6px rgba(0,0,0,.45);
+    padding: 5px 10px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px;
+}
+.dbm-stats-cluster {
+    display: grid; grid-template-columns: repeat(2, auto); gap: 12px 14px;
+}
+
+@media (max-width: 900px) {
+    .dmm-cards-row, .dbm-ministers-tier, .dbm-bottom, .dbm-right-col { grid-template-columns: 1fr; }
+    .duchy-board-modal, .duchy-ministers-modal { padding: 16px 20px; }
+    .dbm-divider-v { display: none; }
+}

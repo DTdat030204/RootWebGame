@@ -89,6 +89,90 @@
             </div>
         </div>
     }
+    else if (State is DuchyState duchy)
+    {
+        @* Khung góc trái dưới của Phe Chuột Chũi (Hình mẫu 2):
+           Chân dung Chuột Chũi + 4 icon tròn (Siêu thị Market, Đường hầm Tunnel, Quân dự bị, Citadel)
+           | Đường kẻ dọc | 2 ô vuông: trên là xem bài đã Reveal, dưới là mặt chuột đen xem 3 trang Bộ trưởng *@
+        <div class="duchy-left-wrap">
+            <button class="duchy-crown-pillow"
+                    title="Mở bảng Hội đồng Bộ trưởng để Bổ nhiệm (Sway)"
+                    @onclick="OnOpenDuchyMinisters">
+                <span>👑</span>
+                <img src="@FactionTheme.Duchy.IconCrownPillow" alt="Sway Ministers" onerror="@FactionTheme.HideImgOnError" />
+            </button>
+
+            <div class="duchy-left-card @(IsTurn ? "is-turn" : "")"
+                 style="background-image:url('@FactionTheme.Duchy.LeftPanelBg')">
+                <button class="cat-hero-btn"
+                        title="Bấm vào hình Chuột Chũi để mở Bảng trò chơi Underground Duchy"
+                        @onclick="OnOpenBoard">
+                    <img class="cat-hero-img" src="@FactionTheme.Duchy.Portrait" alt="Underground Duchy"
+                         onerror="@FactionTheme.PortraitOnError(FactionId.UndergroundDuchy)" />
+                    <div class="cat-laurel-vp" style="background-image:url('@FactionTheme.Common.LaurelVp')"
+                         title="Điểm chiến thắng: @duchy.VictoryPoints / @GameState.VictoryPointsToWin">
+                        <span>@duchy.VictoryPoints</span>
+                    </div>
+                </button>
+
+                <div class="duchy-four-grid">
+                    <div class="dfg-cell" title="Số Siêu thị (Market) đang có trên bản đồ: @duchy.BuildingsPlaced[BuildingType.Market]/@DuchyState.MaxBuildingsPerType">
+                        <span class="cm-icon">
+                            <span class="cm-fb">🛢</span>
+                            <img src="@FactionTheme.Duchy.IconMarket" alt="Markets" onerror="@FactionTheme.HideImgOnError" />
+                        </span>
+                        <span class="cm-num">@duchy.BuildingsPlaced[BuildingType.Market]</span>
+                    </div>
+
+                    <div class="dfg-cell" title="Số quân chưa được ra (trong kho): @duchy.WarriorSupply · Quân trong Burrow: @BurrowWarriors">
+                        <span class="cm-icon">
+                            <span class="cm-fb">🐾</span>
+                            <img src="@FactionTheme.Duchy.IconWarrior" alt="Warriors" onerror="@FactionTheme.HideImgOnError" />
+                        </span>
+                        <span class="cm-num">@duchy.WarriorSupply</span>
+                    </div>
+
+                    <div class="dfg-cell" title="Số Đường hầm (Tunnel) còn sẵn sàng: @duchy.TunnelSupply (Đã đào trên bản đồ: @duchy.TunnelsOnMap/@DuchyState.MaxTunnels)">
+                        <span class="cm-icon">
+                            <span class="cm-fb">🚇</span>
+                            <img src="@FactionTheme.Duchy.IconTunnel" alt="Tunnels" onerror="@FactionTheme.HideImgOnError" />
+                        </span>
+                        <span class="cm-num">@duchy.TunnelSupply</span>
+                    </div>
+
+                    <div class="dfg-cell" title="Số Thành luỹ (Citadel) đang có trên bản đồ: @duchy.BuildingsPlaced[BuildingType.Citadel]/@DuchyState.MaxBuildingsPerType">
+                        <span class="cm-icon">
+                            <span class="cm-fb">🏰</span>
+                            <img src="@FactionTheme.Duchy.IconCitadel" alt="Citadels" onerror="@FactionTheme.HideImgOnError" />
+                        </span>
+                        <span class="cm-num">@duchy.BuildingsPlaced[BuildingType.Citadel]</span>
+                    </div>
+                </div>
+
+                <div class="duchy-left-divider"></div>
+
+                <div class="duchy-right-btns">
+                    <button class="duchy-sq-btn"
+                            title="Xem các lá bài đã Reveal trong lượt (@duchy.RevealedCardIds.Count lá — sẽ trả lại về tay ở cuối lượt)"
+                            @onclick="OnOpenDuchyRevealed">
+                        <span class="dsb-fb">🔍🃏</span>
+                        <img src="@FactionTheme.Duchy.BtnRevealedCards" alt="Revealed Cards" onerror="@FactionTheme.HideImgOnError" />
+                        @if (duchy.RevealedCardIds.Count > 0)
+                        {
+                            <span class="duchy-pip">@duchy.RevealedCardIds.Count</span>
+                        }
+                    </button>
+
+                    <button class="duchy-sq-btn dark-mole"
+                            title="Xem 3 trang các Bộ trưởng chưa được bổ nhiệm &amp; Bổ nhiệm (Sway)"
+                            @onclick="OnOpenDuchyMinisters">
+                        <span class="dsb-fb">🐾👑</span>
+                        <img src="@FactionTheme.Duchy.BtnUnswayedMinisters" alt="Unswayed Ministers" onerror="@FactionTheme.HideImgOnError" />
+                    </button>
+                </div>
+            </div>
+        </div>
+    }
     else if (State is CorvidState corvid)
     {
         @* Khung góc trái dưới của Phe Quạ (Hình mẫu 1):
@@ -165,10 +249,6 @@
                 </div>
                 @switch (State)
                 {
-                    case DuchyState duchy:
-                        <div class="ms-row" title="Quân trong Burrow"><span class="ms-ico">🕳</span><span class="ms-val">@BurrowWarriors</span></div>
-                        <div class="ms-row" title="Bộ trưởng"><span class="ms-ico">👑</span><span class="ms-val">@duchy.SwayedMinisters.Count</span></div>
-                        break;
                     case HundredsState hs:
                         <div class="ms-row" title="Command / Prowess"><span class="ms-ico">⚡</span><span class="ms-val">@hs.Command/@hs.Prowess</span></div>
                         <div class="ms-row" title="Mood"><span class="ms-ico">🔥</span><span class="ms-val">@(hs.ActiveMood?.ToString() ?? "—")</span></div>
@@ -199,6 +279,8 @@
     [Parameter] public int BurrowWarriors { get; set; }
     [Parameter] public int WoodOnBoard { get; set; }
     [Parameter] public EventCallback OnOpenBoard { get; set; }
+    [Parameter] public EventCallback OnOpenDuchyRevealed { get; set; }
+    [Parameter] public EventCallback OnOpenDuchyMinisters { get; set; }
 
     private FactionId Faction => State.Id;
 }

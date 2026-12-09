@@ -399,6 +399,231 @@
             }
         </section>
     }
+    else if (State is DuchyState duchy)
+    {
+        @* Bảng Board đầy đủ của Phe Chuột Chũi (Underground Duchy — đúng y bố cục Hình mẫu 1) *@
+        <section class="duchy-board-modal"
+                 style="background-image:url('@FactionTheme.Duchy.BoardBg')"
+                 @onclick:stopPropagation="true">
+            <button class="bm-close" title="Đóng bảng phe" @onclick="OnClose">✕</button>
+
+            @if (Factions.Count > 1)
+            {
+                <button class="bm-arrow left" title="Xem bảng phe trước" @onclick="() => Cycle(-1)">◀</button>
+                <button class="bm-arrow right" title="Xem bảng phe kế tiếp" @onclick="() => Cycle(1)">▶</button>
+            }
+
+            @* Phần trên: Chân dung Chuột Chũi + Underground Duchy + The Burrow (kèm số quân trong hang) + Price of Failure *@
+            <header class="dbm-header">
+                <div class="cbm-hero">
+                    <img src="@FactionTheme.Duchy.Portrait" alt="Underground Duchy"
+                         onerror="@FactionTheme.PortraitOnError(FactionId.UndergroundDuchy)" />
+                </div>
+
+                <div class="cbm-heading">
+                    <div class="cbm-title-line">
+                        <h2>Underground Duchy</h2>
+                        <span class="dbm-vp-pill">@duchy.VictoryPoints / @GameState.VictoryPointsToWin VP · @SeatLabel</span>
+                    </div>
+
+                    <div class="cbm-traits">
+                        <div class="cbm-trait">
+                            <div class="cbm-trait-head">
+                                <span class="cbm-trait-ico brown">
+                                    <span>🕳</span>
+                                    <img src="@FactionTheme.Duchy.TraitBurrow" alt="" onerror="@FactionTheme.HideImgOnError" />
+                                </span>
+                                <strong>The Burrow</strong>
+                            </div>
+                            <div class="dbm-burrow-counter" title="Số quân Chuột Chũi hiện đang đứng trong Hang ngầm The Burrow">
+                                <span class="cbm-badge-ico brown sm">
+                                    <span>🕳</span>
+                                    <img src="@FactionTheme.Duchy.IconBurrow" alt="" onerror="@FactionTheme.HideImgOnError" />
+                                </span>
+                                <span class="cbm-badge-plaque brown sm">@BurrowWarriors</span>
+                            </div>
+                        </div>
+
+                        <div class="cbm-trait">
+                            <div class="cbm-trait-head">
+                                <span class="cbm-trait-ico brown">
+                                    <span>💔</span>
+                                    <img src="@FactionTheme.Duchy.TraitPriceOfFailure" alt="" onerror="@FactionTheme.HideImgOnError" />
+                                </span>
+                                <strong>Price of Failure</strong>
+                            </div>
+                            <p>Khi bất kỳ công trình nào của Chuột Chũi bị phá huỷ, trả lại Bộ trưởng cấp cao nhất đã bổ nhiệm và mất số điểm vương miện tương ứng.</p>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            @* Dãy giữa: 9 Bộ trưởng chia làm 3 cụm (Squires | Nobles | Lords) kèm số Vương miện & Giá bài *@
+            <div class="dbm-ministers-tier">
+                @foreach (var grp in DuchyRankGroups)
+                {
+                    var ministers = MinisterCatalog.All.Values.Where(m => m.Rank == grp.Rank).ToList();
+                    <div class="dbm-rank-group">
+                        <div class="dbm-portraits-row">
+                            @foreach (var m in ministers)
+                            {
+                                bool swayed = duchy.SwayedMinisters.Contains(m.Id);
+                                bool exhausted = duchy.ExhaustedMinisters.Contains(m.Id);
+                                <div class="dbm-min-box @(swayed ? "swayed" : "") @(exhausted ? "exhausted" : "")"
+                                     title="@m.Name (@m.Rank): @m.AbilitySummary @(swayed ? "— ĐÃ BỔ NHIỆM" : "— Chưa bổ nhiệm")">
+                                    <span>@FactionTheme.Duchy.MinisterFallbackEmoji(m.Id)</span>
+                                    <img src="@FactionTheme.Duchy.MinisterArt(m.Id)" alt="@m.Name"
+                                         onerror="@FactionTheme.HideImgOnError" />
+                                </div>
+                            }
+                        </div>
+
+                        <div class="dbm-rank-caption">
+                            <span class="dbm-laurel-plus" style="background-image:url('@FactionTheme.Common.LaurelVp')">+@grp.Vp</span>
+                            <div class="dbm-rank-text">
+                                <div>
+                                    <b>@grp.Title</b>
+                                    <span class="dbm-crown-inline">
+                                        <span>👑</span>
+                                        <img src="@FactionTheme.Duchy.CrownIcon" alt="" onerror="@FactionTheme.HideImgOnError" />
+                                    </span>
+                                    x @duchy.CrownsRemaining[grp.Rank]
+                                </div>
+                                <em>Cost: @grp.CostWords</em>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+
+            <div class="dbm-divider-h"></div>
+
+            @* Phần dưới chia 2 cột: Trái là Buildings (Citadels & Markets); Phải là Crafted Items/Cards + Quân, Bài, Tunnel *@
+            <div class="dbm-bottom">
+                <div class="dbm-buildings-col">
+                    <h3 class="dbm-sec-title">Buildings</h3>
+
+                    <div class="dbm-bld-row">
+                        <span class="dbm-bld-label">Citadels</span>
+                        <div class="dbm-bld-slots">
+                            @for (int i = 0; i < DuchyState.MaxBuildingsPerType; i++)
+                            {
+                                bool built = i < duchy.BuildingsPlaced[BuildingType.Citadel];
+                                <div class="dbm-bld-sq @(built ? "built" : "on-board")"
+                                     title="@(built ? "Citadel đã xây ra bản đồ" : "Citadel còn trên bảng")">
+                                    <span>🏰</span>
+                                    <img src="@FactionTheme.Duchy.BldCitadel" alt="Citadel" onerror="@FactionTheme.HideImgOnError" />
+                                </div>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="dbm-bld-row">
+                        <span class="dbm-bld-label">Markets</span>
+                        <div class="dbm-bld-slots">
+                            @for (int i = 0; i < DuchyState.MaxBuildingsPerType; i++)
+                            {
+                                bool built = i < duchy.BuildingsPlaced[BuildingType.Market];
+                                <div class="dbm-bld-sq @(built ? "built" : "on-board")"
+                                     title="@(built ? "Market đã xây ra bản đồ" : "Market còn trên bảng")">
+                                    <span>🛢</span>
+                                    <img src="@FactionTheme.Duchy.BldMarket" alt="Market" onerror="@FactionTheme.HideImgOnError" />
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <div class="dbm-divider-v"></div>
+
+                <div class="dbm-right-col">
+                    <div class="ebm-crafted-col">
+                        <div class="cbm-slot-group">
+                            <div class="cbm-slot-label">Crafted Items</div>
+                            <div class="dbm-brown-bar">
+                                @if (duchy.Items.Count == 0)
+                                {
+                                    <span class="cbm-bar-empty">—</span>
+                                }
+                                else
+                                {
+                                    @foreach (var it in duchy.Items)
+                                    {
+                                        <span class="cbm-crafted-chip" title="@it">
+                                            <span>@FactionTheme.ItemEmoji(it)</span>
+                                            <img src="@FactionTheme.ItemIconUrl(it)" alt="@it" onerror="@FactionTheme.HideImgOnError" />
+                                        </span>
+                                    }
+                                }
+                            </div>
+                        </div>
+
+                        <div class="cbm-slot-group">
+                            <div class="cbm-slot-label">Crafted Cards</div>
+                            <div class="dbm-brown-bar">
+                                @if (CanCraftInModal && CraftableHandCards.Count > 0)
+                                {
+                                    @foreach (var c in CraftableHandCards)
+                                    {
+                                        var cardId = c.Id;
+                                        <button class="btn tiny primary"
+                                                title="Chế tạo @c.Name (+@c.CraftPoints VP)"
+                                                @onclick="() => OnCraftCard.InvokeAsync(cardId)">
+                                            🛠 @c.Name (+@c.CraftPoints VP)
+                                        </button>
+                                    }
+                                }
+                                else
+                                {
+                                    <span class="cbm-bar-empty">—</span>
+                                }
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="dbm-stats-cluster">
+                        <div class="cbm-badge" title="Số quân Chuột Chũi chưa được ra (trong kho)">
+                            <span class="cbm-badge-ico brown">
+                                <span>🐾</span>
+                                <img src="@FactionTheme.Duchy.IconWarrior" alt="" onerror="@FactionTheme.HideImgOnError" />
+                            </span>
+                            <span class="cbm-badge-plaque brown">@duchy.WarriorSupply</span>
+                        </div>
+
+                        <div class="cbm-badge" title="Số thẻ bài trên tay">
+                            <span class="cbm-badge-ico brown">
+                                <span>🃏</span>
+                                <img src="@FactionTheme.Common.IconCards" alt="" onerror="@FactionTheme.HideImgOnError" />
+                            </span>
+                            <span class="cbm-badge-plaque brown">@duchy.Hand.Count</span>
+                        </div>
+
+                        <div class="cbm-badge" title="Số Đường hầm (Tunnel) còn trên bảng">
+                            <span class="cbm-badge-ico brown">
+                                <span>🚇</span>
+                                <img src="@FactionTheme.Duchy.IconTunnel" alt="" onerror="@FactionTheme.HideImgOnError" />
+                            </span>
+                            <span class="cbm-badge-plaque brown">@duchy.TunnelSupply</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            @if (Factions.Count > 1)
+            {
+                <div class="bm-dots">
+                    @foreach (var f in Factions)
+                    {
+                        var target = f;
+                        <button class="bm-dot @(f == Faction ? "active" : "")" title="Xem bảng @TopBanner.FactionName(f)"
+                                @onclick="() => FactionChanged.InvokeAsync(target)">
+                            <img src="@FactionTheme.PortraitUrl(f)" alt="@f" onerror="@FactionTheme.PortraitOnError(f)" />
+                        </button>
+                    }
+                </div>
+            }
+        </section>
+    }
     else if (State is CorvidState corvid)
     {
         @* Bảng chơi chung đầy đủ của Phe Quạ (Corvid Conspiracy — đúng y bố cục Hình mẫu 3) *@
@@ -614,18 +839,6 @@
                 <div class="bm-main">
                     @switch (State)
                     {
-                        case DuchyState duchy:
-                            <div class="fb-section">
-                                <div class="fb-sec-title">🏰 Công trình Ngầm & Vương miện Hội đồng</div>
-                                <div class="fb-counters">
-                                    <span class="fb-pill">🕳 Quân trong Burrow: <b>@BurrowWarriors</b></span>
-                                    <span class="fb-pill">🚇 Đường hầm Tunnel: <b>@duchy.TunnelsOnMap / @DuchyState.MaxTunnels</b></span>
-                                    <span class="fb-pill">🏰 Citadel: <b>@duchy.BuildingsPlaced[BuildingType.Citadel] / 3</b></span>
-                                    <span class="fb-pill">🏪 Market: <b>@duchy.BuildingsPlaced[BuildingType.Market] / 3</b></span>
-                                </div>
-                            </div>
-                            break;
-
                         case HundredsState hs:
                             <div class="fb-section">
                                 <div class="fb-sec-title">🔥 Kho Báu The Hoard & Tâm Lý Warlord</div>
@@ -722,6 +935,12 @@
     };
 
     private static readonly int[] EyrieVpTrack = { 0, 1, 2, 3, 4, 4, 5 };
+    private static readonly (MinisterRank Rank, string Title, int Vp, string CostWords)[] DuchyRankGroups =
+    {
+        (MinisterRank.Squire, "Squires", 1, "Two Cards"),
+        (MinisterRank.Noble,  "Nobles",  2, "Three Cards"),
+        (MinisterRank.Lord,   "Lords",   3, "Four Cards")
+    };
     private static readonly (PlotType Type, string Description)[] CorvidBoardPlots =
     {
         (PlotType.Bomb, "Khi lật ngửa, xoá sạch toàn bộ quân, công trình & token đối phương tại bãi đó, sau đó tháo token này về lại bảng."),

@@ -1,7 +1,6 @@
 # Tài nguyên giao diện 2D của phe Mèo (`wwwroot/models/cat/ui/`)
 
-Toàn bộ giao diện 2D riêng của **Marquise de Cat** đã được gắn sẵn đường dẫn trỏ trực tiếp vào thư mục `models/cat/ui/` này.
-> **Lưu ý đồng bộ dùng chung**: Các icon dùng chung giữa nhiều phe gồm **4 icon tròn chất bài** (`suit_fox.png`, `suit_rabbit.png`, `suit_mouse.png`, `suit_bird.png`), **xấp thẻ bài** (`icon_cards.png`), **vòng nguyệt quế điểm** (`laurel_vp.png`), **chiếc ủng di chuyển** (`act_move.png`), **thanh kiếm giao tranh** (`act_battle.png`), **mặt trời** (`daylight_sun.png`) và **qua lượt / dấu X** (`act_end_turn.png`, `act_cancel.png`) được đặt tại **`wwwroot/models/common/ui/`** để chỉ cần thêm 1 lần cho toàn bộ các phe!
+Toàn bộ giao diện 2D của **Marquise de Cat** đã được gắn sẵn đường dẫn trỏ trực tiếp vào thư mục `models/cat/ui/` này.
 Bạn chỉ cần lưu ảnh thiết kế `.png` (khuyên dùng nền trong suốt) đúng tên file dưới đây là game tự động nhận ngay (khi chưa có file thì game hiển thị hình/biểu tượng dựng sẵn để bạn vẫn bấm test đầy đủ mọi chức năng).
 
 ## 1. Khung thông tin góc trái dưới (Chân dung + 3 chỉ số)

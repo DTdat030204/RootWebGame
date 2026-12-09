@@ -1,0 +1,212 @@
+@* Hộp thoại xem 3 trang Bộ trưởng chưa được bổ nhiệm & Bổ nhiệm (Sway) Bộ trưởng (Hình mẫu 4)
+   + Hộp thoại xem các lá bài đã Reveal trong lượt (khi bấm ô vuông phía trên ở khung góc trái dưới) *@
+<div class="board-modal-backdrop" @onclick="OnClose">
+    @if (ShowRevealedCardsView)
+    {
+        <section class="duchy-revealed-modal" @onclick:stopPropagation="true">
+            <div class="drm-banner">Revealed Cards</div>
+            <p class="drm-sub">Những lá bài đã lộ (Reveal) để Xây nhà hoặc Bổ nhiệm Bộ trưởng trong lượt này — sẽ tự động trả lại về tay ở cuối lượt (Evening).</p>
+
+            @if (RevealedCards.Count == 0)
+            {
+                <div class="drm-empty">Chưa có lá bài nào được Reveal trong lượt này.</div>
+            }
+            else
+            {
+                <div class="drm-cards">
+                    @foreach (var card in RevealedCards)
+                    {
+                        <div class="drm-card suit-@card.Suit">
+                            <SuitBadge Suit="card.Suit" Size="sm" />
+                            <div class="drm-card-name">@card.Name</div>
+                        </div>
+                    }
+                </div>
+            }
+
+            <button class="duchy-close-btn" @onclick="OnClose">Close</button>
+        </section>
+    }
+    else
+    {
+        <section class="duchy-ministers-modal" @onclick:stopPropagation="true">
+            <div class="dmm-banner">
+                @(CanSwayNow ? "Sway Ministers" : "Unswayed Ministers")
+            </div>
+
+            <div class="dmm-subtitle">
+                @if (CanSwayNow)
+                {
+                    <span>Chọn đúng <b>@CurrentRankRequiredCards</b> lá bài chưa lộ khớp bãi có quân Chuột Chũi bên dưới rồi bấm vào Bộ trưởng để bổ nhiệm (+@CurrentRankVp VP) — Trang @(_pageIndex + 1)/3 (@CurrentRankTitle).</span>
+                }
+                else
+                {
+                    <span>Danh sách Bộ trưởng theo 3 cấp bậc — Trang @(_pageIndex + 1)/3 (@CurrentRankTitle · Vương miện còn: @Duchy.CrownsRemaining[CurrentRank]).</span>
+                }
+            </div>
+
+            @* Nút mũi tên chuyển qua lại giữa 3 trang (Trang 1: Squires, Trang 2: Nobles, Trang 3: Lords) *@
+            <button class="dmm-page-arrow left" title="Trang trước" @onclick="() => ChangePage(-1)">⬅</button>
+            <button class="dmm-page-arrow right" title="Trang tiếp theo (3 Bộ trưởng khác)" @onclick="() => ChangePage(1)">➡</button>
+
+            @* 3 Thẻ Bộ trưởng của trang hiện tại *@
+            <div class="dmm-cards-row">
+                @foreach (var m in CurrentPageMinisters)
+                {
+                    var minister = m;
+                    bool isSwayed = Duchy.SwayedMinisters.Contains(minister.Id);
+                    bool readyToSway = CanSwayNow && !isSwayed &&
+                                       Duchy.CrownsRemaining[minister.Rank] > 0 &&
+                                       _selectedSwayCardIds.Count == minister.RequiredCards;
+
+                    <div class="dmm-card @(isSwayed ? "swayed" : "") @(readyToSway ? "sway-ready" : "")"
+                         @onclick="() => TryClickSwayCard(minister, isSwayed, readyToSway)">
+                        <div class="dmm-card-top">
+                            <div class="dmm-ribbon">
+                                <span class="dmm-ribbon-crown">👑</span>
+                                <span class="dmm-chevrons">@Chevrons(minister.Rank)</span>
+                            </div>
+                            <span class="dmm-rank-label">@minister.Rank</span>
+                        </div>
+
+                        <div class="dmm-art-area">
+                            <span class="dmm-art-fb">@FactionTheme.Duchy.MinisterFallbackEmoji(minister.Id)</span>
+                            <img src="@FactionTheme.Duchy.MinisterArt(minister.Id)" alt="@minister.Name"
+                                 onerror="@FactionTheme.HideImgOnError" />
+                            <div class="dmm-desk"></div>
+                            @if (isSwayed)
+                            {
+                                <div class="dmm-swayed-stamp">✓ Đã bổ nhiệm</div>
+                            }
+                        </div>
+
+                        <div class="dmm-card-bottom">
+                            <h4>⚜ @minister.Name ⚜</h4>
+                            <p>@minister.AbilitySummary</p>
+                            @if (readyToSway)
+                            {
+                                <button class="btn tiny primary"
+                                        @onclick:stopPropagation="true"
+                                        @onclick="() => ConfirmSway(minister.Id)">
+                                    👑 Bổ nhiệm (+@minister.CrownVictoryPoints VP)
+                                </button>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+
+            @* Thanh chọn bài trên tay để lộ khi đang trong lượt Daylight và chưa Sway *@
+            @if (CanSwayNow)
+            {
+                <div class="dmm-hand-picker">
+                    <span>Chọn bài để lộ (@_selectedSwayCardIds.Count/@CurrentRankRequiredCards):</span>
+                    @if (EligibleHandCards.Count == 0)
+                    {
+                        <em>Không còn lá bài chưa lộ nào khớp với bãi đang có quân Chuột Chũi.</em>
+                    }
+                    else
+                    {
+                        @foreach (var card in EligibleHandCards)
+                        {
+                            var cid = card.Id;
+                            bool picked = _selectedSwayCardIds.Contains(cid);
+                            <button class="dmm-hand-chip @(picked ? "picked" : "")"
+                                    @onclick="() => ToggleSwayCard(cid)">
+                                <SuitBadge Suit="card.Suit" Size="xs" /> @card.Name
+                            </button>
+                        }
+                    }
+                </div>
+            }
+
+            @* 3 Tab chuyển trang trực tiếp ở dưới (Squires | Nobles | Lords) *@
+            <div class="dmm-rank-tabs">
+                @for (int i = 0; i < Ranks.Length; i++)
+                {
+                    int pageIdx = i;
+                    var r = Ranks[i];
+                    int vp = r == MinisterRank.Squire ? 1 : r == MinisterRank.Noble ? 2 : 3;
+                    <div class="dmm-tab-col">
+                        <button class="dmm-tab @(_pageIndex == pageIdx ? "active" : "")"
+                                @onclick="() => SetPage(pageIdx)">
+                            @(r)s
+                        </button>
+                        <div class="dmm-tab-meta">
+                            <span>👑 x @Duchy.CrownsRemaining[r]</span>
+                            <span class="dmm-tab-vp">(@vp)</span>
+                        </div>
+                    </div>
+                }
+            </div>
+
+            <button class="duchy-close-btn" @onclick="OnClose">Close</button>
+        </section>
+    }
+</div>
+
+@code {
+    private static readonly MinisterRank[] Ranks = { MinisterRank.Squire, MinisterRank.Noble, MinisterRank.Lord };
+
+    [Parameter, EditorRequired] public GameEngine Engine { get; set; } = default!;
+    [Parameter] public bool ShowRevealedCardsView { get; set; }
+    [Parameter] public bool CanControl { get; set; }
+    [Parameter] public EventCallback<(MinisterId Minister, IReadOnlyList<int> CardIds)> OnSwayMinister { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private int _pageIndex;
+    private readonly HashSet<int> _selectedSwayCardIds = new();
+
+    private DuchyState Duchy => Engine.State.Duchy;
+    private MinisterRank CurrentRank => Ranks[Math.Clamp(_pageIndex, 0, 2)];
+    private string CurrentRankTitle => $"{CurrentRank}s";
+    private int CurrentRankRequiredCards => (int)CurrentRank;
+    private int CurrentRankVp => CurrentRank == MinisterRank.Squire ? 1 : CurrentRank == MinisterRank.Noble ? 2 : 3;
+
+    private bool CanSwayNow =>
+        CanControl &&
+        Engine.MatchPhase == MatchPhase.InProgress &&
+        Engine.CurrentTurn == FactionId.UndergroundDuchy &&
+        Engine.CurrentPhase == TurnPhase.Daylight &&
+        !Duchy.SwayedThisTurn &&
+        !Engine.State.IsGameOver;
+
+    private IReadOnlyList<Card> RevealedCards =>
+        Duchy.Hand.Where(c => Duchy.RevealedCardIds.Contains(c.Id)).ToList();
+
+    private IReadOnlyList<Card> EligibleHandCards =>
+        Duchy.Hand
+            .Where(c => !Duchy.RevealedCardIds.Contains(c.Id) &&
+                        UndergroundDuchyLogic.CanCardMatchDuchyPresence(Engine, c))
+            .ToList();
+
+    private IReadOnlyList<MinisterCard> CurrentPageMinisters =>
+        MinisterCatalog.All.Values.Where(m => m.Rank == CurrentRank).ToList();
+
+    private void ChangePage(int delta) => _pageIndex = (_pageIndex + delta + 3) % 3;
+    private void SetPage(int idx) => _pageIndex = Math.Clamp(idx, 0, 2);
+
+    private void ToggleSwayCard(int cardId)
+    {
+        if (!_selectedSwayCardIds.Remove(cardId))
+            _selectedSwayCardIds.Add(cardId);
+    }
+
+    private Task TryClickSwayCard(MinisterCard m, bool isSwayed, bool readyToSway) =>
+        (!isSwayed && readyToSway) ? ConfirmSway(m.Id) : Task.CompletedTask;
+
+    private async Task ConfirmSway(MinisterId minister)
+    {
+        var ids = _selectedSwayCardIds.ToList();
+        _selectedSwayCardIds.Clear();
+        await OnSwayMinister.InvokeAsync((minister, ids));
+    }
+
+    private static string Chevrons(MinisterRank r) => r switch
+    {
+        MinisterRank.Squire => "⌃",
+        MinisterRank.Noble => "⌃⌃",
+        MinisterRank.Lord => "⌃⌃⌃",
+        _ => "⌃"
+    };
+}

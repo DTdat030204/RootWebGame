@@ -184,12 +184,61 @@ public static class FactionTheme
     }
 
     // =========================================================================
-    // 5. TRA CỨU ĐA HÌNH THEO FACTION
+    // 5. TÀI NGUYÊN RIÊNG CỦA PHE CHUỘT CHŨI (wwwroot/models/duchy/ui/)
+    // =========================================================================
+    public static class Duchy
+    {
+        public const string LeftPanelBg = "models/duchy/ui/left_panel_bg.png";
+        public const string Portrait = "models/duchy/ui/duchy_portrait.png";
+        public const string IconCrownPillow = "models/duchy/ui/icon_crown_pillow.png";
+        public const string IconMarket = "models/duchy/ui/icon_market.png";
+        public const string IconTunnel = "models/duchy/ui/icon_tunnel.png";
+        public const string IconWarrior = "models/duchy/ui/icon_warrior.png";
+        public const string IconCitadel = "models/duchy/ui/icon_citadel.png";
+        public const string BtnRevealedCards = "models/duchy/ui/btn_revealed_cards.png";
+        public const string BtnUnswayedMinisters = "models/duchy/ui/btn_unswayed_ministers.png";
+
+        public const string ActionTrayBg = "models/duchy/ui/action_tray_bg.png";
+        public const string ActBuild = "models/duchy/ui/act_build.png";
+        public const string ActRecruit = "models/duchy/ui/act_recruit.png";
+        public const string ActDig = "models/duchy/ui/act_dig.png";
+
+        public const string BuildPickerBg = "models/duchy/ui/build_picker_bg.png";
+        public const string BldCitadel = "models/duchy/ui/bld_citadel.png";
+        public const string BldMarket = "models/duchy/ui/bld_market.png";
+
+        public const string BoardBg = "models/duchy/ui/board_bg.png";
+        public const string TraitBurrow = "models/duchy/ui/trait_burrow.png";
+        public const string IconBurrow = "models/duchy/ui/icon_burrow.png";
+        public const string TraitPriceOfFailure = "models/duchy/ui/trait_price_of_failure.png";
+        public const string CrownIcon = "models/duchy/ui/crown_icon.png";
+        public const string PriceOfFailureBg = "models/duchy/ui/price_of_failure_bg.png";
+
+        public static string MinisterArt(MinisterId id) => $"models/duchy/ui/min_{id}.png";
+
+        public static string MinisterFallbackEmoji(MinisterId id) => id switch
+        {
+            MinisterId.Foremole => "👷",
+            MinisterId.Captain => "⚔",
+            MinisterId.Marshal => "🥾",
+            MinisterId.Brigadier => "🛡",
+            MinisterId.Banker => "💰",
+            MinisterId.Mayor => "🎩",
+            MinisterId.DuchessOfMud => "👸",
+            MinisterId.BaronOfDirt => "🫅",
+            MinisterId.EarlOfStone => "🏰",
+            _ => "🐾"
+        };
+    }
+
+    // =========================================================================
+    // 6. TRA CỨU ĐA HÌNH THEO FACTION
     // =========================================================================
     public static string PortraitUrl(FactionId f) => f switch
     {
         FactionId.MarquiseCat => Cat.Portrait,
         FactionId.EyrieDynasty => Bird.Portrait,
+        FactionId.UndergroundDuchy => Duchy.Portrait,
         FactionId.CorvidConspiracy => Corvid.Portrait,
         _ => $"models/{Folder(f)}/ui/portrait.png"
     };

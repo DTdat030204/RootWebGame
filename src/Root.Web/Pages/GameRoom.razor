@@ -53,7 +53,7 @@
                                           my == Engine.CurrentTurn &&
                                           Session.CanLocalPlayerControl(my);
 
-                @* Góc trái dưới: khung thông tin phe mình (riêng Mèo hiển thị Chân dung + Vòng nguyệt quế VP + 3 dòng Quân / Gỗ / Bài) *@
+                @* Góc trái dưới: khung thông tin phe mình *@
                 <MyFactionPanel State="myState"
                                 OwnedFactions="LocalOwnedFactions"
                                 OnSwitchMyFaction="SwitchPinnedMyFaction"
@@ -61,7 +61,9 @@
                                 IsTurn="@(my == Engine.CurrentTurn)"
                                 BurrowWarriors="@Engine.Board.Burrow.Warriors[FactionId.UndergroundDuchy]"
                                 WoodOnBoard="@woodOnBoard"
-                                OnOpenBoard="() => OpenBoard(my)" />
+                                OnOpenBoard="() => OpenBoard(my)"
+                                OnOpenDuchyRevealed="() => _duchyPopup = DuchyPopupKind.RevealedCards"
+                                OnOpenDuchyMinisters="() => _duchyPopup = DuchyPopupKind.Ministers" />
 
                 @* Giữa cạnh dưới: các lá bài đang cầm xòe hình quạt *@
                 <HandFan Cards="myState.Hand"
@@ -120,6 +122,21 @@
                                         OnEndPhase="EndPhase" />
                     }
                 }
+                else if (my == FactionId.UndergroundDuchy)
+                {
+                    <DuchyActionTray Engine="Engine"
+                                     CanControl="@Session.CanLocalPlayerControl(FactionId.UndergroundDuchy)"
+                                     Mode="_mode" ModeChanged="SetMode"
+                                     SelectedClearingId="_selected"
+                                     SelectedCardId="_activeHandCardId"
+                                     @bind-MoveCount="_moveCount"
+                                     @bind-BuildType="_buildType"
+                                     @bind-TargetDefender="_targetDefender"
+                                     OnRecruit="InstantRecruit"
+                                     OnSelectBurrow="SelectBurrowFromHudAsync"
+                                     OnUseMinister="UseDuchyMinisterFull"
+                                     OnEndTurn="EndPhase" />
+                }
                 else if (my == FactionId.CorvidConspiracy)
                 {
                     <CorvidActionTray Engine="Engine"
@@ -143,6 +160,26 @@
                     };
                     <ItemTray Items="myState.Items" Faction="my" ActionsRemaining="remActions" />
                 }
+            }
+
+            @* Hộp thoại 3 trang Bộ trưởng chưa bổ nhiệm / Bổ nhiệm (Sway) & xem bài đã Reveal của Chuột Chũi *@
+            @if (_duchyPopup != DuchyPopupKind.None)
+            {
+                <DuchyMinistersModal Engine="Engine"
+                                     ShowRevealedCardsView="@(_duchyPopup == DuchyPopupKind.RevealedCards)"
+                                     CanControl="@Session.CanLocalPlayerControl(FactionId.UndergroundDuchy)"
+                                     OnSwayMinister="SwayMinisterFromModal"
+                                     OnClose="() => _duchyPopup = DuchyPopupKind.None" />
+            }
+
+            @* Hộp thoại cảnh báo Price of Failure! khi Chuột Chũi mất công trình và bị bãi nhiệm Bộ trưởng *@
+            @if (Engine.State.TurnOrder.Contains(FactionId.UndergroundDuchy) &&
+                 Engine.State.Duchy.PriceOfFailureCount > _seenPriceOfFailureCount &&
+                 Engine.State.Duchy.LastDismissedMinister.HasValue)
+            {
+                <DuchyPriceOfFailureModal DismissedMinister="Engine.State.Duchy.LastDismissedMinister"
+                                          VpLost="Engine.State.Duchy.LastPriceOfFailureVpLost"
+                                          OnDismiss="() => _seenPriceOfFailureCount = Engine.State.Duchy.PriceOfFailureCount" />
             }
 
             @* Bảng phe đầy đủ khi bấm vào icon phe mình ở góc trái hoặc icon người chơi khác *@
@@ -267,10 +304,10 @@
                 }
             </div>
 
-            @* Khi đang ở lượt của Mèo, Chim hoặc Quạ trong trận, mọi thao tác đã nằm ở giao diện riêng góc phải dưới nên ẩn thanh ActionBar phía trên *@
+            @* Khi đang ở lượt của Mèo, Chim, Chuột Chũi hoặc Quạ trong trận, mọi thao tác đã nằm ở giao diện riêng góc phải dưới nên ẩn thanh ActionBar phía trên *@
             @if (Engine.MatchPhase == MatchPhase.BoardSetup ||
                  Engine.State.IsGameOver ||
-                 (Engine.CurrentTurn is not (FactionId.MarquiseCat or FactionId.EyrieDynasty or FactionId.CorvidConspiracy)) ||
+                 (Engine.CurrentTurn is not (FactionId.MarquiseCat or FactionId.EyrieDynasty or FactionId.UndergroundDuchy or FactionId.CorvidConspiracy)) ||
                  !Session.CanLocalPlayerControl(Engine.CurrentTurn))
             {
                 <ActionBar Engine="Engine"
@@ -307,6 +344,8 @@
     private PlotType _selectedPlotType = PlotType.Bomb;
     private FactionId _targetDefender = FactionId.EyrieDynasty;
 
+    private enum DuchyPopupKind { None, RevealedCards, Ministers }
+
     private FactionId? _trackedTurn;
     private TurnPhase? _trackedTurnPhase;
     private MatchPhase? _trackedMatchPhase;
@@ -314,6 +353,8 @@
     private FactionId? _pinnedMyFaction;
     private bool _showLog;
     private bool _birdDecreeCollapsed;
+    private DuchyPopupKind _duchyPopup;
+    private int _seenPriceOfFailureCount;
 
     private GameEngine? Engine => Session.Engine;
 
@@ -424,6 +465,22 @@
         if (Engine.CurrentTurn == FactionId.EyrieDynasty && Engine.CurrentPhase == TurnPhase.Daylight)
         {
             return EyrieDynastyLogic.GetValidCurrentStepClearings(Engine, _selected, _moveCount);
+        }
+
+        if (Engine.CurrentTurn == FactionId.UndergroundDuchy && Engine.CurrentPhase == TurnPhase.Daylight)
+        {
+            return _mode switch
+            {
+                InteractionMode.Build => UndergroundDuchyLogic.GetValidBuildClearings(Engine, _buildType),
+                InteractionMode.Dig => UndergroundDuchyLogic.GetValidDigClearings(Engine, _activeHandCardId),
+                InteractionMode.Move when _selected is int dFrom &&
+                                          Engine.Board.TryGetNode(dFrom, out var fn) &&
+                                          fn.Warriors[FactionId.UndergroundDuchy] > 0
+                    => UndergroundDuchyLogic.GetValidMoveTargets(Engine, dFrom, Math.Min(_moveCount, fn.Warriors[FactionId.UndergroundDuchy])),
+                InteractionMode.Move => UndergroundDuchyLogic.GetValidMoveOrigins(Engine),
+                InteractionMode.Battle => UndergroundDuchyLogic.GetValidBattleClearings(Engine),
+                _ => Enumerable.Empty<int>()
+            };
         }
 
         if (Engine.CurrentTurn == FactionId.CorvidConspiracy && Engine.CurrentPhase == TurnPhase.Daylight)
@@ -560,8 +617,10 @@
         switch (_mode)
         {
             case InteractionMode.Move when _selected is int from && from != clearingId:
-                int maxFrom = Engine.Board.TryGet(from, out var srcNode) ? srcNode.Warriors[me] : _moveCount;
-                int actualMove = me == FactionId.MarquiseCat ? Math.Clamp(_moveCount, 1, Math.Max(1, maxFrom)) : _moveCount;
+                int maxFrom = Engine.Board.TryGetNode(from, out var srcNode) ? srcNode.Warriors[me] : _moveCount;
+                int actualMove = me is FactionId.MarquiseCat or FactionId.UndergroundDuchy or FactionId.CorvidConspiracy
+                    ? Math.Clamp(_moveCount, 1, Math.Max(1, maxFrom))
+                    : _moveCount;
                 if (Session.Apply(new MoveAction(me, from, clearingId, actualMove, _includeWarlord)))
                 {
                     if (Engine.CurrentTurn == FactionId.MarquiseCat && Engine.State.Marquise.HasPendingMarchMove)
@@ -572,27 +631,27 @@
                     else
                     {
                         _selected = null;
-                        if (me is FactionId.MarquiseCat or FactionId.CorvidConspiracy)
+                        if (me is FactionId.MarquiseCat or FactionId.UndergroundDuchy or FactionId.CorvidConspiracy)
                             _mode = InteractionMode.None;
                     }
                 }
                 else
                 {
                     _selected = clearingId;
-                    if (Engine.Board.TryGet(clearingId, out var altOrigin) && altOrigin.Warriors[me] > 0)
+                    if (Engine.Board.TryGetNode(clearingId, out var altOrigin) && altOrigin.Warriors[me] > 0)
                         _moveCount = Math.Clamp(_moveCount, 1, altOrigin.Warriors[me]);
                 }
                 break;
 
             case InteractionMode.Move:
                 _selected = _selected == clearingId ? null : clearingId;
-                if (_selected is int pickedId && Engine.Board.TryGet(pickedId, out var pickedNode) && pickedNode.Warriors[me] > 0)
+                if (_selected is int pickedId && Engine.Board.TryGetNode(pickedId, out var pickedNode) && pickedNode.Warriors[me] > 0)
                     _moveCount = Math.Clamp(_moveCount, 1, pickedNode.Warriors[me]);
                 break;
 
             case InteractionMode.Battle:
                 if (Session.Apply(new BattleAction(me, clearingId, PickDefenderAt(clearingId, me))) &&
-                    me is FactionId.MarquiseCat or FactionId.CorvidConspiracy)
+                    me is FactionId.MarquiseCat or FactionId.UndergroundDuchy or FactionId.CorvidConspiracy)
                     _mode = InteractionMode.None;
                 _selected = clearingId;
                 break;
@@ -605,7 +664,8 @@
                     FactionId.LizardCult => BuildingType.Garden,
                     _ => _buildType
                 };
-                if (Session.Apply(new BuildAction(me, clearingId, type)) && me == FactionId.MarquiseCat)
+                if (Session.Apply(new BuildAction(me, clearingId, type)) &&
+                    me is FactionId.MarquiseCat or FactionId.UndergroundDuchy)
                     _mode = InteractionMode.None;
                 _selected = clearingId;
                 break;
@@ -625,7 +685,11 @@
                 break;
 
             case InteractionMode.Dig:
-                Session.Apply(new DigAction(me, clearingId, _activeHandCardId));
+                if (Session.Apply(new DigAction(me, clearingId, _activeHandCardId)))
+                {
+                    _activeHandCardId = null;
+                    _mode = InteractionMode.None;
+                }
                 _selected = clearingId;
                 break;
 
@@ -822,6 +886,11 @@
             _mode = InteractionMode.None;
             _selected = null;
             _activeHandCardId = null;
+            if (Engine.MatchPhase == MatchPhase.Lobby)
+            {
+                _seenPriceOfFailureCount = 0;
+                _duchyPopup = DuchyPopupKind.None;
+            }
             if (Engine.CurrentTurn == FactionId.EyrieDynasty && Engine.CurrentPhase == TurnPhase.Birdsong)
                 _birdDecreeCollapsed = false;
             SyncDefaultsForTurn();
@@ -848,8 +917,17 @@
     private void SwayMinister((MinisterId Minister, IReadOnlyList<int> CardIds) args) =>
         Session.Apply(new SwayMinisterAction(FactionId.UndergroundDuchy, args.Minister, args.CardIds));
 
+    private void SwayMinisterFromModal((MinisterId Minister, IReadOnlyList<int> CardIds) args)
+    {
+        if (Session.Apply(new SwayMinisterAction(FactionId.UndergroundDuchy, args.Minister, args.CardIds)))
+            _duchyPopup = DuchyPopupKind.None;
+    }
+
     private void UseMinister(MinisterId minister) =>
         Session.Apply(new UseMinisterAction(FactionId.UndergroundDuchy, minister));
+
+    private void UseDuchyMinisterFull((MinisterId Minister, int? CardId, MinisterId? Copied) args) =>
+        Session.Apply(new UseMinisterAction(FactionId.UndergroundDuchy, args.Minister, args.CardId, args.Copied));
 
     private void SelectMood(MoodType mood) =>
         Session.Apply(new SelectMoodAction(FactionId.LordOfTheHundreds, mood));

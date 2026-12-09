@@ -344,4 +344,68 @@ public sealed class UndergroundDuchyLogic : IFactionLogic
             .OrderBy(c => c.Suit == Suit.Bird ? 1 : 0)
             .FirstOrDefault();
     }
+
+    // ---------------------------------------------------------------- UI / Board Query Helpers
+
+    public static IReadOnlyList<int> GetValidBuildClearings(GameEngine engine, BuildingType building)
+    {
+        var duchy = engine.State.Duchy;
+        if (!duchy.BuildingsPlaced.TryGetValue(building, out int placed) || placed >= DuchyState.MaxBuildingsPerType)
+            return Array.Empty<int>();
+
+        return engine.Board.Clearings
+            .Where(c => c.FreeSlots > 0 &&
+                        engine.Board.Rules(FactionId.UndergroundDuchy, c.Id) &&
+                        FindMatchingUnrevealedCard(duchy, c.Suit, null) is not null)
+            .Select(c => c.Id)
+            .ToList();
+    }
+
+    public static IReadOnlyList<int> GetValidDigClearings(GameEngine engine, int? selectedCardId = null)
+    {
+        var duchy = engine.State.Duchy;
+        if (duchy.TunnelSupply <= 0) return Array.Empty<int>();
+
+        return engine.Board.Clearings
+            .Where(c => !c.HasToken(FactionId.UndergroundDuchy, TokenType.Tunnel) &&
+                        FindMatchingUnrevealedCard(duchy, c.Suit, selectedCardId) is not null)
+            .Select(c => c.Id)
+            .ToList();
+    }
+
+    public static IReadOnlyList<int> GetValidMoveOrigins(GameEngine engine)
+    {
+        var origins = new List<int>();
+        if (engine.Board.Burrow.Warriors[FactionId.UndergroundDuchy] > 0 &&
+            engine.Board.NeighborsFor(Clearing.BurrowId, FactionId.UndergroundDuchy)
+                .Any(n => engine.Board.CanMove(FactionId.UndergroundDuchy, Clearing.BurrowId, n.Id, 1).Success))
+        {
+            origins.Add(Clearing.BurrowId);
+        }
+
+        origins.AddRange(engine.Board.Clearings
+            .Where(c => c.Warriors[FactionId.UndergroundDuchy] > 0 &&
+                        engine.Board.NeighborsFor(c.Id, FactionId.UndergroundDuchy)
+                            .Any(n => engine.Board.CanMove(FactionId.UndergroundDuchy, c.Id, n.Id, 1).Success))
+            .Select(c => c.Id));
+
+        return origins;
+    }
+
+    public static IReadOnlyList<int> GetValidMoveTargets(GameEngine engine, int fromId, int count) =>
+        engine.Board.NeighborsFor(fromId, FactionId.UndergroundDuchy)
+            .Where(n => engine.Board.CanMove(FactionId.UndergroundDuchy, fromId, n.Id, Math.Max(1, count)).Success)
+            .Select(n => n.Id)
+            .ToList();
+
+    public static IReadOnlyList<int> GetValidBattleClearings(GameEngine engine) =>
+        engine.Board.Clearings
+            .Where(c => engine.State.TurnOrder.Any(enemy =>
+                enemy != FactionId.UndergroundDuchy &&
+                BattleResolver.Validate(engine.State, FactionId.UndergroundDuchy, c.Id, enemy).Success))
+            .Select(c => c.Id)
+            .ToList();
+
+    public static bool CanCardMatchDuchyPresence(GameEngine engine, Card card) =>
+        engine.Board.Clearings.Any(c => c.HasAnyPiece(FactionId.UndergroundDuchy) && card.Matches(c.Suit));
 }

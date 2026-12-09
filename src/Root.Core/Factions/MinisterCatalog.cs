@@ -55,6 +55,9 @@ public static class MinisterCatalog
 
         int vpLost = Math.Min(duchy.VictoryPoints, victimId.CrownVictoryPoints);
         duchy.VictoryPoints -= vpLost;
+        duchy.PriceOfFailureCount++;
+        duchy.LastDismissedMinister = victimId.Id;
+        duchy.LastPriceOfFailureVpLost = vpLost;
 
         var ev = new PriceOfFailureEvent(victimId.Id, victimId.Rank, vpLost);
         state.Log.Add($"Chuột Chũi — PRICE OF FAILURE! Mất công trình ⇒ bãi nhiệm {victimId.Name} ({victimId.Rank}), −{vpLost} VP.");

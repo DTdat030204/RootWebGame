@@ -1,0 +1,333 @@
+@* Khung hành động góc phải dưới của Phe Chuột Chũi (Hình mẫu 3 & Hình mẫu 6):
+   - 5 ô bên trái (3 hàng trên: Build, Recruit, Move; 2 hàng dưới: Battle, Tunnel) | Vạch chia dọc | Ô vuông lớn (Bỏ qua / Hủy X)
+   - Huy hiệu đếm số lượt Action còn lại ở phía trên góc phải
+   - Khung nổi chọn Citadel hoặc Market khi bấm Build (Hình mẫu 6) *@
+<div class="duchy-tray-wrap">
+    @* Dải kích hoạt nhanh các Bộ trưởng đã được bổ nhiệm (Swayed Ministers) trong lượt *@
+    @if (CanAct && Duchy.SwayedMinisters.Count > 0)
+    {
+        <div class="duchy-swayed-strip">
+            @foreach (var mId in Duchy.SwayedMinisters)
+            {
+                var id = mId;
+                var info = MinisterCatalog.Get(id);
+                bool used = Duchy.ExhaustedMinisters.Contains(id);
+                <button class="duchy-min-pill @(used ? "used" : "")"
+                        disabled="@used"
+                        title="@info.Name (@info.Rank): @info.AbilitySummary"
+                        @onclick="() => ActivateMinister(id)">
+                    👑 @info.Name
+                </button>
+            }
+        </div>
+    }
+
+    @if (CanAct && _choosingMayorCopy)
+    {
+        <div class="duchy-subpanel">
+            <div class="csp-hint">🎩 Chọn Bộ trưởng (Squire / Noble) để <b>Mayor</b> sao chép kỹ năng:</div>
+            <div class="csp-cards">
+                @foreach (var targetId in CopyableMinisters)
+                {
+                    var tid = targetId;
+                    <button class="btn tiny primary" @onclick="() => ConfirmMayorCopy(tid)">
+                        @MinisterCatalog.Get(tid).Name
+                    </button>
+                }
+            </div>
+        </div>
+    }
+
+    @* 1. Khung lựa chọn Citadel hoặc Market khi bấm Build (đúng y bố cục Hình mẫu 6) *@
+    @if (CanAct && Mode == InteractionMode.Build)
+    {
+        <div class="duchy-build-picker" style="background-image:url('@FactionTheme.Duchy.BuildPickerBg')">
+            @foreach (var opt in BuildOptions)
+            {
+                var type = opt.Type;
+                int placed = Duchy.BuildingsPlaced[type];
+                bool exhausted = placed >= DuchyState.MaxBuildingsPerType;
+                bool selected = BuildType == type;
+
+                <button class="dbp-col @(selected ? "selected" : "") @(exhausted ? "exhausted" : "")"
+                        disabled="@exhausted"
+                        title="@(exhausted ? $"Đã xây hết 3 {type}" : $"Chọn xây {type} ({opt.BonusHint}) — lộ 1 lá bài khớp chất bãi bạn kiểm soát")"
+                        @onclick="() => SelectBuilding(type)">
+                    <div class="dbp-title">@type</div>
+                    <div class="dbp-bonus-tag">@opt.TopBadge</div>
+                    <div class="dbp-icon-box">
+                        <span class="dbp-fb">@opt.FallbackEmoji</span>
+                        <img src="@opt.ArtUrl" alt="@type" onerror="@FactionTheme.HideImgOnError" />
+                    </div>
+                </button>
+            }
+        </div>
+    }
+
+    @* 2. Khung phụ chọn số quân & nút vào nhanh Hang ngầm Burrow khi bấm Move *@
+    @if (CanAct && Mode == InteractionMode.Move)
+    {
+        <div class="duchy-subpanel">
+            @if (Duchy.FreeMoves > 0)
+            {
+                <div class="csp-badge">🥾 Marshal: Đang có @Duchy.FreeMoves lượt Move miễn phí</div>
+            }
+            <div class="csp-row">
+                <button class="btn tiny @(SelectedClearingId == Clearing.BurrowId ? "active" : "")"
+                        disabled="@(BurrowWarriors <= 0)"
+                        @onclick="OnSelectBurrow">
+                    🕳 Hang ngầm Burrow (@BurrowWarriors quân)
+                </button>
+            </div>
+            @if (SelectedClearingId is int fromId && Engine.Board.TryGetNode(fromId, out var fromNode) && fromNode.Warriors[FactionId.UndergroundDuchy] > 0)
+            {
+                int maxW = fromNode.Warriors[FactionId.UndergroundDuchy];
+                string fromLabel = fromNode.IsBurrow ? "Burrow" : $"Bãi #{fromId}";
+                <div class="csp-row">
+                    <span>Số quân đi từ @fromLabel:</span>
+                    <div class="csp-stepper">
+                        <button class="btn tiny" disabled="@(MoveCount <= 1)" @onclick="() => SetCount(MoveCount - 1, maxW)">−</button>
+                        <b>@Math.Min(MoveCount, maxW)</b>
+                        <button class="btn tiny" disabled="@(MoveCount >= maxW)" @onclick="() => SetCount(MoveCount + 1, maxW)">+</button>
+                        <button class="btn tiny" @onclick="() => SetCount(maxW, maxW)">Tất cả (@maxW)</button>
+                    </div>
+                </div>
+                <div class="csp-hint">👉 Bấm vào bãi đích đang sáng xanh để di chuyển.</div>
+            }
+            else
+            {
+                <div class="csp-hint">👉 Bấm chọn bãi xuất phát (hoặc nút Hang ngầm Burrow ở trên).</div>
+            }
+        </div>
+    }
+
+    @* 3. Khung chọn mục tiêu khi bấm Battle *@
+    @if (CanAct && Mode == InteractionMode.Battle && EnemyFactions.Count > 1)
+    {
+        <div class="duchy-subpanel">
+            <div class="csp-row">
+                <span>⚔ Mục tiêu:</span>
+                @foreach (var enemy in EnemyFactions)
+                {
+                    var target = enemy;
+                    <button class="btn tiny @(TargetDefender == target ? "active" : "")"
+                            @onclick="() => TargetDefenderChanged.InvokeAsync(target)">
+                        @ActionBar.ShortName(target)
+                    </button>
+                }
+            </div>
+        </div>
+    }
+
+    @* 4. Khung hướng dẫn khi bấm Tunnel (Dig) *@
+    @if (CanAct && Mode == InteractionMode.Dig)
+    {
+        <div class="duchy-subpanel">
+            <div class="csp-hint">⛏ Bấm vào bãi trống chưa có hầm (đang sáng xanh) để bỏ 1 lá bài khớp chất, đặt <b>Tunnel</b> &amp; đưa tối đa 4 quân từ Burrow trồi lên!</div>
+        </div>
+    }
+
+    @* Khung chính kẻ caro đỏ-vàng: 5 ô bên trái | Vạch chia dọc | Ô vuông lớn bên phải *@
+    <div class="duchy-action-tray @(!CanAct ? "locked" : "")"
+         style="background-image:url('@FactionTheme.Duchy.ActionTrayBg')">
+
+        @* Huy hiệu đếm số lượt Action còn lại trong ngày *@
+        <div class="duchy-action-counter" title="Số lượt hành động Quốc hội còn lại trong ngày">
+            @TotalRemainingActionsLabel
+        </div>
+
+        @* 5 icon hành động bên trái (3 trên + 2 dưới): Build, Recruit, Move, Battle, Tunnel *@
+        <div class="duchy-left-grid">
+            @* 1. Build *@
+            <button class="duchy-act-slot @(Mode == InteractionMode.Build ? "active" : "")"
+                    disabled="@(!CanBuild)"
+                    title="Build: Lộ 1 lá bài khớp chất bãi đang kiểm soát để xây Citadel hoặc Market"
+                    @onclick="() => ToggleMode(InteractionMode.Build)">
+                <span class="cas-fb">🔨</span>
+                <img src="@FactionTheme.Duchy.ActBuild" alt="Build" onerror="@FactionTheme.HideImgOnError" />
+            </button>
+
+            @* 2. Recruit *@
+            <button class="duchy-act-slot"
+                    disabled="@(!CanRecruit)"
+                    title="Recruit: Tuyển +1 quân Chuột Chũi vào Hang ngầm The Burrow (tốn 1 Action)"
+                    @onclick="ExecuteRecruit">
+                <span class="cas-fb">🐾</span>
+                <img src="@FactionTheme.Duchy.ActRecruit" alt="Recruit" onerror="@FactionTheme.HideImgOnError" />
+            </button>
+
+            @* 3. Move *@
+            <button class="duchy-act-slot @(Mode == InteractionMode.Move ? "active" : "")"
+                    disabled="@(!CanMove)"
+                    title="Move: Di chuyển quân Chuột Chũi (qua đường mòn hoặc giữa Burrow ↔ các bãi có Tunnel)"
+                    @onclick="() => ToggleMode(InteractionMode.Move)">
+                <span class="cas-fb">🥾</span>
+                <img src="@FactionTheme.Common.ActMove" alt="Move" onerror="@FactionTheme.HideImgOnError" />
+            </button>
+
+            @* 4. Battle *@
+            <button class="duchy-act-slot @(Mode == InteractionMode.Battle ? "active" : "")"
+                    disabled="@(!CanBattle)"
+                    title="Battle: Giao tranh với quân địch tại bãi trống"
+                    @onclick="() => ToggleMode(InteractionMode.Battle)">
+                <span class="cas-fb">🗡</span>
+                <img src="@FactionTheme.Common.ActBattle" alt="Battle" onerror="@FactionTheme.HideImgOnError" />
+            </button>
+
+            @* 5. Tunnel (Dig) *@
+            <button class="duchy-act-slot @(Mode == InteractionMode.Dig ? "active" : "")"
+                    disabled="@(!CanDig)"
+                    title="Tunnel (Dig): Bỏ 1 lá bài khớp chất để đào đường hầm và đưa tối đa 4 quân từ Burrow lên"
+                    @onclick="() => ToggleMode(InteractionMode.Dig)">
+                <span class="cas-fb">⛏</span>
+                <img src="@FactionTheme.Duchy.ActDig" alt="Dig Tunnel" onerror="@FactionTheme.HideImgOnError" />
+            </button>
+        </div>
+
+        @* Đường thẳng chia khung ra 2 phần *@
+        <div class="duchy-tray-divider"></div>
+
+        @* Phần bên phải: Ô vuông lớn Bỏ qua hoặc Hủy X *@
+        <button class="duchy-big-slot @(IsCancelState ? "cancel-mode" : "end-mode")"
+                disabled="@(!CanAct)"
+                title="@(IsCancelState ? "Hủy hành động đang chọn" : "Bỏ qua hành động còn lại & Kết thúc lượt")"
+                @onclick="OnBigSlotClicked">
+            @if (IsCancelState)
+            {
+                <span class="cbs-cancel-x">✕</span>
+                <img src="@FactionTheme.Common.ActCancel" alt="Cancel" onerror="@FactionTheme.HideImgOnError" />
+            }
+            else
+            {
+                <span class="cbs-skip-icon">🌙<span class="arr">➡</span></span>
+                <img src="@FactionTheme.Common.ActEndTurn" alt="Skip / End Turn" onerror="@FactionTheme.HideImgOnError" />
+            }
+        </button>
+    </div>
+</div>
+
+@code {
+    private static readonly (BuildingType Type, string TopBadge, string FallbackEmoji, string ArtUrl, string BonusHint)[] BuildOptions =
+    {
+        (BuildingType.Citadel, "🐾 1", "🏰", FactionTheme.Duchy.BldCitadel, "+1 quân vào Burrow mỗi sáng"),
+        (BuildingType.Market,  "🃏 1", "🛢", FactionTheme.Duchy.BldMarket,  "+1 lá bài rút mỗi tối")
+    };
+
+    [Parameter, EditorRequired] public GameEngine Engine { get; set; } = default!;
+    [Parameter] public bool CanControl { get; set; } = true;
+    [Parameter] public InteractionMode Mode { get; set; }
+    [Parameter] public EventCallback<InteractionMode> ModeChanged { get; set; }
+    [Parameter] public int? SelectedClearingId { get; set; }
+    [Parameter] public int? SelectedCardId { get; set; }
+    [Parameter] public int MoveCount { get; set; } = 1;
+    [Parameter] public EventCallback<int> MoveCountChanged { get; set; }
+    [Parameter] public BuildingType BuildType { get; set; } = BuildingType.Citadel;
+    [Parameter] public EventCallback<BuildingType> BuildTypeChanged { get; set; }
+    [Parameter] public FactionId TargetDefender { get; set; }
+    [Parameter] public EventCallback<FactionId> TargetDefenderChanged { get; set; }
+    [Parameter] public EventCallback OnRecruit { get; set; }
+    [Parameter] public EventCallback OnSelectBurrow { get; set; }
+    [Parameter] public EventCallback<(MinisterId Minister, int? CardId, MinisterId? Copied)> OnUseMinister { get; set; }
+    [Parameter] public EventCallback OnEndTurn { get; set; }
+
+    private bool _choosingMayorCopy;
+
+    private DuchyState Duchy => Engine.State.Duchy;
+    private int BurrowWarriors => Engine.Board.Burrow.Warriors[FactionId.UndergroundDuchy];
+
+    private bool CanAct =>
+        CanControl &&
+        Engine.MatchPhase == MatchPhase.InProgress &&
+        Engine.CurrentTurn == FactionId.UndergroundDuchy &&
+        Engine.CurrentPhase == TurnPhase.Daylight &&
+        !Engine.State.IsGameOver;
+
+    private bool IsCancelState => Mode != InteractionMode.None || _choosingMayorCopy;
+    private int FreeBonusTotal => Duchy.FreeMoves + Duchy.FreeBattles + Duchy.FreeBuilds;
+    private string TotalRemainingActionsLabel =>
+        FreeBonusTotal > 0 ? $"{Duchy.ActionsRemaining}+{FreeBonusTotal}" : Duchy.ActionsRemaining.ToString();
+
+    private IReadOnlyList<FactionId> EnemyFactions =>
+        Engine.State.TurnOrder.Where(f => f != FactionId.UndergroundDuchy).ToList();
+
+    private IReadOnlyList<MinisterId> CopyableMinisters =>
+        Duchy.SwayedMinisters
+            .Where(m => m != MinisterId.Mayor && MinisterCatalog.Get(m).Rank != MinisterRank.Lord)
+            .ToList();
+
+    private bool CanBuild =>
+        CanAct && (Duchy.ActionsRemaining > 0 || Duchy.FreeBuilds > 0) &&
+        BuildOptions.Any(o => Duchy.BuildingsPlaced[o.Type] < DuchyState.MaxBuildingsPerType);
+
+    private bool CanRecruit => CanAct && Duchy.ActionsRemaining > 0 && Duchy.WarriorSupply > 0;
+    private bool CanMove =>
+        CanAct && (Duchy.ActionsRemaining > 0 || Duchy.FreeMoves > 0) &&
+        UndergroundDuchyLogic.GetValidMoveOrigins(Engine).Count > 0;
+    private bool CanBattle =>
+        CanAct && (Duchy.ActionsRemaining > 0 || Duchy.FreeBattles > 0) &&
+        UndergroundDuchyLogic.GetValidBattleClearings(Engine).Count > 0;
+    private bool CanDig =>
+        CanAct && Duchy.ActionsRemaining > 0 &&
+        UndergroundDuchyLogic.GetValidDigClearings(Engine).Count > 0;
+
+    private Task ToggleMode(InteractionMode target)
+    {
+        _choosingMayorCopy = false;
+        return ModeChanged.InvokeAsync(Mode == target ? InteractionMode.None : target);
+    }
+
+    private async Task SelectBuilding(BuildingType type)
+    {
+        await BuildTypeChanged.InvokeAsync(type);
+        if (Mode != InteractionMode.Build)
+            await ModeChanged.InvokeAsync(InteractionMode.Build);
+    }
+
+    private Task SetCount(int val, int max) =>
+        MoveCountChanged.InvokeAsync(Math.Clamp(val, 1, Math.Max(1, max)));
+
+    private async Task ExecuteRecruit()
+    {
+        _choosingMayorCopy = false;
+        await ModeChanged.InvokeAsync(InteractionMode.None);
+        await OnRecruit.InvokeAsync();
+    }
+
+    private async Task ActivateMinister(MinisterId id)
+    {
+        if (id == MinisterId.Mayor)
+        {
+            if (CopyableMinisters.Count == 1)
+            {
+                await OnUseMinister.InvokeAsync((MinisterId.Mayor, SelectedCardId, CopyableMinisters[0]));
+            }
+            else if (CopyableMinisters.Count > 1)
+            {
+                _choosingMayorCopy = !_choosingMayorCopy;
+            }
+            return;
+        }
+        _choosingMayorCopy = false;
+        await OnUseMinister.InvokeAsync((id, SelectedCardId, null));
+    }
+
+    private async Task ConfirmMayorCopy(MinisterId copied)
+    {
+        _choosingMayorCopy = false;
+        await OnUseMinister.InvokeAsync((MinisterId.Mayor, SelectedCardId, copied));
+    }
+
+    private async Task OnBigSlotClicked()
+    {
+        if (!CanAct) return;
+        if (IsCancelState)
+        {
+            _choosingMayorCopy = false;
+            await ModeChanged.InvokeAsync(InteractionMode.None);
+        }
+        else
+        {
+            await OnEndTurn.InvokeAsync();
+        }
+    }
+}
