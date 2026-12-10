@@ -764,7 +764,12 @@ function makeBuildingSlotSquare() {
 function ensureMapUiMaterials() {
     if (!ctx.ruinMaterial) {
         const tex = makeRuinFallbackTexture();
-        ctx.ruinMaterial = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.78 });
+        ctx.ruinMaterial = new THREE.MeshStandardMaterial({
+            map: tex,
+            transparent: true,
+            alphaTest: 0.05,
+            roughness: 0.78
+        });
     }
     for (const suit of ['Fox', 'Rabbit', 'Mouse']) {
         if (!ctx.suitMaterials.has(suit)) {

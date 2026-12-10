@@ -21,7 +21,7 @@ public class GameSetupTests
         Assert.All(new[] { Suit.Fox, Suit.Rabbit, Suit.Mouse }, s => Assert.Equal(4, clearings.Count(c => c.Suit == s)));
         Assert.All(clearings, c => Assert.NotNull(board.ShortestPath(map.CatKeepClearing, c.Id)));
 
-        // Kiểm tra 4 ô Tàn tích (Ruin) đúng với bản đồ Mùa Thu chuẩn & chừa 1 ô trống xây dựng khi còn Ruin
+        // Kiểm tra 4 ô Tàn tích (Ruin) đúng với bản đồ Mùa Thu chuẩn & chừa đúng số ô trống xây dựng
         var ruinIds = clearings.Where(c => c.HasRuinSlot).Select(c => c.Id).OrderBy(x => x).ToArray();
         Assert.Equal(new[] { 6, 9, 11, 12 }, ruinIds);
 
@@ -29,10 +29,25 @@ public class GameSetupTests
         Assert.All(ruinIds, id =>
         {
             var c = engine.Map[id];
+            int expectedSlots = id == 12 ? 3 : 2;
             Assert.Single(c.Items);
-            Assert.Equal(2, c.BuildingSlots);
-            Assert.Equal(1, c.FreeSlots);
+            Assert.Equal(expectedSlots, c.BuildingSlots);
+            Assert.Equal(expectedSlots - 1, c.FreeSlots);
         });
+
+        // Kiểm tra lại đồ thị đường nối & số ô trống theo đúng bản đồ mới
+        Assert.Equal(new[] { 5, 10, 11 }, engine.Map[1].ConnectedClearings);
+        Assert.Equal(new[] { 6, 8, 12 }, engine.Map[2].ConnectedClearings);
+        Assert.Equal(new[] { 7, 9, 10 }, engine.Map[3].ConnectedClearings);
+        Assert.Equal(new[] { 5, 6, 11 }, engine.Map[4].ConnectedClearings);
+        Assert.Equal(new[] { 1, 4 }, engine.Map[5].ConnectedClearings);
+        Assert.Equal(new[] { 2, 4, 12 }, engine.Map[6].ConnectedClearings);
+        Assert.Equal(new[] { 3, 8 }, engine.Map[7].ConnectedClearings);
+        Assert.Equal(new[] { 2, 7, 9 }, engine.Map[8].ConnectedClearings);
+        Assert.Equal(new[] { 3, 8, 10, 11, 12 }, engine.Map[9].ConnectedClearings);
+        Assert.Equal(new[] { 1, 3, 9 }, engine.Map[10].ConnectedClearings);
+        Assert.Equal(new[] { 1, 4, 9 }, engine.Map[11].ConnectedClearings);
+        Assert.Equal(new[] { 2, 6, 9 }, engine.Map[12].ConnectedClearings);
     }
 
     [Fact]
