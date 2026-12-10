@@ -6,7 +6,7 @@
 
 <PageTitle>Root — Woodland Online @(Session.IsOnlineRoom ? $"(#{Session.RoomCode})" : "")</PageTitle>
 
-<div class="game-room">
+<div class="game-room" @onclick="ClearActiveHandCard">
     @* Canvas 3D luôn được render để có ElementReference cho Three.js *@
     <div class="board-host" @ref="_boardHost"></div>
 
@@ -80,6 +80,7 @@
                          OnInspectCard="@(c => OpenCardInspector(c, myState, false, "Lá bài trên tay"))" />
 
                 @* Góc phải dưới: Mèo hiển thị Khay 7 ô; Chim hiển thị Khay Decree thu nhỏ (hoặc Bảng Decree đầy đủ ở đầu lượt Birdsong) *@
+                <div style="display:contents" @onclick:stopPropagation="true">
                 @if (my == FactionId.MarquiseCat)
                 {
                     <CatActionTray Engine="Engine"
@@ -162,6 +163,7 @@
                     };
                     <ItemTray Items="myState.Items" Faction="my" ActionsRemaining="remActions" />
                 }
+                </div>
             }
 
             @* Hộp thoại 3 trang Bộ trưởng chưa bổ nhiệm / Bổ nhiệm (Sway) & xem bài đã Reveal của Chuột Chũi *@
@@ -422,22 +424,24 @@
                  (Engine.CurrentTurn is not (FactionId.MarquiseCat or FactionId.EyrieDynasty or FactionId.UndergroundDuchy or FactionId.CorvidConspiracy)) ||
                  !Session.CanLocalPlayerControl(Engine.CurrentTurn))
             {
-                <ActionBar Engine="Engine"
-                           CanControlActiveFaction="@Session.CanLocalPlayerControl(Engine.CurrentTurn)"
-                           IsRoomHost="Session.IsRoomHost"
-                           ActiveControllerLabel="@Engine.State.GetSeatDisplayLabel(Engine.State.GetControllingPlayer(Engine.CurrentTurn))"
-                           Mode="_mode" ModeChanged="SetMode"
-                           @bind-MoveCount="_moveCount"
-                           @bind-IncludeWarlord="_includeWarlord"
-                           @bind-BuildType="_buildType"
-                           @bind-SelectedPlotType="_selectedPlotType"
-                           @bind-TargetDefender="_targetDefender"
-                           OnInstantRecruit="InstantRecruit"
-                           OnSelectBurrow="SelectBurrowFromHudAsync"
-                           OnAutoSetupCurrent="AutoSetupCurrent"
-                           OnAutoSetupAll="AutoSetupAll"
-                           OnEndPhase="EndPhase"
-                           OnOpenMyBoard="OpenMyBoard" />
+                <div style="display:contents" @onclick:stopPropagation="true">
+                    <ActionBar Engine="Engine"
+                               CanControlActiveFaction="@Session.CanLocalPlayerControl(Engine.CurrentTurn)"
+                               IsRoomHost="Session.IsRoomHost"
+                               ActiveControllerLabel="@Engine.State.GetSeatDisplayLabel(Engine.State.GetControllingPlayer(Engine.CurrentTurn))"
+                               Mode="_mode" ModeChanged="SetMode"
+                               @bind-MoveCount="_moveCount"
+                               @bind-IncludeWarlord="_includeWarlord"
+                               @bind-BuildType="_buildType"
+                               @bind-SelectedPlotType="_selectedPlotType"
+                               @bind-TargetDefender="_targetDefender"
+                               OnInstantRecruit="InstantRecruit"
+                               OnSelectBurrow="SelectBurrowFromHudAsync"
+                               OnAutoSetupCurrent="AutoSetupCurrent"
+                               OnAutoSetupAll="AutoSetupAll"
+                               OnEndPhase="EndPhase"
+                               OnOpenMyBoard="OpenMyBoard" />
+                </div>
             }
         }
     }
@@ -710,9 +714,30 @@
     // ------------------------------------------------------------------ Click từ bản đồ 3D
 
     [JSInvokable]
+    public void OnEscapePressed()
+    {
+        _inspectedCard = null;
+        _showDiscardModal = false;
+        _pendingOpponentCard = null;
+        _activeHandCardId = null;
+        StateHasChanged();
+    }
+
+    private void ClearActiveHandCard()
+    {
+        if (_activeHandCardId is not null)
+        {
+            _activeHandCardId = null;
+        }
+    }
+
+    [JSInvokable]
     public Task OnClearingClicked(int clearingId)
     {
         if (Engine is null || Engine.MatchPhase == MatchPhase.Lobby) return Task.CompletedTask;
+
+        if (_mode is not (InteractionMode.Overwork or InteractionMode.Dig or InteractionMode.ExposePlot or InteractionMode.Recruit or InteractionMode.InciteMob))
+            _activeHandCardId = null;
 
         // Đang ở bước đặt quân ban đầu trên bản đồ 3D
         if (Engine.MatchPhase == MatchPhase.BoardSetup)

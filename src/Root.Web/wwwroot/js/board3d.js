@@ -238,6 +238,7 @@ export async function initBoard(host, map, dotnetRef) {
         if (e.code === 'Space' || e.code === 'Escape') {
             if (e.code === 'Space') e.preventDefault();
             resetCameraOverview();
+            if (e.code === 'Escape') ctx.dotnetRef.invokeMethodAsync('OnEscapePressed');
         }
     };
 

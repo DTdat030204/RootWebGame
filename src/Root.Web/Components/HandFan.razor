@@ -7,7 +7,7 @@
                             !lzCheck.RevealedCardIds.Contains(sel.Id) &&
                             (sel.Suit == Suit.Bird || (lzCheck.GardensPlaced[sel.Suit] >= 2 && !lzCheck.ScoredSuitsThisTurn.Contains(sel.Suit)));
 
-        <div class="fan-quick-actions">
+        <div class="fan-quick-actions" @onclick:stopPropagation="true">
             <SuitBadge Suit="sel.Suit" Size="sm" />
             <span class="fqa-name">#@sel.Id · @sel.Name</span>
             <button class="btn tiny" title="Phóng to xem hình &amp; chi tiết lá bài"
@@ -61,7 +61,9 @@
             {
                 var card = Cards[i];
                 bool selected = card.Id == SelectedCardId;
-                <div class="fan-card-slot @(selected ? "selected" : "")" style="@FanStyle(i, Cards.Count)">
+                <div class="fan-card-slot @(selected ? "selected" : "")"
+                     style="@FanStyle(i, Cards.Count)"
+                     @onclick:stopPropagation="true">
                     <button type="button"
                             class="fan-card suit-@card.Suit @(selected ? "selected" : "")"
                             title="@CardTooltip(card)"
