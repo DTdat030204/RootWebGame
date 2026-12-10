@@ -107,7 +107,7 @@ public sealed class UndergroundDuchyLogic : IFactionLogic
         var check = BattleResolver.Validate(engine.State, Id, b.ClearingId, b.Defender);
         if (!check) return check;
 
-        engine.ResolveBattle(Id, b.ClearingId, b.Defender);
+        engine.ResolveBattle(Id, b.ClearingId, b.Defender, BattleOptions.FromAction(b));
         if (duchy.FreeBattles > 0) duchy.FreeBattles--;
         else duchy.ActionsRemaining--;
         return ActionResult.Ok();

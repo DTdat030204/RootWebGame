@@ -1,0 +1,257 @@
+@* Hộp thoại phóng to xem chi tiết 1 lá bài từ 50 lá Base Deck (ảnh phóng to + chất + giá chế tạo + kỹ năng + thao tác nhanh) *@
+<div class="card-inspector-backdrop" @onclick="OnClose">
+    <section class="card-inspector-modal suit-@Card.Suit" @onclick:stopPropagation="true">
+        <button class="cim-close" title="Đóng xem chi tiết lá bài (Esc)" @onclick="OnClose">✕</button>
+
+        <div class="cim-layout">
+            <div class="cim-art-col">
+                <div class="cim-art-frame suit-@Card.Suit">
+                    <img src="@FactionTheme.CardArtUrl(Card)"
+                         alt="@Card.Name"
+                         onerror="@FactionTheme.CardArtOnError(Card)" />
+                </div>
+                <div class="cim-art-caption">
+                    Lá số <strong>#@Card.Id</strong> / 50 · Chất <strong>@SuitLabel(Card.Suit)</strong>
+                </div>
+            </div>
+
+            <div class="cim-info-col">
+                <div class="cim-head">
+                    <SuitBadge Suit="Card.Suit" Size="md" />
+                    <div>
+                        <div class="cim-kicker">@LocationLabel · @CategoryLabel</div>
+                        <h3 class="cim-title">@Card.Name</h3>
+                    </div>
+                </div>
+
+                @if (Card.EffectiveCraftCostSuits.Count > 0 || Card.CraftItem.HasValue || Card.CraftPoints > 0)
+                {
+                    <div class="cim-craft-box">
+                        <div class="cim-craft-row">
+                            <span class="cim-label">Chi phí chế tạo:</span>
+                            <span class="cim-cost-suits">
+                                @if (Card.EffectiveCraftCostSuits.Count == 0)
+                                {
+                                    <em>Không thể chế tạo</em>
+                                }
+                                else
+                                {
+                                    @foreach (var costSuit in Card.EffectiveCraftCostSuits)
+                                    {
+                                        <span class="cim-cost-chip" title="Cần xưởng/token chế tạo tại bãi @SuitLabel(costSuit)">
+                                            <SuitBadge Suit="costSuit" Size="xs" />
+                                            <span>@(costSuit == Suit.Bird ? "Bất kỳ" : SuitLabel(costSuit))</span>
+                                        </span>
+                                    }
+                                }
+                            </span>
+                        </div>
+
+                        @if (Card.CraftItem is ItemType item)
+                        {
+                            <div class="cim-craft-row">
+                                <span class="cim-label">Trang bị &amp; Điểm:</span>
+                                <span class="cim-reward-pill">
+                                    <img src="@FactionTheme.ItemIconUrl(item)" alt="@item" onerror="@FactionTheme.HideImgOnError" />
+                                    <strong>@ItemNameVi(item)</strong>
+                                    <span class="cim-vp-tag">+@Card.CraftPoints VP</span>
+                                </span>
+                            </div>
+                        }
+                        else if (Card.CraftPoints > 0)
+                        {
+                            <div class="cim-craft-row">
+                                <span class="cim-label">Điểm chế tạo:</span>
+                                <span class="cim-vp-tag">+@Card.CraftPoints VP</span>
+                            </div>
+                        }
+                    </div>
+                }
+
+                <div class="cim-desc-box">
+                    <div class="cim-desc-heading">Tác dụng lá bài</div>
+                    <p class="cim-desc-vi">@VietnameseSummary</p>
+                    @if (!string.IsNullOrWhiteSpace(Card.Description))
+                    {
+                        <p class="cim-desc-en">@Card.Description</p>
+                    }
+                    <div class="cim-timing-note">
+                        <span>⏱ Thời điểm: <strong>@TimingLabel</strong></span>
+                    </div>
+                </div>
+
+                @if (IsCraftedOnBoard && IsUsedThisTurn)
+                {
+                    <div class="cim-status-note used">✓ Kỹ năng này đã được kích hoạt trong lượt này.</div>
+                }
+
+                @if (CanInteract && (CanCraftHere || CanActivateCraftedHere || OwnerState is EyrieState || CanLizardActHere))
+                {
+                    <div class="cim-actions">
+                        @if (CanCraftHere)
+                        {
+                            <button class="btn primary" @onclick="CraftAndClose">
+                                🛠 Chế tạo @(Card.CraftItem.HasValue ? $"(+{Card.CraftPoints} VP)" : "kỹ năng")
+                            </button>
+                        }
+
+                        @if (CanActivateCraftedHere)
+                        {
+                            <button class="btn accent" @onclick="ActivateAndClose">
+                                ⚡ @ActivateLabel
+                            </button>
+                        }
+
+                        @if (OwnerState is EyrieState && Phase == TurnPhase.Birdsong)
+                        {
+                            <div class="cim-decree-row">
+                                <span>Đưa vào Sắc lệnh (Decree):</span>
+                                <button class="btn tiny" @onclick="() => AddDecreeAndClose(DecreeColumn.Recruit)">Recruit</button>
+                                <button class="btn tiny" @onclick="() => AddDecreeAndClose(DecreeColumn.Move)">Move</button>
+                                <button class="btn tiny" @onclick="() => AddDecreeAndClose(DecreeColumn.Battle)">Battle</button>
+                                <button class="btn tiny" @onclick="() => AddDecreeAndClose(DecreeColumn.Build)">Build</button>
+                            </div>
+                        }
+
+                        @if (OwnerState is LizardState lzAct && CanLizardActHere)
+                        {
+                            <button class="btn tiny" @onclick="SacrificeAndClose">🙏 Hiến tế (+1 Acolyte)</button>
+                            @if (Card.Suit != Suit.Bird && lzAct.GardensPlaced[Card.Suit] >= 2 && !lzAct.ScoredSuitsThisTurn.Contains(Card.Suit))
+                            {
+                                <button class="btn tiny primary" @onclick="ScoreAndClose">🌿 Ghi điểm Vườn @Card.Suit</button>
+                            }
+                        }
+                    </div>
+                }
+
+                <div class="cim-footer">
+                    <button class="btn ghost" @onclick="OnClose">Đóng</button>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Card Card { get; set; } = default!;
+    [Parameter] public FactionState? OwnerState { get; set; }
+    [Parameter] public TurnPhase Phase { get; set; }
+    [Parameter] public bool CanInteract { get; set; }
+    [Parameter] public bool IsCraftedOnBoard { get; set; }
+    [Parameter] public string LocationLabel { get; set; } = "Lá bài trên tay";
+    [Parameter] public bool CanCraftHere { get; set; }
+    [Parameter] public bool CanActivateCraftedHere { get; set; }
+    [Parameter] public EventCallback<int> OnCraftCard { get; set; }
+    [Parameter] public EventCallback<int> OnActivateCraftedCard { get; set; }
+    [Parameter] public EventCallback<(int CardId, DecreeColumn Column)> OnAddToDecree { get; set; }
+    [Parameter] public EventCallback<int> OnLizardSacrifice { get; set; }
+    [Parameter] public EventCallback<int> OnLizardScore { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private bool IsUsedThisTurn => OwnerState?.UsedCraftedCardIdsThisTurn.Contains(Card.Id) == true;
+
+    private bool CanLizardActHere =>
+        OwnerState is LizardState lz &&
+        !IsCraftedOnBoard &&
+        Phase == TurnPhase.Daylight &&
+        !lz.RevealedCardIds.Contains(Card.Id);
+
+    private string CategoryLabel => Card.Effect switch
+    {
+        CardEffectType.Ambush => "Thẻ Phục kích (Ambush!)",
+        CardEffectType.FavorOfTheFoxes or CardEffectType.FavorOfTheRabbits or CardEffectType.FavorOfTheMice => "Thẻ Quét sạch (Favor)",
+        CardEffectType.None => Card.CraftItem.HasValue ? "Thẻ chế tạo Trang bị" : "Thẻ bài cơ bản",
+        _ => "Kỹ năng vĩnh viễn (Crafted)"
+    };
+
+    private string TimingLabel => Card.Effect switch
+    {
+        CardEffectType.Ambush => "Khi bị tấn công ở bãi cùng chất (hoặc bài Chim)",
+        CardEffectType.RoyalClaim or CardEffectType.BetterBurrowBank or CardEffectType.StandAndDeliver => "Đầu pha Birdsong",
+        CardEffectType.TaxCollector or CardEffectType.Codebreakers or CardEffectType.CommandWarren => "Pha Daylight",
+        CardEffectType.Cobbler => "Cuối Daylight / đầu Evening",
+        CardEffectType.Armorers or CardEffectType.Sappers or CardEffectType.BrutalTactics or CardEffectType.ScoutingParty => "Bị động khi giao tranh",
+        CardEffectType.FavorOfTheFoxes or CardEffectType.FavorOfTheRabbits or CardEffectType.FavorOfTheMice => "Kích hoạt ngay khi chế tạo",
+        _ when Card.CraftItem.HasValue => "Nhận ngay VP & Trang bị khi chế tạo",
+        _ => "Dùng khớp chất cho hành động phe / chế tạo"
+    };
+
+    private string ActivateLabel => Card.Effect switch
+    {
+        CardEffectType.CommandWarren => "Kích hoạt Command Warren (Chọn bãi đánh miễn phí)",
+        CardEffectType.Cobbler => "Kích hoạt Cobbler (Di chuyển miễn phí)",
+        _ => $"Kích hoạt {Card.Name}"
+    };
+
+    private string VietnameseSummary => Card.Effect switch
+    {
+        CardEffectType.Ambush => "Khi phòng thủ tại bãi cùng chất (lá Chim dùng được cho mọi bãi): trước khi tung xúc xắc, đánh ra để gây ngay 2 sát thương lên phe tấn công (trừ khi đối thủ có Scouting Party).",
+        CardEffectType.Armorers => "Trong giao tranh, có thể bỏ lá này (vào chồng bài bỏ) để chặn toàn bộ sát thương từ xúc xắc mà bạn phải nhận.",
+        CardEffectType.Sappers => "Khi phòng thủ trong giao tranh, có thể bỏ lá này để gây thêm +1 sát thương lên phe tấn công.",
+        CardEffectType.BrutalTactics => "Khi là phe tấn công, có thể gây thêm +1 sát thương, nhưng phe phòng thủ được +1 VP.",
+        CardEffectType.ScoutingParty => "Miễn nhiễm hoàn toàn với thẻ phục kích (Ambush!) khi bạn tấn công.",
+        CardEffectType.RoyalClaim => "Ở Birdsong, có thể bỏ lá này để ghi +1 VP cho mỗi bãi trống bạn đang kiểm soát.",
+        CardEffectType.StandAndDeliver => "Ở Birdsong, lấy 1 lá bài ngẫu nhiên từ tay một đối thủ, đối thủ đó nhận +1 VP.",
+        CardEffectType.BetterBurrowBank => "Ở Birdsong, chọn 1 đối thủ; cả bạn và người đó mỗi bên rút 1 lá bài.",
+        CardEffectType.CommandWarren => "Ở đầu Daylight, được thực hiện miễn phí 1 trận đánh.",
+        CardEffectType.TaxCollector => "Mỗi lượt một lần trong Daylight, bỏ 1 quân lính của mình tại bất kỳ bãi nào để rút 1 lá bài.",
+        CardEffectType.Codebreakers => "Mỗi lượt một lần trong Daylight, chọn 1 đối thủ và xem toàn bộ bài trên tay họ.",
+        CardEffectType.Cobbler => "Ở đầu Evening (hoặc cuối Daylight), được thực hiện miễn phí 1 lượt di chuyển quân.",
+        CardEffectType.FavorOfTheFoxes => "Loại bỏ toàn bộ quân cờ đối thủ tại tất cả các bãi Cáo (Fox) trên bản đồ (nhận VP cho mỗi công trình/token bị phá).",
+        CardEffectType.FavorOfTheRabbits => "Loại bỏ toàn bộ quân cờ đối thủ tại tất cả các bãi Thỏ (Rabbit) trên bản đồ (nhận VP cho mỗi công trình/token bị phá).",
+        CardEffectType.FavorOfTheMice => "Loại bỏ toàn bộ quân cờ đối thủ tại tất cả các bãi Chuột (Mouse) trên bản đồ (nhận VP cho mỗi công trình/token bị phá).",
+        _ when Card.CraftItem is ItemType craftedItem => $"Chế tạo trang bị {ItemNameVi(craftedItem)} từ kho chung để nhận ngay +{Card.CraftPoints} VP.",
+        _ => "Dùng lá bài này theo chất của bãi trống để chế tạo, tuyển quân, di chuyển, đào hầm hoặc kích hoạt kỹ năng phe."
+    };
+
+    private static string SuitLabel(Suit s) => s switch
+    {
+        Suit.Fox => "Cáo (Fox)",
+        Suit.Rabbit => "Thỏ (Rabbit)",
+        Suit.Mouse => "Chuột (Mouse)",
+        Suit.Bird => "Chim (Bird)",
+        _ => s.ToString()
+    };
+
+    private static string ItemNameVi(ItemType item) => item switch
+    {
+        ItemType.Sword => "Kiếm",
+        ItemType.Boot => "Giày",
+        ItemType.Crossbow => "Nỏ",
+        ItemType.Bag => "Túi",
+        ItemType.Tea => "Trà",
+        ItemType.Hammer => "Búa",
+        ItemType.Coin => "Tiền vàng",
+        _ => item.ToString()
+    };
+
+    private async Task CraftAndClose()
+    {
+        await OnCraftCard.InvokeAsync(Card.Id);
+        await OnClose.InvokeAsync();
+    }
+
+    private async Task ActivateAndClose()
+    {
+        await OnActivateCraftedCard.InvokeAsync(Card.Id);
+        await OnClose.InvokeAsync();
+    }
+
+    private async Task AddDecreeAndClose(DecreeColumn col)
+    {
+        await OnAddToDecree.InvokeAsync((Card.Id, col));
+        await OnClose.InvokeAsync();
+    }
+
+    private async Task SacrificeAndClose()
+    {
+        await OnLizardSacrifice.InvokeAsync(Card.Id);
+        await OnClose.InvokeAsync();
+    }
+
+    private async Task ScoreAndClose()
+    {
+        await OnLizardScore.InvokeAsync(Card.Id);
+        await OnClose.InvokeAsync();
+    }
+}

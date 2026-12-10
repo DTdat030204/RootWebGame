@@ -49,7 +49,15 @@ public sealed record MoveAction(
     int Count,
     bool IncludeWarlord = false) : GameAction(Faction);
 
-public sealed record BattleAction(FactionId Faction, int ClearingId, FactionId Defender) : GameAction(Faction);
+public sealed record BattleAction(
+    FactionId Faction,
+    int ClearingId,
+    FactionId Defender,
+    bool UseBrutalTactics = false,
+    bool DiscardArmorers = false,
+    bool DefenderDiscardArmorers = false,
+    bool DefenderDiscardSappers = false,
+    bool PlayDefenderAmbush = false) : GameAction(Faction);
 
 public sealed record BuildAction(FactionId Faction, int ClearingId, BuildingType Building) : GameAction(Faction);
 

@@ -317,7 +317,7 @@ public sealed class LordOfTheHundredsLogic : IFactionLogic
         if (!check) return check;
 
         SpendAction(hundreds, preferWarlordPool: atWarlord);
-        engine.ResolveBattle(Id, b.ClearingId, b.Defender);
+        engine.ResolveBattle(Id, b.ClearingId, b.Defender, BattleOptions.FromAction(b));
         return ActionResult.Ok();
     }
 

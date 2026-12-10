@@ -16,12 +16,16 @@
                 <div class="drm-cards">
                     @foreach (var card in RevealedCards)
                     {
-                        <div class="drm-card suit-@card.Suit" title="@card.Name (@card.Suit)">
+                        var revealed = card;
+                        <button type="button" class="drm-card suit-@card.Suit clickable"
+                                title="Bấm để phóng to xem #@card.Id @card.Name (@card.Suit)"
+                                @onclick="() => OnInspectCard.InvokeAsync(revealed)">
                             <SuitBadge Suit="card.Suit" Size="sm" />
                             <div class="drm-card-name">@card.Name</div>
                             <img class="drm-card-art" src="@FactionTheme.CardArtUrl(card)" alt="@card.Name"
                                  onerror="@FactionTheme.CardArtOnError(card)" />
-                        </div>
+                            <span class="drm-zoom-hint">🔍 Phóng to</span>
+                        </button>
                     }
                 </div>
             }
@@ -154,6 +158,7 @@
     [Parameter] public bool ShowRevealedCardsView { get; set; }
     [Parameter] public bool CanControl { get; set; }
     [Parameter] public EventCallback<(MinisterId Minister, IReadOnlyList<int> CardIds)> OnSwayMinister { get; set; }
+    [Parameter] public EventCallback<Card> OnInspectCard { get; set; }
     [Parameter] public EventCallback OnClose { get; set; }
 
     private int _pageIndex;

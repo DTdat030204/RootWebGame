@@ -202,7 +202,7 @@ public sealed class EyrieDynastyLogic : IFactionLogic
         if (!card.Matches(c.Suit)) return SuitMismatch(card, c);
         var check = BattleResolver.Validate(engine.State, Id, b.ClearingId, b.Defender);
         if (!check) return check;
-        engine.ResolveBattle(Id, b.ClearingId, b.Defender);
+        engine.ResolveBattle(Id, b.ClearingId, b.Defender, BattleOptions.FromAction(b));
         return ActionResult.Ok();
     }
 

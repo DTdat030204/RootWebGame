@@ -1,47 +1,48 @@
 @* Bài trên tay xòe hình quạt ở giữa cạnh dưới: hiển thị đầy đủ hình 50 lá bài chuẩn từ ui/cards/1.png..50.png *@
 <div class="hand-fan-area">
-    @if (CanInteract && SelectedCard is Card sel)
+    @if (CanSeeCards && SelectedCard is Card sel)
     {
-        bool hasCraft = Phase == TurnPhase.Daylight && sel.IsCraftable;
-        bool hasLizardAct = State is LizardState lzCheck && Phase == TurnPhase.Daylight &&
+        bool hasCraft = CanInteract && Phase == TurnPhase.Daylight && sel.IsCraftable;
+        bool hasLizardAct = CanInteract && State is LizardState lzCheck && Phase == TurnPhase.Daylight &&
                             !lzCheck.RevealedCardIds.Contains(sel.Id) &&
                             (sel.Suit == Suit.Bird || (lzCheck.GardensPlaced[sel.Suit] >= 2 && !lzCheck.ScoredSuitsThisTurn.Contains(sel.Suit)));
 
-        @if (hasCraft || hasLizardAct || !string.IsNullOrWhiteSpace(sel.Description))
-        {
-            <div class="fan-quick-actions">
-                <SuitBadge Suit="sel.Suit" Size="sm" />
-                <span class="fqa-name">#@sel.Id · @sel.Name</span>
-                @if (hasCraft)
-                {
-                    <button class="btn tiny primary" @onclick="() => OnCraftCard.InvokeAsync(sel.Id)">
-                        @if (sel.CraftItem is ItemType craftItem)
-                        {
-                            <span>🛠 Craft @craftItem (+@sel.CraftPoints VP)</span>
-                        }
-                        else if (sel.IsImmediateFavor)
-                        {
-                            <span>🔥 Craft @sel.Name</span>
-                        }
-                        else
-                        {
-                            <span>📜 Craft @sel.Name</span>
-                        }
-                    </button>
-                }
-                @if (State is LizardState lz && Phase == TurnPhase.Daylight && !lz.RevealedCardIds.Contains(sel.Id))
-                {
-                    if (sel.Suit == Suit.Bird)
+        <div class="fan-quick-actions">
+            <SuitBadge Suit="sel.Suit" Size="sm" />
+            <span class="fqa-name">#@sel.Id · @sel.Name</span>
+            <button class="btn tiny" title="Phóng to xem hình &amp; chi tiết lá bài"
+                    @onclick="() => InspectCard(sel)">
+                🔍 Phóng to
+            </button>
+            @if (hasCraft)
+            {
+                <button class="btn tiny primary" @onclick="() => OnCraftCard.InvokeAsync(sel.Id)">
+                    @if (sel.CraftItem is ItemType craftItem)
                     {
-                        <button class="btn tiny primary" @onclick="() => OnLizardSacrifice.InvokeAsync(sel.Id)">🙏 Sacrifice (+1 Acolyte)</button>
+                        <span>🛠 Craft @craftItem (+@sel.CraftPoints VP)</span>
                     }
-                    else if (lz.GardensPlaced[sel.Suit] >= 2 && !lz.ScoredSuitsThisTurn.Contains(sel.Suit))
+                    else if (sel.IsImmediateFavor)
                     {
-                        <button class="btn tiny primary" @onclick="() => OnLizardScore.InvokeAsync(sel.Id)">🌿 Score Gardens</button>
+                        <span>🔥 Craft @sel.Name</span>
                     }
+                    else
+                    {
+                        <span>📜 Craft @sel.Name</span>
+                    }
+                </button>
+            }
+            @if (CanInteract && State is LizardState lz && Phase == TurnPhase.Daylight && !lz.RevealedCardIds.Contains(sel.Id))
+            {
+                if (sel.Suit == Suit.Bird)
+                {
+                    <button class="btn tiny primary" @onclick="() => OnLizardSacrifice.InvokeAsync(sel.Id)">🙏 Sacrifice (+1 Acolyte)</button>
                 }
-            </div>
-        }
+                else if (lz.GardensPlaced[sel.Suit] >= 2 && !lz.ScoredSuitsThisTurn.Contains(sel.Suit))
+                {
+                    <button class="btn tiny primary" @onclick="() => OnLizardScore.InvokeAsync(sel.Id)">🌿 Score Gardens</button>
+                }
+            }
+        </div>
     }
 
     <div class="hand-fan">
@@ -60,21 +61,31 @@
             {
                 var card = Cards[i];
                 bool selected = card.Id == SelectedCardId;
-                <button class="fan-card suit-@card.Suit @(selected ? "selected" : "")"
-                        style="@FanStyle(i, Cards.Count)"
-                        title="@CardTooltip(card)"
-                        @onclick="() => Toggle(card.Id)">
-                    <span class="fan-suit-pos">
-                        <SuitBadge Suit="card.Suit" Size="sm" />
-                    </span>
-                    @if (card.CraftItem is ItemType item)
-                    {
-                        <span class="fan-craft" title="Chế tạo @item">@FactionTheme.ItemEmoji(item)</span>
-                    }
-                    <span class="fan-name">@card.Name</span>
-                    <img class="fan-art" src="@FactionTheme.CardArtUrl(card)" alt="@card.Name"
-                         onerror="@FactionTheme.CardArtOnError(card)" />
-                </button>
+                <div class="fan-card-slot @(selected ? "selected" : "")" style="@FanStyle(i, Cards.Count)">
+                    <button type="button"
+                            class="fan-card suit-@card.Suit @(selected ? "selected" : "")"
+                            title="@CardTooltip(card)"
+                            @onclick="() => HandleCardClick(card)"
+                            @ondblclick="() => InspectCard(card)">
+                        <span class="fan-suit-pos">
+                            <SuitBadge Suit="card.Suit" Size="sm" />
+                        </span>
+                        @if (card.CraftItem is ItemType item)
+                        {
+                            <span class="fan-craft" title="Chế tạo @item">@FactionTheme.ItemEmoji(item)</span>
+                        }
+                        <span class="fan-name">@card.Name</span>
+                        <img class="fan-art" src="@FactionTheme.CardArtUrl(card)" alt="@card.Name"
+                             onerror="@FactionTheme.CardArtOnError(card)" />
+                    </button>
+                    <button type="button"
+                            class="fan-zoom-btn"
+                            title="Phóng to xem thông tin #@card.Id @card.Name"
+                            @onclick:stopPropagation="true"
+                            @onclick="() => InspectCard(card)">
+                        🔍
+                    </button>
+                </div>
             }
         }
     </div>
@@ -92,10 +103,26 @@
     [Parameter] public EventCallback<int> OnCraftCard { get; set; }
     [Parameter] public EventCallback<int> OnLizardSacrifice { get; set; }
     [Parameter] public EventCallback<int> OnLizardScore { get; set; }
+    [Parameter] public EventCallback<Card> OnInspectCard { get; set; }
 
     private Card? SelectedCard => SelectedCardId is int id ? Cards.FirstOrDefault(c => c.Id == id) : null;
 
-    private Task Toggle(int id) => SelectedCardIdChanged.InvokeAsync(SelectedCardId == id ? null : id);
+    private async Task HandleCardClick(Card card)
+    {
+        if (!CanInteract)
+        {
+            await InspectCard(card);
+            return;
+        }
+        if (SelectedCardId == card.Id)
+        {
+            await InspectCard(card);
+            return;
+        }
+        await SelectedCardIdChanged.InvokeAsync(card.Id);
+    }
+
+    private Task InspectCard(Card card) => OnInspectCard.InvokeAsync(card);
 
     private static string CardTooltip(Card card)
     {

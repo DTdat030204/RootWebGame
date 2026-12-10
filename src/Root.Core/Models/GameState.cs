@@ -21,6 +21,8 @@ public abstract class FactionState
 
     /// <summary>Các phe đối thủ bị lộ bài trong lượt này nhờ lá Codebreakers.</summary>
     public HashSet<FactionId> InspectedHandsThisTurn { get; } = new();
+
+    public bool HasCraftedEffect(CardEffectType effect) => CraftedCards.Any(c => c.Effect == effect);
 }
 
 public sealed class MarquiseState : FactionState

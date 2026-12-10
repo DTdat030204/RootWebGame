@@ -27,7 +27,7 @@ Bạn chỉ cần lưu ảnh thiết kế `.png` (khuyên dùng nền trong su�
 | `act_end_turn.png` | Ô vuông lớn bên phải (khi chưa chọn lệnh) — **Bỏ qua hành động / Kết thúc lượt** |
 | `act_cancel.png` | Ô vuông lớn bên phải (dấu `X` khi đang chọn 1 lệnh) — **Hủy hành động đang chọn** |
 
-## 3. Khung chọn công trình để Build & Bảng trò chơi Mèo đầy đủ
+## 3. Khung chọn công trình để Build & Bảng trò chơi Mèo đầy đủac
 | Tên file trong `models/cat/ui/` | Ý nghĩa / Vị trí |
 |---|---|
 | `build_picker_bg.png` | Khung nền cam của bảng chọn 3 công trình khi bấm nút Build |

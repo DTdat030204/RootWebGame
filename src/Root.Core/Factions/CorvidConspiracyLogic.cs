@@ -365,7 +365,7 @@ public sealed class CorvidConspiracyLogic : IFactionLogic
         var check = BattleResolver.Validate(engine.State, Id, b.ClearingId, b.Defender);
         if (!check) return check;
 
-        engine.ResolveBattle(Id, b.ClearingId, b.Defender);
+        engine.ResolveBattle(Id, b.ClearingId, b.Defender, BattleOptions.FromAction(b));
         corvid.ActionsRemaining--;
         return ActionResult.Ok();
     }

@@ -149,9 +149,13 @@
                 bool selected = CanInteractActive && (CanSwayCards ? _swayCardIds.Contains(card.Id) : card.Id == _selectedCardId);
                 <div class="card-wrap">
                     <button class="card suit-@card.Suit @(selected ? "selected" : "")"
-                            disabled="@(!CanInteractActive)"
-                            @onclick="() => ToggleCard(card.Id)">
+                            title="Bấm để chọn hoặc dùng 🔍 để phóng to #@card.Id @card.Name"
+                            @onclick="() => HandleHudCardClick(card)">
                         <span class="suit-icon">@SuitIcon(card.Suit)</span> @card.Name
+                    </button>
+                    <button type="button" class="craft-btn" title="Phóng to xem thông tin lá bài"
+                            @onclick="() => OnInspectCard.InvokeAsync(card)">
+                        🔍
                     </button>
                     @if (CanInteractActive && Phase == TurnPhase.Daylight && card.IsCraftable)
                     {
@@ -202,6 +206,7 @@
     [Parameter] public EventCallback<int> OnCraftCard { get; set; }
     [Parameter] public EventCallback<int> OnLizardSacrifice { get; set; }
     [Parameter] public EventCallback<int> OnLizardScore { get; set; }
+    [Parameter] public EventCallback<Card> OnInspectCard { get; set; }
 
     private int? _selectedCardId;
     private readonly HashSet<int> _swayCardIds = new();
@@ -210,6 +215,13 @@
     private bool ShowHandCards => IsOnlineRoom ? (IsOwnedByLocal || CanPeekHand) : IsActive;
     private bool CanAddToDecree => CanInteractActive && State is EyrieState && Phase == TurnPhase.Birdsong;
     private bool CanSwayCards => CanInteractActive && State is DuchyState ds && Phase == TurnPhase.Daylight && !ds.SwayedThisTurn;
+
+    private Task HandleHudCardClick(Card card)
+    {
+        if (!CanInteractActive)
+            return OnInspectCard.InvokeAsync(card);
+        return ToggleCard(card.Id);
+    }
 
     private async Task ToggleCard(int cardId)
     {

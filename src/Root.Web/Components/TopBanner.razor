@@ -21,10 +21,11 @@
         {
             <span class="tb-round">Vòng @Engine.State.RoundNumber</span>
             <span class="tb-player">@Engine.State.GetSeatDisplayLabel(Engine.State.GetControllingPlayer(Engine.CurrentTurn))</span>
-            <span class="tb-deck-pill"
-                  title="Bộ bài chuẩn 50 lá đồng bộ toàn phòng — Bài rút còn: @Engine.State.Deck.Count lá · Chồng bài bỏ: @Engine.State.DiscardPile.Count lá@(Engine.State.DiscardPile.Count > 0 ? $" (Mới bỏ: {Engine.State.DiscardPile[^1].Name})" : "")">
+            <button type="button" class="tb-deck-pill"
+                    title="Bấm để xem chồng bài bỏ (@Engine.State.DiscardPile.Count lá) · Bộ rút còn @Engine.State.Deck.Count lá"
+                    @onclick="OnOpenDiscardPile">
                 🂠 @Engine.State.Deck.Count · 🗑 @Engine.State.DiscardPile.Count
-            </span>
+            </button>
         }
     </div>
 
@@ -102,6 +103,7 @@
     [Parameter] public EventCallback OnCopyRoomLink { get; set; }
     [Parameter] public EventCallback OnLeaveRoom { get; set; }
     [Parameter] public EventCallback OnResetCamera { get; set; }
+    [Parameter] public EventCallback OnOpenDiscardPile { get; set; }
 
     public static string FactionName(FactionId f) => f switch
     {

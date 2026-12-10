@@ -907,6 +907,7 @@
     [Parameter] public int BurrowWarriors { get; set; }
     [Parameter] public EventCallback<int> OnCraftCard { get; set; }
     [Parameter] public EventCallback<int> OnUseCraftedCard { get; set; }
+    [Parameter] public EventCallback<(Card Card, bool IsCraftedOnBoard)> OnInspectCard { get; set; }
     [Parameter] public EventCallback<FactionId> FactionChanged { get; set; }
     [Parameter] public EventCallback OnClose { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
@@ -924,8 +925,10 @@
         {
             CardEffectType.RoyalClaim or CardEffectType.BetterBurrowBank or CardEffectType.StandAndDeliver =>
                 CurrentPhase == TurnPhase.Birdsong,
-            CardEffectType.TaxCollector or CardEffectType.Codebreakers =>
+            CardEffectType.TaxCollector or CardEffectType.Codebreakers or CardEffectType.CommandWarren =>
                 CurrentPhase == TurnPhase.Daylight,
+            CardEffectType.Cobbler =>
+                CurrentPhase is TurnPhase.Daylight or TurnPhase.Evening,
             _ => false
         };
     }
@@ -936,16 +939,25 @@
         foreach (var cc in State.CraftedCards)
         {
             anyRendered = true;
+            var cardRef = cc;
             var craftedId = cc.Id;
             bool canUse = CanActivateCraftedCard(cc);
             bool used = State.UsedCraftedCardIdsThisTurn.Contains(cc.Id);
-            <button class="cbm-crafted-card-pill @(canUse ? "activatable" : "") @(used ? "used" : "")"
-                    disabled="@(!canUse)"
-                    title="#@cc.Id @cc.Name — @cc.Description @(canUse ? "(Bấm để kích hoạt)" : "")"
-                    @onclick="() => OnUseCraftedCard.InvokeAsync(craftedId)">
-                <img src="@FactionTheme.CardArtUrl(cc)" alt="@cc.Name" onerror="@FactionTheme.CardArtOnError(cc)" />
-                <span>@cc.Name</span>
-            </button>;
+            <div class="cbm-crafted-wrap">
+                <button type="button"
+                        class="cbm-crafted-card-pill @(canUse ? "activatable" : "") @(used ? "used" : "")"
+                        title="#@cc.Id @cc.Name — @cc.Description @(canUse ? "(Bấm để kích hoạt)" : "(Bấm để xem chi tiết)")"
+                        @onclick="() => HandleCraftedPillClick(cardRef, canUse)">
+                    <img src="@FactionTheme.CardArtUrl(cc)" alt="@cc.Name" onerror="@FactionTheme.CardArtOnError(cc)" />
+                    <span>@(canUse ? "⚡ " : "")@cc.Name</span>
+                </button>
+                <button type="button"
+                        class="cbm-crafted-zoom"
+                        title="Phóng to xem lá @cc.Name"
+                        @onclick="() => OnInspectCard.InvokeAsync((cardRef, true))">
+                    🔍
+                </button>
+            </div>;
         }
 
         if (CanCraftInModal && CraftableHandCards.Count > 0)
@@ -953,13 +965,22 @@
             foreach (var c in CraftableHandCards)
             {
                 anyRendered = true;
+                var handCardRef = c;
                 var cardId = c.Id;
                 string suffix = c.CraftItem.HasValue ? $" (+{c.CraftPoints} VP)" : "";
-                <button class="btn tiny primary"
-                        title="Chế tạo #@c.Id @c.Name — @c.Description"
-                        @onclick="() => OnCraftCard.InvokeAsync(cardId)">
-                    🛠 @c.Name@suffix
-                </button>;
+                <div class="cbm-crafted-wrap">
+                    <button type="button" class="btn tiny primary"
+                            title="Chế tạo #@c.Id @c.Name — @c.Description"
+                            @onclick="() => OnCraftCard.InvokeAsync(cardId)">
+                        🛠 @c.Name@suffix
+                    </button>
+                    <button type="button"
+                            class="cbm-crafted-zoom"
+                            title="Phóng to xem lá @c.Name"
+                            @onclick="() => OnInspectCard.InvokeAsync((handCardRef, false))">
+                        🔍
+                    </button>
+                </div>;
             }
         }
 
@@ -968,6 +989,13 @@
             <span class="cbm-bar-empty">—</span>;
         }
     };
+
+    private Task HandleCraftedPillClick(Card card, bool canUse)
+    {
+        if (canUse)
+            return OnUseCraftedCard.InvokeAsync(card.Id);
+        return OnInspectCard.InvokeAsync((card, true));
+    }
 
     private Task Cycle(int delta)
     {

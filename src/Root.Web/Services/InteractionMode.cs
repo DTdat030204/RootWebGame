@@ -19,5 +19,7 @@ public enum InteractionMode
     Convert,
     Sanctify,
     HawksForHire,
-    Overwork
+    Overwork,
+    CraftedBattle,
+    CraftedMove
 }

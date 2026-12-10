@@ -2,6 +2,7 @@ using Root.Core.Enums;
 using Root.Core.Map;
 using Root.Core.Models;
 using Root.Core.Multiplayer;
+using Root.Core.Rules;
 
 namespace Root.Core.Tests;
 
@@ -375,5 +376,75 @@ public class MultiplayerRoomTests
             Assert.True(peer.IsSynced);
             AssertStatesMatch(p1.Engine.State, peer.Engine.State);
         }
+    }
+
+    [Fact]
+    public void FiftyCardCombatEffects_AmbushScoutingBrutalTacticsArmorersSappers_ResolveAccurately()
+    {
+        var map = LoadAutumn();
+        var engine = GameSetup.CreateStandard(map, seed: 777, dice: new FixedDiceRoller((2, 1)));
+
+        // Xác nhận bãi 2 đang kề nhau hoặc đặt quân trực tiếp vào bãi 5 để test giao tranh
+        var clearing = engine.Map[5];
+        clearing.Warriors[FactionId.MarquiseCat] = 4;
+        clearing.Warriors[FactionId.EyrieDynasty] = 3;
+
+        var cat = engine.State.Factions[FactionId.MarquiseCat];
+        var bird = engine.State.Factions[FactionId.EyrieDynasty];
+
+        var allCards = DeckFactory.CreateStandardDeck().ToDictionary(c => c.Id);
+
+        // 1) Ambush bị chặn bởi Scouting Party (#46)
+        var ambushBird = allCards[1]; // Ambush! (Bird)
+        var scoutingParty = allCards[46]; // Scouting Party
+        bird.Hand.Add(ambushBird);
+        cat.CraftedCards.Add(scoutingParty);
+
+        var r1 = BattleResolver.Resolve(
+            engine.State,
+            new FixedDiceRoller((2, 1)),
+            FactionId.MarquiseCat,
+            5,
+            FactionId.EyrieDynasty,
+            options: new BattleOptions(PlayDefenderAmbush: true));
+
+        Assert.Equal(0, r1.AmbushHitsOnAttacker);
+        Assert.Contains(bird.Hand, c => c.Id == 1); // Ambush không bị kích hoạt hay mất bài khi đối thủ có Scouting Party
+
+        // 2) Bỏ Scouting Party: Ambush gây 2 hit trước khi lăn xúc xắc + Armorers chặn rolled hit + Sappers/Brutal Tactics
+        cat.CraftedCards.Clear();
+        cat.CraftedCards.Add(allCards[4]);  // Armorers
+        cat.CraftedCards.Add(allCards[11]); // Brutal Tactics
+        bird.CraftedCards.Add(allCards[9]); // Sappers
+        clearing.Warriors[FactionId.MarquiseCat] = 4;
+        clearing.Warriors[FactionId.EyrieDynasty] = 3;
+
+        int catVpBefore = cat.VictoryPoints;
+        int birdVpBefore = bird.VictoryPoints;
+
+        var r2 = BattleResolver.Resolve(
+            engine.State,
+            new FixedDiceRoller((2, 1)),
+            FactionId.MarquiseCat,
+            5,
+            FactionId.EyrieDynasty,
+            options: new BattleOptions(
+                UseBrutalTactics: true,
+                DiscardArmorers: true,
+                DefenderDiscardSappers: true,
+                PlayDefenderAmbush: true));
+
+        // Ambush 2 hit lên Mèo (Mèo còn 2 quân -> roll high 2 = 2 hit, +1 Brutal Tactics = 3 hit lên Chim)
+        // Armorers bỏ đi -> chặn 1 hit xúc xắc (low=1), nhưng Mèo vẫn dính 1 hit từ Sappers của Chim (+2 Ambush = 3 hit tổng)
+        // Chim nhận +1 VP từ Brutal Tactics của Mèo
+        Assert.Equal(2, r2.AmbushHitsOnAttacker);
+        Assert.Equal(3, r2.HitsOnDefender);
+        Assert.Equal(3, r2.HitsOnAttacker);
+        Assert.Equal(birdVpBefore + 1, bird.VictoryPoints);
+        Assert.DoesNotContain(cat.CraftedCards, c => c.Effect == CardEffectType.Armorers);
+        Assert.DoesNotContain(bird.CraftedCards, c => c.Effect == CardEffectType.Sappers);
+        Assert.Contains(engine.State.DiscardPile, c => c.Id == 1);
+        Assert.Contains(engine.State.DiscardPile, c => c.Id == 4);
+        Assert.Contains(engine.State.DiscardPile, c => c.Id == 9);
     }
 }

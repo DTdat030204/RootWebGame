@@ -27,7 +27,8 @@
                    OnOpenSetupLobby="OpenSetupLobby"
                    OnCopyRoomLink="Session.CopyRoomLinkAsync"
                    OnLeaveRoom="LeaveRoomAsync"
-                   OnResetCamera="ResetCameraOverviewAsync" />
+                   OnResetCamera="ResetCameraOverviewAsync"
+                   OnOpenDiscardPile="() => _showDiscardModal = true" />
 
         @if (Engine.MatchPhase == MatchPhase.Lobby)
         {
@@ -75,7 +76,8 @@
                          OnAddToDecree="AddToDecree"
                          OnCraftCard="CraftCard"
                          OnLizardSacrifice="LizardSacrifice"
-                         OnLizardScore="LizardScore" />
+                         OnLizardScore="LizardScore"
+                         OnInspectCard="@(c => OpenCardInspector(c, myState, false, "Lá bài trên tay"))" />
 
                 @* Góc phải dưới: Mèo hiển thị Khay 7 ô; Chim hiển thị Khay Decree thu nhỏ (hoặc Bảng Decree đầy đủ ở đầu lượt Birdsong) *@
                 @if (my == FactionId.MarquiseCat)
@@ -169,6 +171,7 @@
                                      ShowRevealedCardsView="@(_duchyPopup == DuchyPopupKind.RevealedCards)"
                                      CanControl="@Session.CanLocalPlayerControl(FactionId.UndergroundDuchy)"
                                      OnSwayMinister="SwayMinisterFromModal"
+                                     OnInspectCard="@(c => OpenCardInspector(c, Engine.State.Factions[FactionId.UndergroundDuchy], false, "Lá bài đã Reveal của Chuột Chũi"))"
                                      OnClose="() => _duchyPopup = DuchyPopupKind.None" />
             }
 
@@ -202,6 +205,7 @@
                                    BurrowWarriors="@Engine.Board.Burrow.Warriors[FactionId.UndergroundDuchy]"
                                    OnCraftCard="CraftCard"
                                    OnUseCraftedCard="UseCraftedCard"
+                                   OnInspectCard="@(args => OpenCardInspector(args.Card, boardState, args.IsCraftedOnBoard, args.IsCraftedOnBoard ? "Kỹ năng đã chế tạo" : "Lá bài trên tay"))"
                                    FactionChanged="OpenBoard"
                                    OnClose="CloseBoard">
                     <FactionHud State="boardState"
@@ -221,8 +225,93 @@
                                 OnSelectMood="SelectMood"
                                 OnCraftCard="CraftCard"
                                 OnLizardSacrifice="LizardSacrifice"
-                                OnLizardScore="LizardScore" />
+                                OnLizardScore="LizardScore"
+                                OnInspectCard="@(c => OpenCardInspector(c, boardState, false, "Lá bài trên tay"))" />
                 </FactionBoardModal>
+            }
+
+            @* Hộp thoại xem chồng bài bỏ (Discard Pile) — bấm từng lá để phóng to *@
+            @if (_showDiscardModal)
+            {
+                <div class="board-modal-backdrop" @onclick="() => _showDiscardModal = false">
+                    <section class="discard-modal" @onclick:stopPropagation="true">
+                        <div class="dm-head">
+                            <h3>🗑 Chồng bài bỏ (@Engine.State.DiscardPile.Count lá)</h3>
+                            <button type="button" class="bm-close" @onclick="() => _showDiscardModal = false">✕</button>
+                        </div>
+                        <p class="dm-sub">Bấm vào bất kỳ lá bài nào để phóng to xem hình và chi tiết hiệu ứng. Lá mới bỏ nằm đầu tiên.</p>
+                        @if (Engine.State.DiscardPile.Count == 0)
+                        {
+                            <div class="drm-empty">Chồng bài bỏ hiện đang trống.</div>
+                        }
+                        else
+                        {
+                            <div class="dm-grid">
+                                @foreach (var dc in Engine.State.DiscardPile.AsEnumerable().Reverse())
+                                {
+                                    var discardCard = dc;
+                                    <button type="button" class="dm-card suit-@discardCard.Suit"
+                                            title="Bấm để phóng to #@discardCard.Id @discardCard.Name"
+                                            @onclick='() => OpenCardInspector(discardCard, null, false, "Trong chồng bài bỏ")'>
+                                        <span class="dm-id">#@discardCard.Id</span>
+                                        <img src="@FactionTheme.CardArtUrl(discardCard)" alt="@discardCard.Name"
+                                             onerror="@FactionTheme.CardArtOnError(discardCard)" />
+                                        <span class="dm-name">@discardCard.Name</span>
+                                    </button>
+                                }
+                            </div>
+                        }
+                    </section>
+                </div>
+            }
+
+            @* Hộp thoại chọn phe mục tiêu khi kích hoạt Better Burrow Bank / Stand and Deliver / Codebreakers (khi có >= 3 phe) *@
+            @if (_pendingOpponentCard is Card opCard)
+            {
+                <div class="board-modal-backdrop" @onclick="() => _pendingOpponentCard = null">
+                    <section class="opponent-pick-modal" @onclick:stopPropagation="true">
+                        <h3>⚡ Chọn đối thủ cho @opCard.Name</h3>
+                        <p class="dm-sub">@opCard.Description</p>
+                        <div class="opm-list">
+                            @foreach (var opFaction in Engine.State.TurnOrder.Where(f => f != Engine.CurrentTurn))
+                            {
+                                var targetF = opFaction;
+                                <button type="button" class="btn primary" @onclick="() => ConfirmOpponentForCraftedCard(targetF)">
+                                    @TopBanner.FactionName(targetF) (🃏 @Engine.State.Factions[targetF].Hand.Count lá · @Engine.State.Factions[targetF].VictoryPoints VP)
+                                </button>
+                            }
+                        </div>
+                        <button type="button" class="btn ghost" @onclick="() => _pendingOpponentCard = null">Hủy</button>
+                    </section>
+                </div>
+            }
+
+            @* Hộp thoại phóng to lá bài 50 lá (hiển thị trên mọi modal khác) *@
+            @if (_inspectedCard is Card inspectedCard)
+            {
+                bool inspectorOwnerControls = _inspectedCardState is not null &&
+                                              Engine.MatchPhase == MatchPhase.InProgress &&
+                                              _inspectedCardState.Id == Engine.CurrentTurn &&
+                                              Session.CanLocalPlayerControl(_inspectedCardState.Id);
+                bool canCraftFromModal = inspectorOwnerControls && !_inspectedFromBoard &&
+                                         Engine.CurrentPhase == TurnPhase.Daylight && inspectedCard.IsCraftable;
+                bool canActivateFromModal = inspectorOwnerControls && _inspectedFromBoard &&
+                                            CanActivateInspectedCard(inspectedCard, _inspectedCardState!);
+
+                <CardInspectorModal Card="inspectedCard"
+                                    OwnerState="_inspectedCardState"
+                                    Phase="Engine.CurrentPhase"
+                                    CanInteract="inspectorOwnerControls"
+                                    IsCraftedOnBoard="_inspectedFromBoard"
+                                    LocationLabel="@_inspectedLocation"
+                                    CanCraftHere="canCraftFromModal"
+                                    CanActivateCraftedHere="canActivateFromModal"
+                                    OnCraftCard="CraftCard"
+                                    OnActivateCraftedCard="UseCraftedCard"
+                                    OnAddToDecree="AddToDecree"
+                                    OnLizardSacrifice="LizardSacrifice"
+                                    OnLizardScore="LizardScore"
+                                    OnClose="CloseCardInspector" />
             }
 
             @* Góc phải trên: nút cuộn Nhật ký gọn gàng + thẻ chi tiết ô khi bấm vào Clearing *@
@@ -292,6 +381,27 @@
                             }
                             @if (c.Items.Count > 0) { <div>📦 Phế tích: @string.Join(", ", c.Items)</div> }
                         }
+
+                        @if (Engine.MatchPhase == MatchPhase.InProgress &&
+                             Session.CanLocalPlayerControl(Engine.CurrentTurn) &&
+                             Engine.State.Factions.TryGetValue(Engine.CurrentTurn, out var activeBattleState) &&
+                             (activeBattleState.HasCraftedEffect(CardEffectType.BrutalTactics) || activeBattleState.HasCraftedEffect(CardEffectType.Armorers)))
+                        {
+                            <div class="battle-card-toggles">
+                                @if (activeBattleState.HasCraftedEffect(CardEffectType.BrutalTactics))
+                                {
+                                    <label class="bct-check" title="Bật để gây thêm +1 hit khi tấn công (đối thủ nhận +1 VP)">
+                                        <input type="checkbox" @bind="_battleUseBrutalTactics" /> ⚔ Brutal Tactics (+1 hit, địch +1 VP)
+                                    </label>
+                                }
+                                @if (activeBattleState.HasCraftedEffect(CardEffectType.Armorers))
+                                {
+                                    <label class="bct-check" title="Bật để bỏ lá Armorers chặn toàn bộ hit xúc xắc nhận vào">
+                                        <input type="checkbox" @bind="_battleDiscardArmorers" /> 🛡 Bỏ Armorers chặn hit
+                                    </label>
+                                }
+                            </div>
+                        }
                     </div>
                 }
 
@@ -340,8 +450,11 @@
     private InteractionMode _mode = InteractionMode.None;
     private int? _selected;
     private int? _activeHandCardId;
+    private int? _activeCraftedCardId;
     private int _moveCount = 1;
     private bool _includeWarlord = true;
+    private bool _battleUseBrutalTactics;
+    private bool _battleDiscardArmorers;
     private BuildingType _buildType = BuildingType.Sawmill;
     private PlotType _selectedPlotType = PlotType.Bomb;
     private FactionId _targetDefender = FactionId.EyrieDynasty;
@@ -354,9 +467,15 @@
     private FactionId? _boardFaction;
     private FactionId? _pinnedMyFaction;
     private bool _showLog;
+    private bool _showDiscardModal;
     private bool _birdDecreeCollapsed;
     private DuchyPopupKind _duchyPopup;
     private int _seenPriceOfFailureCount;
+    private Card? _inspectedCard;
+    private FactionState? _inspectedCardState;
+    private bool _inspectedFromBoard;
+    private string _inspectedLocation = "Lá bài trên tay";
+    private Card? _pendingOpponentCard;
 
     private GameEngine? Engine => Session.Engine;
 
@@ -500,6 +619,25 @@
                 InteractionMode.Battle => CorvidConspiracyLogic.GetValidBattleClearings(Engine),
                 _ => Enumerable.Empty<int>()
             };
+        }
+
+        if (_mode == InteractionMode.CraftedBattle)
+        {
+            return Engine.Board.Clearings
+                .Where(c => c.Warriors[Engine.CurrentTurn] > 0 && Engine.State.TurnOrder.Any(f => f != Engine.CurrentTurn && c.HasAnyPiece(f)))
+                .Select(c => c.Id);
+        }
+
+        if (_mode == InteractionMode.CraftedMove)
+        {
+            if (_selected is int cFrom && Engine.Board.TryGetNode(cFrom, out var fn) && fn.Warriors[Engine.CurrentTurn] > 0)
+            {
+                int moving = Math.Min(_moveCount, fn.Warriors[Engine.CurrentTurn]);
+                return Engine.Board.NeighborsFor(cFrom, Engine.CurrentTurn)
+                    .Where(dst => Engine.Board.CanMove(Engine.CurrentTurn, cFrom, dst.Id, moving).Success)
+                    .Select(dst => dst.Id);
+            }
+            return Engine.Board.Clearings.Append(Engine.Board.Burrow).Where(n => n.Warriors[Engine.CurrentTurn] > 0).Select(n => n.Id);
         }
 
         if ((_mode == InteractionMode.Move || _mode == InteractionMode.Crusade) && _selected is int from)
@@ -652,10 +790,50 @@
                 break;
 
             case InteractionMode.Battle:
-                if (Session.Apply(new BattleAction(me, clearingId, PickDefenderAt(clearingId, me))) &&
-                    me is FactionId.MarquiseCat or FactionId.UndergroundDuchy or FactionId.CorvidConspiracy)
-                    _mode = InteractionMode.None;
+                if (Session.Apply(new BattleAction(
+                        me, clearingId, PickDefenderAt(clearingId, me),
+                        UseBrutalTactics: _battleUseBrutalTactics,
+                        DiscardArmorers: _battleDiscardArmorers)))
+                {
+                    _battleDiscardArmorers = false;
+                    if (me is FactionId.MarquiseCat or FactionId.UndergroundDuchy or FactionId.CorvidConspiracy)
+                        _mode = InteractionMode.None;
+                }
                 _selected = clearingId;
+                break;
+
+            case InteractionMode.CraftedBattle when _activeCraftedCardId is int warrenCardId:
+                if (Session.Apply(new UseCraftedCardAction(me, warrenCardId, PickDefenderAt(clearingId, me), clearingId)))
+                {
+                    _activeCraftedCardId = null;
+                    _mode = InteractionMode.None;
+                }
+                _selected = clearingId;
+                break;
+
+            case InteractionMode.CraftedMove when _activeCraftedCardId is int cobblerCardId:
+                if (_selected is int cobblerFrom && cobblerFrom != clearingId)
+                {
+                    int maxCob = Engine.Board.TryGetNode(cobblerFrom, out var cobNode) ? cobNode.Warriors[me] : _moveCount;
+                    int cobCount = Math.Clamp(_moveCount, 1, Math.Max(1, maxCob));
+                    if (Session.Apply(new UseCraftedCardAction(me, cobblerCardId, ClearingId: cobblerFrom, ToClearingId: clearingId, Count: cobCount)))
+                    {
+                        _activeCraftedCardId = null;
+                        _selected = null;
+                        _mode = InteractionMode.None;
+                    }
+                    else if (Engine.Board.TryGetNode(clearingId, out var altCob) && altCob.Warriors[me] > 0)
+                    {
+                        _selected = clearingId;
+                        _moveCount = Math.Clamp(_moveCount, 1, altCob.Warriors[me]);
+                    }
+                }
+                else
+                {
+                    _selected = _selected == clearingId ? null : clearingId;
+                    if (_selected is int pickedCob && Engine.Board.TryGetNode(pickedCob, out var pCobNode) && pCobNode.Warriors[me] > 0)
+                        _moveCount = Math.Clamp(_moveCount, 1, pCobNode.Warriors[me]);
+                }
                 break;
 
             case InteractionMode.Build:
@@ -860,7 +1038,13 @@
                 break;
 
             case DecreeColumn.Battle:
-                Session.Apply(new BattleAction(bird, clearingId, PickDefenderAt(clearingId, bird)));
+                if (Session.Apply(new BattleAction(
+                        bird, clearingId, PickDefenderAt(clearingId, bird),
+                        UseBrutalTactics: _battleUseBrutalTactics,
+                        DiscardArmorers: _battleDiscardArmorers)))
+                {
+                    _battleDiscardArmorers = false;
+                }
                 _selected = clearingId;
                 break;
 
@@ -949,8 +1133,66 @@
     private void UseCraftedCard(int cardId)
     {
         if (Engine is null) return;
+        var fs = Engine.State.Factions[Engine.CurrentTurn];
+        var card = fs.CraftedCards.FirstOrDefault(c => c.Id == cardId);
+        if (card is null) return;
+
+        if (card.Effect == CardEffectType.CommandWarren)
+        {
+            _activeCraftedCardId = cardId;
+            _mode = InteractionMode.CraftedBattle;
+            _selected = null;
+            _boardFaction = null;
+            return;
+        }
+        if (card.Effect == CardEffectType.Cobbler)
+        {
+            _activeCraftedCardId = cardId;
+            _mode = InteractionMode.CraftedMove;
+            _selected = null;
+            _boardFaction = null;
+            return;
+        }
+        if (card.Effect is CardEffectType.BetterBurrowBank or CardEffectType.StandAndDeliver or CardEffectType.Codebreakers)
+        {
+            var opponents = Engine.State.TurnOrder.Where(f => f != Engine.CurrentTurn).ToList();
+            if (opponents.Count > 1)
+            {
+                _pendingOpponentCard = card;
+                return;
+            }
+            if (opponents.Count == 1)
+            {
+                Session.Apply(new UseCraftedCardAction(Engine.CurrentTurn, cardId, opponents[0], _selected));
+                return;
+            }
+        }
         Session.Apply(new UseCraftedCardAction(Engine.CurrentTurn, cardId, _targetDefender, _selected));
     }
+
+    private void ConfirmOpponentForCraftedCard(FactionId opponent)
+    {
+        if (Engine is null || _pendingOpponentCard is not Card opCard) return;
+        int cardId = opCard.Id;
+        _pendingOpponentCard = null;
+        Session.Apply(new UseCraftedCardAction(Engine.CurrentTurn, cardId, opponent, _selected));
+    }
+
+    private void OpenCardInspector(Card card, FactionState? ownerState, bool isCraftedOnBoard, string locationLabel)
+    {
+        _inspectedCard = card;
+        _inspectedCardState = ownerState;
+        _inspectedFromBoard = isCraftedOnBoard;
+        _inspectedLocation = locationLabel;
+    }
+
+    private void CloseCardInspector() => _inspectedCard = null;
+
+    private static bool CanActivateInspectedCard(Card card, FactionState fs) =>
+        !fs.UsedCraftedCardIdsThisTurn.Contains(card.Id) &&
+        card.Effect is CardEffectType.RoyalClaim or CardEffectType.BetterBurrowBank or CardEffectType.StandAndDeliver
+            or CardEffectType.TaxCollector or CardEffectType.Codebreakers
+            or CardEffectType.CommandWarren or CardEffectType.Cobbler;
 
     private bool CanLocalPeekHand(FactionId targetFaction)
     {
@@ -1047,6 +1289,9 @@
                 InteractionMode.Sanctify => "Chọn bãi Outcast có công trình địch để thánh hoá thành Garden.",
                 InteractionMode.HawksForHire => "Chọn lá bài Chim (Bird) để bỏ và nhận thêm +1 Action.",
                 InteractionMode.Overwork => "Chọn bãi có Sawmill (đang sáng xanh) để bỏ bài đặt +1 mảnh gỗ.",
+                InteractionMode.CraftedBattle => "Command Warren: chọn bãi trống có quân của bạn để tấn công miễn phí.",
+                InteractionMode.CraftedMove when _selected is null => "Cobbler: chọn bãi xuất phát để di chuyển miễn phí.",
+                InteractionMode.CraftedMove => $"Cobbler: chọn bãi đích kề để di chuyển {_moveCount} quân.",
                 _ => "Chọn hành động bên dưới, hoặc click bãi trống / Burrow để xem chi tiết."
             };
         }

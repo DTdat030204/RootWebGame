@@ -524,9 +524,9 @@ public class GameEngine
         PublishEvent(new MovedEvent(faction, fromId, toId, count, moveWarlord));
     }
 
-    public BattleResult ResolveBattle(FactionId attacker, int clearingId, FactionId defender)
+    public BattleResult ResolveBattle(FactionId attacker, int clearingId, FactionId defender, BattleOptions? options = null)
     {
-        var r = BattleResolver.Resolve(State, Dice, attacker, clearingId, defender, _factions, PublishEvent);
+        var r = BattleResolver.Resolve(State, Dice, attacker, clearingId, defender, _factions, PublishEvent, options);
         AddLog($"{attacker} tấn công {defender} tại bãi {clearingId}: xúc xắc {r.RollHigh}/{r.RollLow}, " +
                $"gây {r.HitsOnDefender} hit, nhận {r.HitsOnAttacker} hit.");
         return r;
