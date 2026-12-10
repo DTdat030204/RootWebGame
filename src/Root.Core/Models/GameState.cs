@@ -12,6 +12,15 @@ public abstract class FactionState
 
     /// <summary>Trang bị phe này đã chế tạo được (hoặc giữ trên bảng phe).</summary>
     public List<ItemType> Items { get; } = new();
+
+    /// <summary>Các lá bài kỹ năng vĩnh viễn đã chế tạo (Crafted Improvements) đang đặt trên bảng phe.</summary>
+    public List<Card> CraftedCards { get; } = new();
+
+    /// <summary>Các lá bài trong <see cref="CraftedCards"/> đã kích hoạt hiệu ứng trong lượt hiện tại.</summary>
+    public HashSet<int> UsedCraftedCardIdsThisTurn { get; } = new();
+
+    /// <summary>Các phe đối thủ bị lộ bài trong lượt này nhờ lá Codebreakers.</summary>
+    public HashSet<FactionId> InspectedHandsThisTurn { get; } = new();
 }
 
 public sealed class MarquiseState : FactionState
@@ -256,6 +265,12 @@ public sealed class GameState
     /// <summary>Các bãi trống đã dùng để Craft trong lượt hiện tại (reset mỗi lượt).</summary>
     public HashSet<int> CraftedClearingsThisTurn { get; } = new();
 
+    /// <summary>Số xưởng/công trình chế tạo đã tiêu thụ tại từng bãi trống trong lượt hiện tại.</summary>
+    public Dictionary<int, int> CraftedPiecesUsedThisTurn { get; } = new();
+
+    /// <summary>Hạt giống xáo bài (Deck Seed) tất định để đồng bộ chia bài giữa mọi người chơi trong phòng.</summary>
+    public int DeckSeed { get; set; }
+
     public FactionId CurrentTurn { get; set; }
     public TurnPhase CurrentPhase { get; set; } = TurnPhase.Birdsong;
     public MatchPhase MatchPhase { get; set; } = MatchPhase.InProgress;
@@ -319,6 +334,47 @@ public sealed class GameState
             return $"P{playerNumber} ({name})";
         }
         return $"Người chơi {playerNumber}";
+    }
+
+    /// <summary>
+    /// Mã băm tất định (FNV-1a) phản ánh toàn bộ trạng thái bộ bài chung, bài bỏ, bài trên tay từng phe và điểm số.
+    /// Dùng để kiểm chứng đồng bộ chia bài/rút bài tuyệt đối giữa Host và tất cả người chơi trong phòng.
+    /// </summary>
+    public int ComputeCardSyncHash()
+    {
+        unchecked
+        {
+            uint hash = 2166136261u;
+            void Mix(int v)
+            {
+                hash ^= (uint)v;
+                hash *= 16777619u;
+            }
+
+            Mix((int)MatchPhase);
+            Mix(RoundNumber);
+            Mix((int)CurrentTurn);
+            Mix((int)CurrentPhase);
+
+            Mix(Deck.Count);
+            foreach (var c in Deck) Mix(c.Id);
+
+            Mix(DiscardPile.Count);
+            foreach (var c in DiscardPile) Mix(c.Id);
+
+            foreach (var f in TurnOrder)
+            {
+                if (!Factions.TryGetValue(f, out var fs)) continue;
+                Mix((int)f);
+                Mix(fs.VictoryPoints);
+                Mix(fs.Hand.Count);
+                foreach (var c in fs.Hand) Mix(c.Id);
+                Mix(fs.CraftedCards.Count);
+                foreach (var c in fs.CraftedCards) Mix(c.Id);
+            }
+
+            return (int)hash;
+        }
     }
 
     public MarquiseState Marquise => (MarquiseState)Factions[FactionId.MarquiseCat];

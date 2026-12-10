@@ -153,10 +153,12 @@
                             @onclick="() => ToggleCard(card.Id)">
                         <span class="suit-icon">@SuitIcon(card.Suit)</span> @card.Name
                     </button>
-                    @if (CanInteractActive && Phase == TurnPhase.Daylight && card.CraftItem is ItemType item)
+                    @if (CanInteractActive && Phase == TurnPhase.Daylight && card.IsCraftable)
                     {
-                        <button class="craft-btn" title="Craft @item (+@card.CraftPoints VP / Hoard)"
-                                @onclick="() => OnCraftCard.InvokeAsync(card.Id)">🛠@item</button>
+                        <button class="craft-btn" title="Craft @card.Name (@card.Description)"
+                                @onclick="() => OnCraftCard.InvokeAsync(card.Id)">
+                            🛠@(card.CraftItem?.ToString() ?? "Craft")
+                        </button>
                     }
                     @if (CanInteractActive && State is LizardState lz && Phase == TurnPhase.Daylight && !lz.RevealedCardIds.Contains(card.Id))
                     {
@@ -188,6 +190,7 @@
     [Parameter] public string SeatLabel { get; set; } = "Người chơi 1";
     [Parameter] public bool IsOnlineRoom { get; set; }
     [Parameter] public bool IsOwnedByLocal { get; set; } = true;
+    [Parameter] public bool CanPeekHand { get; set; }
     [Parameter] public int BurrowWarriors { get; set; }
     [Parameter] public bool IsActive { get; set; }
     [Parameter] public TurnPhase Phase { get; set; }
@@ -204,7 +207,7 @@
     private readonly HashSet<int> _swayCardIds = new();
 
     private bool CanInteractActive => IsActive && (!IsOnlineRoom || IsOwnedByLocal);
-    private bool ShowHandCards => IsOnlineRoom ? IsOwnedByLocal : IsActive;
+    private bool ShowHandCards => IsOnlineRoom ? (IsOwnedByLocal || CanPeekHand) : IsActive;
     private bool CanAddToDecree => CanInteractActive && State is EyrieState && Phase == TurnPhase.Birdsong;
     private bool CanSwayCards => CanInteractActive && State is DuchyState ds && Phase == TurnPhase.Daylight && !ds.SwayedThisTurn;
 

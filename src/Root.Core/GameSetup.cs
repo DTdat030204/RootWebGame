@@ -116,19 +116,14 @@ public static class GameSetup
 
     private static void DealStartingDeckAndHands(GameState state, IEnumerable<FactionId> activeFactions, int? seed)
     {
-        var rng = seed.HasValue ? new Random(seed.Value) : new Random();
+        int effectiveSeed = seed ?? Random.Shared.Next(1, int.MaxValue);
+        state.DeckSeed = effectiveSeed;
+        var rng = new Random(effectiveSeed);
         state.Deck.AddRange(DeckFactory.CreateStandardDeck());
         DeckFactory.Shuffle(state.Deck, rng);
 
-        foreach (var factionId in activeFactions)
-        {
-            var fs = state.Factions[factionId];
-            for (int i = 0; i < StartingHandSize; i++)
-            {
-                fs.Hand.Add(state.Deck[^1]);
-                state.Deck.RemoveAt(state.Deck.Count - 1);
-            }
-        }
+        var order = activeFactions.ToList();
+        DeckFactory.DealRoundRobin(state.Deck, order, state.Factions, StartingHandSize);
     }
 
     private static void SetupMarquise(GameState state, int keepId, IReadOnlyCollection<int> excludedCorners)

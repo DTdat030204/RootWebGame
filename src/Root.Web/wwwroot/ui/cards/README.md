@@ -1,12 +1,46 @@
-﻿# Hình mặt trước lá bài (bài trên tay xòe ở giữa màn hình)
+# Bộ bài chuẩn 50 lá (Base Deck 1..50)
 
-Tên file = tên lá bài viết thường, khoảng trắng/ký tự đặc biệt đổi thành dấu gạch ngang.
-Kích thước gợi ý 300 x 420 (PNG).
+Thư mục này chứa đủ **50 lá bài gốc của Root** (`Base Cards-1.pdf` .. `Base Cards-50.pdf`) cùng các ảnh mặt bài PNG tối ưu hiển thị trực tiếp trên trình duyệt (`1.png` .. `50.png`, kích thước `346 x 472`):
 
-Ví dụ:
-- Foxfolk Steel      -> foxfolk-steel.png
-- Smuggler's Trail   -> smuggler-s-trail.png
-- Mouse-in-a-Sack    -> mouse-in-a-sack.png
-- Root Tea           -> root-tea.png
-
-Thiếu hình thì game hiện lá bài tối màu tạm thời (có tên + chất của lá).
+- **Lá `1` → `13` (Chất Bird — 13 lá)**:
+  - `1`, `2`: Ambush! (Bird)
+  - `3`: Birdy Bindle (Craft Bag, +1 VP, Cost: 1 Mouse)
+  - `4`, `5`: Armorers (Cost: 1 Fox)
+  - `6`: Woodland Runners (Craft Boot, +1 VP, Cost: 1 Rabbit)
+  - `7`: Arms Trader (Craft Sword, +2 VP, Cost: 2 Fox)
+  - `8`: Crossbow (Craft Crossbow, +1 VP, Cost: 1 Fox)
+  - `9`, `10`: Sappers (Cost: 1 Mouse)
+  - `11`, `12`: Brutal Tactics (Cost: 2 Fox)
+  - `13`: Royal Claim (Cost: 4 Any)
+- **Lá `14` → `26` (Chất Fox — 13 lá)**:
+  - `14`: Ambush! (Fox)
+  - `15`: Gently Used Knapsack (Craft Bag, +1 VP, Cost: 1 Mouse)
+  - `16`: Root Tea (Craft Tea, +2 VP, Cost: 1 Mouse)
+  - `17`: Travel Gear (Craft Boot, +1 VP, Cost: 1 Rabbit)
+  - `18`: Protection Racket (Craft Coin, +3 VP, Cost: 2 Rabbit)
+  - `19`: Foxfolk Steel (Craft Sword, +2 VP, Cost: 2 Fox)
+  - `20`: Anvil (Craft Hammer, +2 VP, Cost: 1 Fox)
+  - `21`, `22`: Stand and Deliver! (Cost: 3 Mouse)
+  - `23`, `24`, `25`: Tax Collector (Cost: 1 Rabbit + 1 Fox + 1 Mouse)
+  - `26`: Favor of the Foxes (Cost: 3 Fox)
+- **Lá `27` → `38` (Chất Rabbit — 12 lá)**:
+  - `27`: Ambush! (Rabbit)
+  - `28`: Smuggler's Trail (Craft Bag, +1 VP, Cost: 1 Mouse)
+  - `29`: Root Tea (Craft Tea, +2 VP, Cost: 1 Mouse)
+  - `30`: A Visit to Friends (Craft Boot, +1 VP, Cost: 1 Rabbit)
+  - `31`: Bake Sale (Craft Coin, +3 VP, Cost: 2 Rabbit)
+  - `32`, `33`: Command Warren (Cost: 2 Rabbit)
+  - `34`, `35`: Better Burrow Bank (Cost: 2 Rabbit)
+  - `36`, `37`: Cobbler (Cost: 2 Rabbit)
+  - `38`: Favor of the Rabbits (Cost: 3 Rabbit)
+- **Lá `39` → `50` (Chất Mouse — 12 lá)**:
+  - `39`: Ambush! (Mouse)
+  - `40`: Mouse-in-a-Sack (Craft Bag, +1 VP, Cost: 1 Mouse)
+  - `41`: Root Tea (Craft Tea, +2 VP, Cost: 1 Mouse)
+  - `42`: Travel Gear (Craft Boot, +1 VP, Cost: 1 Rabbit)
+  - `43`: Investments (Craft Coin, +3 VP, Cost: 2 Rabbit)
+  - `44`: Sword (Craft Sword, +2 VP, Cost: 2 Fox)
+  - `45`: Crossbow (Craft Crossbow, +1 VP, Cost: 1 Fox)
+  - `46`, `47`: Scouting Party (Cost: 2 Mouse)
+  - `48`, `49`: Codebreakers (Cost: 1 Mouse)
+  - `50`: Favor of the Mice (Cost: 3 Mouse)

@@ -201,6 +201,7 @@
                                    HasKeep="hasKeep"
                                    BurrowWarriors="@Engine.Board.Burrow.Warriors[FactionId.UndergroundDuchy]"
                                    OnCraftCard="CraftCard"
+                                   OnUseCraftedCard="UseCraftedCard"
                                    FactionChanged="OpenBoard"
                                    OnClose="CloseBoard">
                     <FactionHud State="boardState"
@@ -209,6 +210,7 @@
                                 SeatLabel="@Engine.State.GetSeatDisplayLabel(pNum)"
                                 IsOnlineRoom="Session.IsOnlineRoom"
                                 IsOwnedByLocal="@Session.CanLocalPlayerControl(bf)"
+                                CanPeekHand="@CanLocalPeekHand(bf)"
                                 BurrowWarriors="@Engine.Board.Burrow.Warriors[FactionId.UndergroundDuchy]"
                                 IsActive="@(Engine.MatchPhase == MatchPhase.InProgress && bf == Engine.CurrentTurn)"
                                 Phase="Engine.CurrentPhase"
@@ -374,8 +376,8 @@
             {
                 var mine = LocalOwnedFactions;
                 if (mine.Count == 0) return null;
-                if (mine.Contains(Engine.CurrentTurn)) return Engine.CurrentTurn;
                 if (_pinnedMyFaction is FactionId pin && mine.Contains(pin)) return pin;
+                if (mine.Contains(Engine.CurrentTurn)) return Engine.CurrentTurn;
                 return mine[0];
             }
             return order.Contains(Engine.CurrentTurn) ? Engine.CurrentTurn : order[0];
@@ -880,16 +882,22 @@
         if (Engine is null) return;
         if (_trackedTurn != Engine.CurrentTurn || _trackedMatchPhase != Engine.MatchPhase || _trackedTurnPhase != Engine.CurrentPhase)
         {
+            bool turnFactionChanged = _trackedTurn != Engine.CurrentTurn;
             _trackedTurn = Engine.CurrentTurn;
             _trackedTurnPhase = Engine.CurrentPhase;
             _trackedMatchPhase = Engine.MatchPhase;
             _mode = InteractionMode.None;
             _selected = null;
             _activeHandCardId = null;
+            if (turnFactionChanged && Session.IsOnlineRoom && LocalOwnedFactions.Contains(Engine.CurrentTurn))
+            {
+                _pinnedMyFaction = Engine.CurrentTurn;
+            }
             if (Engine.MatchPhase == MatchPhase.Lobby)
             {
                 _seenPriceOfFailureCount = 0;
                 _duchyPopup = DuchyPopupKind.None;
+                _pinnedMyFaction = null;
             }
             if (Engine.CurrentTurn == FactionId.EyrieDynasty && Engine.CurrentPhase == TurnPhase.Birdsong)
                 _birdDecreeCollapsed = false;
@@ -936,6 +944,19 @@
     {
         if (Engine is null) return;
         Session.Apply(new CraftAction(Engine.CurrentTurn, cardId));
+    }
+
+    private void UseCraftedCard(int cardId)
+    {
+        if (Engine is null) return;
+        Session.Apply(new UseCraftedCardAction(Engine.CurrentTurn, cardId, _targetDefender, _selected));
+    }
+
+    private bool CanLocalPeekHand(FactionId targetFaction)
+    {
+        if (Engine is null) return false;
+        if (Session.CanLocalPlayerControl(targetFaction)) return true;
+        return LocalOwnedFactions.Any(myF => Engine.State.Factions[myF].InspectedHandsThisTurn.Contains(targetFaction));
     }
 
     private void LizardSacrifice(int cardId) =>

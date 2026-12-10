@@ -83,3 +83,24 @@ public enum MoodType
     Rowdy,
     Lavish
 }
+
+/// <summary>Hiệu ứng của các lá bài trong bộ bài chuẩn 50 lá (ngoài các lá chế tạo Trang bị).</summary>
+public enum CardEffectType
+{
+    None = 0,
+    Ambush,
+    Armorers,
+    Sappers,
+    BrutalTactics,
+    RoyalClaim,
+    StandAndDeliver,
+    TaxCollector,
+    FavorOfTheFoxes,
+    FavorOfTheRabbits,
+    FavorOfTheMice,
+    CommandWarren,
+    BetterBurrowBank,
+    Cobbler,
+    ScoutingParty,
+    Codebreakers
+}

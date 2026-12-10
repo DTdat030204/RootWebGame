@@ -17,7 +17,7 @@ public class GameEngine
     private const int StartingHandSize = 3;
 
     private readonly Dictionary<FactionId, IFactionLogic> _factions;
-    private readonly Random _rng;
+    private Random _rng;
     private readonly List<GameEvent> _lastEvents = new();
 
     public GameState State { get; }
@@ -69,8 +69,10 @@ public class GameEngine
     {
         State = state;
         Board = new BoardMap(state.Clearings, state.Burrow);
-        _rng = seed.HasValue ? new Random(seed.Value) : new Random();
-        Dice = dice ?? new RandomDiceRoller(seed);
+        int effectiveSeed = seed ?? (state.DeckSeed != 0 ? state.DeckSeed : Random.Shared.Next(1, int.MaxValue));
+        state.DeckSeed = effectiveSeed;
+        _rng = new Random(effectiveSeed);
+        Dice = dice ?? new RandomDiceRoller(effectiveSeed);
         _factions = AllFactionLogics().ToDictionary(f => f.Id);
 
         // Khởi tạo sẵn FactionState cho mọi phe đã cài đặt để tránh thiếu key khi tương tác chéo.
@@ -298,6 +300,10 @@ public class GameEngine
         {
             result = CorvidConspiracyLogic.TryHandleExpose(this, expose);
         }
+        else if (action is UseCraftedCardAction useCrafted)
+        {
+            result = CraftResolver.TryUseCraftedCard(this, useCrafted);
+        }
         else
         {
             result = logic.TryExecute(this, action);
@@ -364,6 +370,10 @@ public class GameEngine
             case StartMatchSetupAction start:
                 var ready = FactionSetupRules.ValidateLobbyReady(State.Setup);
                 if (!ready) return ready;
+
+                if (start.DeckSeed is int explicitDeckSeed && explicitDeckSeed != 0)
+                    State.DeckSeed = explicitDeckSeed;
+                ResetAndShuffleStandardDeck(State.DeckSeed);
 
                 State.TurnOrder.Clear();
                 State.FactionControllers.Clear();
@@ -441,15 +451,16 @@ public class GameEngine
             return;
         }
 
-        // Toàn bộ phe đã đặt quân xong → phát trang bị phế tích, chia bài khởi đầu và vào lượt 1 (Birdsong)!
+        // Toàn bộ phe đã đặt quân xong → phát trang bị phế tích, chia bài vòng tròn (Round-Robin) từ bộ 50 lá và vào lượt 1!
         if (State.TurnOrder.Contains(FactionId.LordOfTheHundreds) || State.TurnOrder.Count >= 4)
             SeedRuinItemsIfEmpty();
 
-        foreach (var factionId in State.TurnOrder)
-        {
-            int needed = Math.Max(0, StartingHandSize - State.Factions[factionId].Hand.Count);
-            if (needed > 0) DrawCards(factionId, needed);
-        }
+        var dealtMap = DeckFactory.DealRoundRobin(State.Deck, State.TurnOrder, State.Factions, StartingHandSize);
+        AddLog($"🃏 Đã chia bài khởi đầu ({StartingHandSize} lá/phe) từ bộ bài 50 lá — chồng bài chung còn {State.Deck.Count} lá.");
+        PublishEvent(new CardsDealtEvent(
+            dealtMap.ToDictionary(kv => kv.Key, kv => (IReadOnlyList<int>)kv.Value),
+            State.Deck.Count,
+            State.DeckSeed));
 
         State.MatchPhase = MatchPhase.InProgress;
         State.RoundNumber = 1;
@@ -521,21 +532,49 @@ public class GameEngine
         return r;
     }
 
+    public int NextRandomIndex(int maxExclusive) => _rng.Next(maxExclusive);
+
+    private void ResetAndShuffleStandardDeck(int deckSeed)
+    {
+        _rng = new Random(deckSeed);
+        State.Deck.Clear();
+        State.DiscardPile.Clear();
+        foreach (var fs in State.Factions.Values)
+        {
+            fs.Hand.Clear();
+            fs.CraftedCards.Clear();
+            fs.UsedCraftedCardIdsThisTurn.Clear();
+            fs.InspectedHandsThisTurn.Clear();
+        }
+        State.Deck.AddRange(DeckFactory.CreateStandardDeck());
+        DeckFactory.Shuffle(State.Deck, _rng);
+    }
+
     public void DrawCards(FactionId faction, int count)
     {
+        if (count <= 0) return;
         var hand = State.Factions[faction].Hand;
+        var drawnIds = new List<int>(count);
+        bool reshuffled = false;
+
         for (int i = 0; i < count; i++)
         {
             if (State.Deck.Count == 0)
             {
-                if (State.DiscardPile.Count == 0) return;
+                if (State.DiscardPile.Count == 0) break;
                 State.Deck.AddRange(State.DiscardPile);
                 State.DiscardPile.Clear();
                 DeckFactory.Shuffle(State.Deck, _rng);
+                reshuffled = true;
             }
-            hand.Add(State.Deck[^1]);
+            var card = State.Deck[^1];
             State.Deck.RemoveAt(State.Deck.Count - 1);
+            hand.Add(card);
+            drawnIds.Add(card.Id);
         }
+
+        if (drawnIds.Count > 0)
+            PublishEvent(new CardsDrawnEvent(faction, drawnIds, State.Deck.Count, reshuffled));
     }
 
     public void AddLog(string message)
@@ -550,6 +589,12 @@ public class GameEngine
     {
         State.CurrentPhase = TurnPhase.Birdsong;
         State.CraftedClearingsThisTurn.Clear();
+        State.CraftedPiecesUsedThisTurn.Clear();
+        if (State.Factions.TryGetValue(State.CurrentTurn, out var curFs))
+        {
+            curFs.UsedCraftedCardIdsThisTurn.Clear();
+            curFs.InspectedHandsThisTurn.Clear();
+        }
         AddLog($"— Vòng {State.RoundNumber}: lượt của {State.CurrentTurn} —");
         PublishEvent(new PhaseChangedEvent(State.CurrentTurn, TurnPhase.Birdsong, State.RoundNumber));
         if (_factions[State.CurrentTurn].OnBirdsong(this)) EnterDaylight();

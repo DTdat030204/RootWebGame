@@ -49,7 +49,8 @@ public sealed record RoomWireMessage(
     int Sequence = 0,
     GameAction? Action = null,
     RoomSnapshotDto? Snapshot = null,
-    string? Error = null);
+    string? Error = null,
+    int? StateHash = null);
 
 public static class RoomProtocolSerializer
 {

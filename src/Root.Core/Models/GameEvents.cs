@@ -26,6 +26,25 @@ public sealed record BuildingDestroyedEvent(FactionId Owner, BuildingType Buildi
 
 public sealed record ItemCraftedEvent(FactionId Faction, ItemType Item, int PointsScored) : GameEvent;
 
+public sealed record CardCraftedEvent(
+    FactionId Faction,
+    int CardId,
+    string CardName,
+    CardEffectType Effect,
+    bool IsPersistent,
+    int PointsScored) : GameEvent;
+
+public sealed record CardsDealtEvent(
+    IReadOnlyDictionary<FactionId, IReadOnlyList<int>> DealtCardIdsByFaction,
+    int RemainingDeckCount,
+    int DeckSeed) : GameEvent;
+
+public sealed record CardsDrawnEvent(
+    FactionId Faction,
+    IReadOnlyList<int> DrawnCardIds,
+    int RemainingDeckCount,
+    bool ReshuffledDiscard) : GameEvent;
+
 public sealed record TunnelPlacedEvent(int ClearingId, int WarriorsMovedFromBurrow) : GameEvent;
 
 public sealed record MinisterSwayedEvent(MinisterId Minister, MinisterRank Rank, int PointsScored) : GameEvent;

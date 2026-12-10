@@ -28,6 +28,7 @@ public sealed class RoomPeerSession : IDisposable
     public string PlayerId { get; }
     public string DisplayName { get; private set; }
     public bool IsHost { get; }
+    public bool IsSynced { get; private set; }
 
     public GameEngine Engine { get; private set; }
     public string? LastError { get; private set; }
@@ -54,6 +55,7 @@ public sealed class RoomPeerSession : IDisposable
         PlayerId = string.IsNullOrWhiteSpace(playerId) ? throw new ArgumentException("Thiếu PlayerId.") : playerId.Trim();
         DisplayName = string.IsNullOrWhiteSpace(displayName) ? PlayerId : displayName.Trim();
         IsHost = isHost;
+        IsSynced = isHost;
         _transport = transport;
         _initialPlayers = initialPlayers;
         _initialFactionsPerPlayer = initialFactionsPerPlayer;
@@ -165,6 +167,7 @@ public sealed class RoomPeerSession : IDisposable
         SenderPlayerId: PlayerId,
         MatchGeneration: _matchGeneration,
         Sequence: _appliedSequence,
+        StateHash: Engine.State.ComputeCardSyncHash(),
         Snapshot: new RoomSnapshotDto(
             RoomCode: RoomCode,
             MatchGeneration: _matchGeneration,
@@ -252,6 +255,12 @@ public sealed class RoomPeerSession : IDisposable
 
             case "committed":
                 if (msg.Action is null) return;
+                if (!IsSynced)
+                {
+                    // Chưa nhận Snapshot gốc (chứa RoomSeed xáo bài của Host) → xin đồng bộ toàn phần ngay
+                    RequestJoinAndSync();
+                    return;
+                }
                 if (msg.MatchGeneration != _matchGeneration || msg.Sequence != _appliedSequence + 1)
                 {
                     // Lệch nhịp gói tin → xin đồng bộ lại toàn phần từ Host
@@ -263,6 +272,13 @@ public sealed class RoomPeerSession : IDisposable
 
                 var res = Engine.TryApplyForPlayer(msg.SenderPlayerId, msg.Action);
                 if (!res.Success)
+                {
+                    RequestJoinAndSync();
+                    return;
+                }
+
+                // Đối chiếu mã băm bộ bài & bài trên tay giữa Host và Guest để đảm bảo chia/rút bài đồng bộ 100%
+                if (msg.StateHash.HasValue && Engine.State.ComputeCardSyncHash() != msg.StateHash.Value)
                 {
                     RequestJoinAndSync();
                     return;
@@ -286,6 +302,14 @@ public sealed class RoomPeerSession : IDisposable
 
     private ActionResult ProcessSubmitAtHost(string actingPlayerId, GameAction action)
     {
+        // Chủ phòng gắn hạt giống xáo bài (DeckSeed) tất định ngay trên lệnh bắt đầu trận để mọi client chia bài khớp tuyệt đối
+        if (action is StartMatchSetupAction start && !start.DeckSeed.HasValue)
+        {
+            int derivedSeed = unchecked((_roomSeed * 397) ^ (_matchGeneration * 7919) ^ (_appliedSequence + 1));
+            if (derivedSeed == 0) derivedSeed = _roomSeed != 0 ? _roomSeed : 1;
+            action = start with { DeckSeed = Math.Abs(derivedSeed == int.MinValue ? 1 : derivedSeed) };
+        }
+
         var res = Engine.TryApplyForPlayer(actingPlayerId, action);
         if (!res.Success)
         {
@@ -306,7 +330,8 @@ public sealed class RoomPeerSession : IDisposable
             SenderPlayerId: actingPlayerId,
             MatchGeneration: _matchGeneration,
             Sequence: _appliedSequence,
-            Action: action));
+            Action: action,
+            StateHash: Engine.State.ComputeCardSyncHash()));
 
         StateSynced?.Invoke();
         return ActionResult.Ok();
@@ -325,7 +350,8 @@ public sealed class RoomPeerSession : IDisposable
                 SenderPlayerId: actingPlayerId,
                 MatchGeneration: _matchGeneration,
                 Sequence: _appliedSequence,
-                Action: action));
+                Action: action,
+                StateHash: Engine.State.ComputeCardSyncHash()));
         }
     }
 
@@ -347,6 +373,7 @@ public sealed class RoomPeerSession : IDisposable
         }
 
         Engine = rebuilt;
+        IsSynced = true;
         LastError = null;
         StateSynced?.Invoke();
     }

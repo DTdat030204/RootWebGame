@@ -276,7 +276,16 @@ public static class FactionTheme
         _ => "❔"
     };
 
-    public static string CardArtUrl(Card card) => $"models/common/cards/{Slug(card.Name)}.png";
+    public static string CardArtUrl(Card card) =>
+        card.Id is >= 1 and <= 50
+            ? $"ui/cards/{card.Id}.png"
+            : $"ui/cards/{Slug(card.Name)}.png";
+
+    public static string CardArtOnError(Card card)
+    {
+        string slugUrl = $"ui/cards/{Slug(card.Name)}.png";
+        return $"if(!this.dataset.triedSlug){{this.dataset.triedSlug='1';this.src='{slugUrl}';}}else{{this.style.display='none';}}";
+    }
 
     public static string Slug(string name)
     {

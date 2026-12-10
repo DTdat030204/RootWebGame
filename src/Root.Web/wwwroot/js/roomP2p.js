@@ -24,6 +24,8 @@ const state = {
     hostConn: null,
     guestConns: new Set(),
     pendingToHost: [],
+    joinRetryTimer: null,
+    receivedFromHost: false,
     msgSeq: 0,
     seenIds: new Set(),
     localPeers: new Set()
@@ -153,15 +155,28 @@ function notifyPeerCount() {
     state.dotnetRef.invokeMethodAsync("OnPeerCountChanged", totalOthers + 1).catch(() => {});
 }
 
-function handleIncomingEnvelope(env) {
+function handleIncomingEnvelope(env, sourceConn = null) {
     if (!env || env._rootWire !== 1 || !env.payload) return;
     if (env.from === state.playerId) return;
+
+    if (sourceConn && env.from) {
+        sourceConn._playerId = env.from;
+        state.guestConns.add(sourceConn);
+    }
 
     if (env.route === "to-host" && !state.isHost) return;
     if (env.route === "broadcast" && state.isHost) return;
     if (env.route === "to-player" && env.target !== state.playerId) return;
 
     if (!rememberId(env.msgId)) return;
+
+    if (!state.isHost) {
+        state.receivedFromHost = true;
+        if (state.joinRetryTimer) {
+            clearInterval(state.joinRetryTimer);
+            state.joinRetryTimer = null;
+        }
+    }
 
     if (state.dotnetRef) {
         state.dotnetRef.invokeMethodAsync("OnWireMessageJson", env.payload).catch(() => {});
@@ -243,7 +258,7 @@ function connectWebRtcAsGuest(Peer, hostPeerId) {
                 finish();
             });
 
-            conn.on("data", data => handleIncomingEnvelope(data));
+            conn.on("data", data => handleIncomingEnvelope(data, conn));
             conn.on("close", () => notifyPeerCount());
             conn.on("error", () => finish());
         });
@@ -266,11 +281,18 @@ function tryClaimOrJoinWebRtc(Peer, code) {
             state.isHost = true;
 
             candidate.on("connection", conn => {
+                conn._playerId = (conn.metadata && conn.metadata.playerId) || null;
+                conn._outbox = [];
+                state.guestConns.add(conn);
+
                 conn.on("open", () => {
                     state.guestConns.add(conn);
+                    while (conn._outbox && conn._outbox.length > 0) {
+                        try { conn.send(conn._outbox.shift()); } catch {}
+                    }
                     notifyPeerCount();
                 });
-                conn.on("data", data => handleIncomingEnvelope(data));
+                conn.on("data", data => handleIncomingEnvelope(data, conn));
                 conn.on("close", () => {
                     state.guestConns.delete(conn);
                     notifyPeerCount();
@@ -333,6 +355,7 @@ export async function connectRoom(roomCode, playerId, forceCreate, dotnetRef) {
             bindBroadcastChannel(state.bc);
             state.bc.postMessage({ _ctrl: "peer-hello", sender: playerId });
             setUrlRoomCode(code);
+            startGuestJoinRetryLoop();
             return false;
         }
     }
@@ -355,7 +378,30 @@ export async function connectRoom(roomCode, playerId, forceCreate, dotnetRef) {
     }
     setUrlRoomCode(code);
     notifyPeerCount();
+    if (!isHost) {
+        startGuestJoinRetryLoop();
+    }
     return isHost;
+}
+
+function startGuestJoinRetryLoop() {
+    if (state.joinRetryTimer) {
+        clearInterval(state.joinRetryTimer);
+        state.joinRetryTimer = null;
+    }
+    state.receivedFromHost = false;
+    let attempts = 0;
+    state.joinRetryTimer = setInterval(() => {
+        attempts++;
+        if (state.isHost || state.receivedFromHost || !state.roomCode || attempts > 8) {
+            clearInterval(state.joinRetryTimer);
+            state.joinRetryTimer = null;
+            return;
+        }
+        if (state.dotnetRef) {
+            state.dotnetRef.invokeMethodAsync("OnTransportReconnected").catch(() => {});
+        }
+    }, 1200);
 }
 
 export function sendToHost(json) {
@@ -384,6 +430,8 @@ export function broadcastFromHost(json) {
     for (const conn of state.guestConns) {
         if (conn.open) {
             try { conn.send(env); } catch {}
+        } else if (conn._outbox) {
+            conn._outbox.push(env);
         }
     }
 }
@@ -396,15 +444,23 @@ export function sendToPlayer(targetPlayerId, json) {
         state.bc.postMessage(env);
     }
     for (const conn of state.guestConns) {
-        if (!conn.open) continue;
-        const metaId = conn.metadata && conn.metadata.playerId;
+        const metaId = conn._playerId || (conn.metadata && conn.metadata.playerId);
         if (!metaId || metaId === targetPlayerId) {
-            try { conn.send(env); } catch {}
+            if (conn.open) {
+                try { conn.send(env); } catch {}
+            } else if (conn._outbox) {
+                conn._outbox.push(env);
+            }
         }
     }
 }
 
 export function disconnectRoom() {
+    if (state.joinRetryTimer) {
+        clearInterval(state.joinRetryTimer);
+        state.joinRetryTimer = null;
+    }
+    state.receivedFromHost = false;
     if (state.bc) {
         try { state.bc.close(); } catch {}
         state.bc = null;

@@ -14,6 +14,7 @@ namespace Root.Core.Models;
 [JsonDerivedType(typeof(HawksForHireAction), "hawksForHire")]
 [JsonDerivedType(typeof(OverworkAction), "overwork")]
 [JsonDerivedType(typeof(CraftAction), "craft")]
+[JsonDerivedType(typeof(UseCraftedCardAction), "useCraftedCard")]
 [JsonDerivedType(typeof(AddToDecreeAction), "addToDecree")]
 [JsonDerivedType(typeof(DigAction), "dig")]
 [JsonDerivedType(typeof(SwayMinisterAction), "swayMinister")]
@@ -73,8 +74,17 @@ public sealed record OverworkAction(
     int ClearingId,
     int? CardId = null) : GameAction(Faction);
 
-/// <summary>Chế tạo trang bị từ lá bài trên tay.</summary>
+/// <summary>Chế tạo trang bị hoặc lá bài kỹ năng từ lá bài trên tay.</summary>
 public sealed record CraftAction(FactionId Faction, int CardId) : GameAction(Faction);
+
+/// <summary>Kích hoạt một lá bài kỹ năng vĩnh viễn đã chế tạo (<see cref="FactionState.CraftedCards"/>).</summary>
+public sealed record UseCraftedCardAction(
+    FactionId Faction,
+    int CardId,
+    FactionId? TargetFaction = null,
+    int? ClearingId = null,
+    int? ToClearingId = null,
+    int Count = 1) : GameAction(Faction);
 
 /// <summary>Chim (Birdsong): đặt 1 lá bài từ tay vào 1 cột Decree.</summary>
 public sealed record AddToDecreeAction(FactionId Faction, int CardId, DecreeColumn Column) : GameAction(Faction);
@@ -181,7 +191,8 @@ public sealed record ReleaseSeatAction(
     int PlayerNumber) : GameAction(FactionId.MarquiseCat);
 
 public sealed record StartMatchSetupAction(
-    bool AutoPlaceAll = false) : GameAction(FactionId.MarquiseCat);
+    bool AutoPlaceAll = false,
+    int? DeckSeed = null) : GameAction(FactionId.MarquiseCat);
 
 public sealed record PlaceStartingPiecesAction(
     FactionId Faction,

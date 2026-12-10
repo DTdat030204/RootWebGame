@@ -569,16 +569,16 @@ button.card:disabled { cursor: default; opacity: .92; }
 .fqa-name { font-weight: 700; font-size: .8rem; color: var(--accent); margin-right: 4px; }
 
 .hand-fan {
-    position: absolute; left: 50%; bottom: -26px; transform: translateX(-50%);
-    width: 1px; height: 162px; pointer-events: none;
+    position: absolute; left: 50%; bottom: -22px; transform: translateX(-50%);
+    width: 1px; height: 174px; pointer-events: none;
 }
 .fan-card {
     position: absolute; left: 0; bottom: 0;
-    width: 102px; height: 146px; margin-left: -51px;
+    width: 112px; height: 154px; margin-left: -56px;
     transform-origin: 50% 125%;
     transform: translateX(var(--fan-x)) translateY(var(--fan-lift)) rotate(var(--fan-rot));
     background: linear-gradient(165deg, #1b1917 0%, #0d0c0b 100%);
-    border: 2.5px solid #3a3126; border-radius: 10px;
+    border: 2.5px solid #2b2116; border-radius: 9px;
     box-shadow: 0 8px 20px rgba(0,0,0,.65);
     color: #f4ead5; font: inherit; text-align: left; cursor: pointer; overflow: hidden;
     pointer-events: auto; padding: 0;
@@ -590,15 +590,15 @@ button.card:disabled { cursor: default; opacity: .92; }
 .fan-card.suit-Bird { --card-suit: var(--bird); }
 .fan-card::before {
     content: ""; position: absolute; left: 0; right: 0; top: 0; height: 6px;
-    background: var(--card-suit, #555); z-index: 2;
+    background: var(--card-suit, #555); z-index: 1;
 }
 .fan-card:hover {
-    transform: translateX(var(--fan-x)) translateY(calc(var(--fan-lift) - 34px)) rotate(var(--fan-rot)) scale(1.07);
-    z-index: 50 !important; border-color: #cbb58b;
-    box-shadow: 0 14px 30px rgba(0,0,0,.8);
+    transform: translateX(var(--fan-x)) translateY(calc(var(--fan-lift) - 58px)) rotate(0deg) scale(1.36);
+    z-index: 50 !important; border-color: #e2cca2;
+    box-shadow: 0 18px 36px rgba(0,0,0,.85);
 }
 .fan-card.selected {
-    transform: translateX(var(--fan-x)) translateY(calc(var(--fan-lift) - 44px)) rotate(var(--fan-rot)) scale(1.06);
+    transform: translateX(var(--fan-x)) translateY(calc(var(--fan-lift) - 50px)) rotate(var(--fan-rot)) scale(1.12);
     z-index: 48 !important;
     border-color: var(--accent); box-shadow: 0 0 0 2.5px var(--accent), 0 14px 30px rgba(0,0,0,.8);
 }
@@ -606,20 +606,21 @@ button.card:disabled { cursor: default; opacity: .92; }
     background: repeating-linear-gradient(135deg, #1a1714 0 8px, #100e0c 8px 16px);
     cursor: default;
 }
-.fan-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; }
+.fan-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 3; }
+.fan-suit-pos { position: absolute; top: 9px; left: 7px; z-index: 1; }
 .fan-suit-badge {
-    position: absolute; top: 11px; left: 7px; z-index: 2;
+    position: absolute; top: 11px; left: 7px; z-index: 1;
     width: 24px; height: 24px; border-radius: 6px;
     background: color-mix(in srgb, var(--card-suit, #444) 80%, #111);
     border: 1px solid rgba(255,255,255,.28);
     display: grid; place-items: center; font-size: .9rem;
 }
 .fan-craft {
-    position: absolute; top: 11px; right: 7px; z-index: 2;
+    position: absolute; top: 11px; right: 7px; z-index: 1;
     background: rgba(255,255,255,.12); border-radius: 5px; padding: 1px 4px; font-size: .85rem;
 }
 .fan-name {
-    position: absolute; top: 42px; left: 8px; right: 8px; z-index: 2;
+    position: absolute; top: 42px; left: 8px; right: 8px; z-index: 1;
     font-size: .74rem; font-weight: 700; line-height: 1.2;
     text-shadow: 0 1px 3px #000, 0 0 6px #000;
 }
@@ -2541,6 +2542,51 @@ button.card:disabled { cursor: default; opacity: .92; }
 }
 .dbm-stats-cluster {
     display: grid; grid-template-columns: repeat(2, auto); gap: 12px 14px;
+}
+
+/* Bộ bài chuẩn 50 lá đồng bộ & Thẻ bài kỹ năng đã chế tạo (Crafted Cards) */
+.tb-deck-pill {
+    background: rgba(34, 24, 14, .78);
+    border: 1.5px solid rgba(235, 198, 128, .45);
+    color: #f7ead0;
+    border-radius: 999px;
+    padding: 2px 10px;
+    font-size: .78rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.drm-card { position: relative; overflow: hidden; }
+.drm-card-art {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: cover; z-index: 2; border-radius: inherit;
+}
+
+.cbm-crafted-card-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(24, 16, 10, .82);
+    color: #fff6e6;
+    border: 2px solid #cbb58b;
+    border-radius: 7px;
+    padding: 3px 8px 3px 3px;
+    font: inherit; font-size: .76rem; font-weight: 700;
+    cursor: default;
+}
+.cbm-crafted-card-pill img {
+    width: 28px; height: 38px; object-fit: cover;
+    border-radius: 4px; border: 1px solid #1a1108;
+}
+.cbm-crafted-card-pill.activatable {
+    cursor: pointer;
+    border-color: var(--accent);
+    box-shadow: 0 0 10px rgba(242, 193, 78, .55);
+}
+.cbm-crafted-card-pill.activatable:hover {
+    transform: translateY(-1px);
+    background: rgba(58, 39, 18, .95);
+}
+.cbm-crafted-card-pill.used {
+    opacity: .55; filter: grayscale(.6);
 }
 
 @media (max-width: 900px) {

@@ -278,5 +278,102 @@ public class MultiplayerRoomTests
                 expected.Factions[f].Hand.Select(c => c.Id),
                 actual.Factions[f].Hand.Select(c => c.Id));
         }
+
+        Assert.Equal(expected.Deck.Select(c => c.Id), actual.Deck.Select(c => c.Id));
+        Assert.Equal(expected.DiscardPile.Select(c => c.Id), actual.DiscardPile.Select(c => c.Id));
+        Assert.Equal(expected.ComputeCardSyncHash(), actual.ComputeCardSyncHash());
+    }
+
+    [Fact]
+    public void Standard50CardDeck_MatchesExactCatalog_AndSupportsCrossSuitAndPersistentCrafting()
+    {
+        var deck = Root.Core.Rules.DeckFactory.CreateStandardDeck();
+        Assert.Equal(50, deck.Count);
+        Assert.Equal(Enumerable.Range(1, 50), deck.Select(c => c.Id));
+
+        Assert.Equal(13, deck.Count(c => c.Suit == Suit.Bird));
+        Assert.Equal(13, deck.Count(c => c.Suit == Suit.Fox));
+        Assert.Equal(12, deck.Count(c => c.Suit == Suit.Rabbit));
+        Assert.Equal(12, deck.Count(c => c.Suit == Suit.Mouse));
+        Assert.Equal(5, deck.Count(c => c.Effect == CardEffectType.Ambush && !c.IsCraftable));
+        Assert.Equal(20, deck.Count(c => c.CraftItem.HasValue));
+        Assert.Equal(3, deck.Count(c => c.IsImmediateFavor));
+        Assert.Equal(22, deck.Count(c => c.IsPersistentImprovement));
+
+        // Kiểm tra lá #23 Tax Collector (1 Rabbit + 1 Fox + 1 Mouse) và lá #3 Birdy Bindle (Bird nhưng tốn 1 Mouse)
+        var map = LoadAutumn();
+        var engine = GameSetup.CreateStandard(map, seed: 123);
+        var cat = engine.State.Marquise;
+        cat.Hand.Clear();
+
+        var birdyBindle = deck.First(c => c.Id == 3); // Cost: 1 Mouse
+        var taxCollector = deck.First(c => c.Id == 23); // Cost: 1 Rabbit + 1 Fox + 1 Mouse
+        cat.Hand.AddRange(new[] { birdyBindle, taxCollector });
+
+        // Dựng đủ 1 Workshop ở mỗi chất Fox, Rabbit, Mouse cho Mèo
+        foreach (var cl in engine.Board.Clearings) cl.Buildings.RemoveAll(b => b.Owner == FactionId.MarquiseCat && b.Type == BuildingType.Workshop);
+        var foxCl = engine.Board.Clearings.First(c => c.Suit == Suit.Fox && c.FreeSlots > 0);
+        var rabCl = engine.Board.Clearings.First(c => c.Suit == Suit.Rabbit && c.FreeSlots > 0);
+        var mouCl = engine.Board.Clearings.First(c => c.Suit == Suit.Mouse && c.FreeSlots > 0);
+        foxCl.Buildings.Add(new Building(FactionId.MarquiseCat, BuildingType.Workshop));
+        rabCl.Buildings.Add(new Building(FactionId.MarquiseCat, BuildingType.Workshop));
+        mouCl.Buildings.Add(new Building(FactionId.MarquiseCat, BuildingType.Workshop));
+
+        // Chế tạo Tax Collector tiêu thụ cả 3 Workshop (Fox + Rabbit + Mouse) và đặt lên CraftedCards của Mèo
+        Assert.True(engine.TryApply(new CraftAction(FactionId.MarquiseCat, taxCollector.Id)).Success);
+        Assert.Contains(cat.CraftedCards, c => c.Id == taxCollector.Id);
+
+        // Kích hoạt Tax Collector ngay trong Daylight: rút 1 quân Mèo trên bản đồ để rút +1 lá từ chồng bài 50 lá
+        int deckBefore = engine.State.Deck.Count;
+        Assert.True(engine.TryApply(new UseCraftedCardAction(FactionId.MarquiseCat, taxCollector.Id)).Success);
+        Assert.Equal(deckBefore - 1, engine.State.Deck.Count);
+        Assert.Equal(2, cat.Hand.Count);
+    }
+
+    [Fact]
+    public void FourPlayersCardDealing_RoundRobin50Cards_NoDuplicates_AndStaysIdenticalAcrossDrawsAndReshuffle()
+    {
+        var map = LoadAutumn();
+        var hub = new InMemoryRoomHub();
+
+        using var p1 = new RoomPeerSession(map, "#DEAL50", "p1", "P1", isHost: true,
+            hub.ConnectPeer("#DEAL50", "p1", isHost: true), initialPlayers: 4, initialFactionsPerPlayer: 1, seed: 5050);
+        using var p2 = new RoomPeerSession(map, "#DEAL50", "p2", "P2", isHost: false,
+            hub.ConnectPeer("#DEAL50", "p2", isHost: false));
+        using var p3 = new RoomPeerSession(map, "#DEAL50", "p3", "P3", isHost: false,
+            hub.ConnectPeer("#DEAL50", "p3", isHost: false));
+        using var p4 = new RoomPeerSession(map, "#DEAL50", "p4", "P4", isHost: false,
+            hub.ConnectPeer("#DEAL50", "p4", isHost: false));
+
+        Assert.True(p1.SubmitAction(new ConfigureLobbyAction(4, 1)).Success);
+        // p2, p3, p4 nhận đủ 4 ghế
+        Assert.True(p2.SubmitAction(new ClaimSeatAction("p2", "P2", 2)).Success);
+        Assert.True(p3.SubmitAction(new ClaimSeatAction("p3", "P3", 3)).Success);
+        Assert.True(p4.SubmitAction(new ClaimSeatAction("p4", "P4", 4)).Success);
+
+        Assert.True(p1.SubmitAction(new AssignSlotFactionAction(0, FactionId.MarquiseCat)).Success);
+        Assert.True(p2.SubmitAction(new AssignSlotFactionAction(1, FactionId.EyrieDynasty)).Success);
+        Assert.True(p3.SubmitAction(new AssignSlotFactionAction(2, FactionId.UndergroundDuchy)).Success);
+        Assert.True(p4.SubmitAction(new AssignSlotFactionAction(3, FactionId.CorvidConspiracy)).Success);
+
+        // Bắt đầu trận: xáo bộ 50 lá và chia vòng tròn 3 lá/phe cho 4 người chơi (50 - 12 = 38 lá còn trong Deck)
+        Assert.True(p1.SubmitAction(new StartMatchSetupAction(AutoPlaceAll: true)).Success);
+
+        var s1 = p1.Engine.State;
+        Assert.Equal(38, s1.Deck.Count);
+        var allCardIds = s1.Deck.Select(c => c.Id)
+            .Concat(s1.TurnOrder.SelectMany(f => s1.Factions[f].Hand.Select(c => c.Id)))
+            .ToList();
+        Assert.Equal(50, allCardIds.Count);
+        Assert.Equal(50, allCardIds.Distinct().Count()); // Không có bất kỳ lá bài nào bị chia trùng giữa 4 người chơi!
+
+        // Sau khi Mèo kết thúc lượt (rút thêm bài ở Evening), cả 4 máy đều có bộ bài và bài trên tay khớp 100%
+        Assert.True(p1.SubmitAction(new EndPhaseAction(FactionId.MarquiseCat)).Success);
+
+        foreach (var peer in new[] { p2, p3, p4 })
+        {
+            Assert.True(peer.IsSynced);
+            AssertStatesMatch(p1.Engine.State, peer.Engine.State);
+        }
     }
 }

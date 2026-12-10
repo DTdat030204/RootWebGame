@@ -131,22 +131,7 @@
                     <div class="cbm-slot-group">
                         <div class="cbm-slot-label">Crafted Cards</div>
                         <div class="cbm-wood-bar cards-bar">
-                            @if (CanCraftInModal && CraftableHandCards.Count > 0)
-                            {
-                                @foreach (var c in CraftableHandCards)
-                                {
-                                    var cardId = c.Id;
-                                    <button class="btn tiny primary"
-                                            title="Chế tạo @c.Name (+@c.CraftPoints VP)"
-                                            @onclick="() => OnCraftCard.InvokeAsync(cardId)">
-                                        🛠 @c.Name (+@c.CraftPoints VP)
-                                    </button>
-                                }
-                            }
-                            else
-                            {
-                                <span class="cbm-bar-empty">—</span>
-                            }
+                            @RenderCraftedCardsBarContent()
                         </div>
                     </div>
 
@@ -343,22 +328,7 @@
                             <div class="cbm-slot-group">
                                 <div class="cbm-slot-label">Crafted Cards</div>
                                 <div class="ebm-navy-bar">
-                                    @if (CanCraftInModal && CraftableHandCards.Count > 0)
-                                    {
-                                        @foreach (var c in CraftableHandCards)
-                                        {
-                                            var cardId = c.Id;
-                                            <button class="btn tiny primary"
-                                                    title="Chế tạo @c.Name"
-                                                    @onclick="() => OnCraftCard.InvokeAsync(cardId)">
-                                                🛠 @c.Name
-                                            </button>
-                                        }
-                                    }
-                                    else
-                                    {
-                                        <span class="cbm-bar-empty">—</span>
-                                    }
+                                    @RenderCraftedCardsBarContent()
                                 </div>
                             </div>
                         </div>
@@ -561,22 +531,7 @@
                         <div class="cbm-slot-group">
                             <div class="cbm-slot-label">Crafted Cards</div>
                             <div class="dbm-brown-bar">
-                                @if (CanCraftInModal && CraftableHandCards.Count > 0)
-                                {
-                                    @foreach (var c in CraftableHandCards)
-                                    {
-                                        var cardId = c.Id;
-                                        <button class="btn tiny primary"
-                                                title="Chế tạo @c.Name (+@c.CraftPoints VP)"
-                                                @onclick="() => OnCraftCard.InvokeAsync(cardId)">
-                                            🛠 @c.Name (+@c.CraftPoints VP)
-                                        </button>
-                                    }
-                                }
-                                else
-                                {
-                                    <span class="cbm-bar-empty">—</span>
-                                }
+                                @RenderCraftedCardsBarContent()
                             </div>
                         </div>
                     </div>
@@ -744,22 +699,7 @@
                     <div class="cbm-slot-group">
                         <div class="cbm-slot-label">Crafted Cards</div>
                         <div class="vbm-purple-bar">
-                            @if (CanCraftInModal && CraftableHandCards.Count > 0)
-                            {
-                                @foreach (var c in CraftableHandCards)
-                                {
-                                    var cardId = c.Id;
-                                    <button class="btn tiny primary"
-                                            title="Chế tạo @c.Name (+@c.CraftPoints VP)"
-                                            @onclick="() => OnCraftCard.InvokeAsync(cardId)">
-                                        🛠 @c.Name (+@c.CraftPoints VP)
-                                    </button>
-                                }
-                            }
-                            else
-                            {
-                                <span class="cbm-bar-empty">—</span>
-                            }
+                            @RenderCraftedCardsBarContent()
                         </div>
                     </div>
 
@@ -902,6 +842,12 @@
                         }
                     </div>
                     <div class="bm-box">
+                        <div class="bm-box-title">📜 Crafted Cards (@State.CraftedCards.Count)</div>
+                        <div class="bm-items">
+                            @RenderCraftedCardsBarContent()
+                        </div>
+                    </div>
+                    <div class="bm-box">
                         <div class="bm-box-title">📊 Nguồn lực chung</div>
                         <div class="bm-stat-big"><span>🪖 Quân dự bị</span><b>@State.WarriorSupply</b></div>
                         <div class="bm-stat-big"><span>🃏 Bài trên tay</span><b>@State.Hand.Count</b></div>
@@ -960,6 +906,7 @@
     [Parameter] public bool HasKeep { get; set; } = true;
     [Parameter] public int BurrowWarriors { get; set; }
     [Parameter] public EventCallback<int> OnCraftCard { get; set; }
+    [Parameter] public EventCallback<int> OnUseCraftedCard { get; set; }
     [Parameter] public EventCallback<FactionId> FactionChanged { get; set; }
     [Parameter] public EventCallback OnClose { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
@@ -967,7 +914,60 @@
     private FactionId Faction => State.Id;
 
     private IReadOnlyList<Card> CraftableHandCards =>
-        State.Hand.Where(c => c.CraftItem.HasValue).ToList();
+        State.Hand.Where(c => c.IsCraftable).ToList();
+
+    private bool CanActivateCraftedCard(Card c)
+    {
+        if (!IsOwnedByLocal || !IsCurrentTurnFaction) return false;
+        if (State.UsedCraftedCardIdsThisTurn.Contains(c.Id)) return false;
+        return c.Effect switch
+        {
+            CardEffectType.RoyalClaim or CardEffectType.BetterBurrowBank or CardEffectType.StandAndDeliver =>
+                CurrentPhase == TurnPhase.Birdsong,
+            CardEffectType.TaxCollector or CardEffectType.Codebreakers =>
+                CurrentPhase == TurnPhase.Daylight,
+            _ => false
+        };
+    }
+
+    private RenderFragment RenderCraftedCardsBarContent() => __builder =>
+    {
+        bool anyRendered = false;
+        foreach (var cc in State.CraftedCards)
+        {
+            anyRendered = true;
+            var craftedId = cc.Id;
+            bool canUse = CanActivateCraftedCard(cc);
+            bool used = State.UsedCraftedCardIdsThisTurn.Contains(cc.Id);
+            <button class="cbm-crafted-card-pill @(canUse ? "activatable" : "") @(used ? "used" : "")"
+                    disabled="@(!canUse)"
+                    title="#@cc.Id @cc.Name — @cc.Description @(canUse ? "(Bấm để kích hoạt)" : "")"
+                    @onclick="() => OnUseCraftedCard.InvokeAsync(craftedId)">
+                <img src="@FactionTheme.CardArtUrl(cc)" alt="@cc.Name" onerror="@FactionTheme.CardArtOnError(cc)" />
+                <span>@cc.Name</span>
+            </button>;
+        }
+
+        if (CanCraftInModal && CraftableHandCards.Count > 0)
+        {
+            foreach (var c in CraftableHandCards)
+            {
+                anyRendered = true;
+                var cardId = c.Id;
+                string suffix = c.CraftItem.HasValue ? $" (+{c.CraftPoints} VP)" : "";
+                <button class="btn tiny primary"
+                        title="Chế tạo #@c.Id @c.Name — @c.Description"
+                        @onclick="() => OnCraftCard.InvokeAsync(cardId)">
+                    🛠 @c.Name@suffix
+                </button>;
+            }
+        }
+
+        if (!anyRendered)
+        {
+            <span class="cbm-bar-empty">—</span>;
+        }
+    };
 
     private Task Cycle(int delta)
     {

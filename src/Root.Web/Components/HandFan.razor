@@ -1,21 +1,32 @@
-@* Bài trên tay xòe hình quạt ở giữa cạnh dưới: dùng đồng bộ icon tròn 4 chất bài từ models/common/ui/suit_*.png *@
+@* Bài trên tay xòe hình quạt ở giữa cạnh dưới: hiển thị đầy đủ hình 50 lá bài chuẩn từ ui/cards/1.png..50.png *@
 <div class="hand-fan-area">
     @if (CanInteract && SelectedCard is Card sel)
     {
-        bool hasCraft = Phase == TurnPhase.Daylight && sel.CraftItem.HasValue;
+        bool hasCraft = Phase == TurnPhase.Daylight && sel.IsCraftable;
         bool hasLizardAct = State is LizardState lzCheck && Phase == TurnPhase.Daylight &&
                             !lzCheck.RevealedCardIds.Contains(sel.Id) &&
                             (sel.Suit == Suit.Bird || (lzCheck.GardensPlaced[sel.Suit] >= 2 && !lzCheck.ScoredSuitsThisTurn.Contains(sel.Suit)));
 
-        @if (hasCraft || hasLizardAct)
+        @if (hasCraft || hasLizardAct || !string.IsNullOrWhiteSpace(sel.Description))
         {
             <div class="fan-quick-actions">
                 <SuitBadge Suit="sel.Suit" Size="sm" />
-                <span class="fqa-name">@sel.Name</span>
-                @if (Phase == TurnPhase.Daylight && sel.CraftItem is ItemType craftItem)
+                <span class="fqa-name">#@sel.Id · @sel.Name</span>
+                @if (hasCraft)
                 {
                     <button class="btn tiny primary" @onclick="() => OnCraftCard.InvokeAsync(sel.Id)">
-                        🛠 Craft @craftItem (+@sel.CraftPoints)
+                        @if (sel.CraftItem is ItemType craftItem)
+                        {
+                            <span>🛠 Craft @craftItem (+@sel.CraftPoints VP)</span>
+                        }
+                        else if (sel.IsImmediateFavor)
+                        {
+                            <span>🔥 Craft @sel.Name</span>
+                        }
+                        else
+                        {
+                            <span>📜 Craft @sel.Name</span>
+                        }
                     </button>
                 }
                 @if (State is LizardState lz && Phase == TurnPhase.Daylight && !lz.RevealedCardIds.Contains(sel.Id))
@@ -38,7 +49,7 @@
         {
             @for (int i = 0; i < Cards.Count; i++)
             {
-                <div class="fan-card back" style="@FanStyle(i, Cards.Count)" title="Bài bí mật">
+                <div class="fan-card back" style="@FanStyle(i, Cards.Count)" title="Bài bí mật của người chơi khác">
                     <img class="fan-art" src="@FactionTheme.CardBackUrl" alt="" onerror="@FactionTheme.HideImgOnError" />
                 </div>
             }
@@ -51,9 +62,8 @@
                 bool selected = card.Id == SelectedCardId;
                 <button class="fan-card suit-@card.Suit @(selected ? "selected" : "")"
                         style="@FanStyle(i, Cards.Count)"
-                        title="@card.Name (@card.Suit)@(card.CraftItem is ItemType it ? $" · Chế tạo {it} (+{card.CraftPoints} VP)" : "")"
+                        title="@CardTooltip(card)"
                         @onclick="() => Toggle(card.Id)">
-                    <img class="fan-art" src="@FactionTheme.CardArtUrl(card)" alt="" onerror="@FactionTheme.HideImgOnError" />
                     <span class="fan-suit-pos">
                         <SuitBadge Suit="card.Suit" Size="sm" />
                     </span>
@@ -62,6 +72,8 @@
                         <span class="fan-craft" title="Chế tạo @item">@FactionTheme.ItemEmoji(item)</span>
                     }
                     <span class="fan-name">@card.Name</span>
+                    <img class="fan-art" src="@FactionTheme.CardArtUrl(card)" alt="@card.Name"
+                         onerror="@FactionTheme.CardArtOnError(card)" />
                 </button>
             }
         }
@@ -85,13 +97,22 @@
 
     private Task Toggle(int id) => SelectedCardIdChanged.InvokeAsync(SelectedCardId == id ? null : id);
 
+    private static string CardTooltip(Card card)
+    {
+        string cost = card.EffectiveCraftCostSuits.Count > 0
+            ? $" · Cost: [{string.Join(", ", card.EffectiveCraftCostSuits.Select(s => s == Suit.Bird ? "Any" : s.ToString()))}]"
+            : "";
+        string desc = string.IsNullOrWhiteSpace(card.Description) ? "" : $" — {card.Description}";
+        return $"#{card.Id} {card.Name} ({card.Suit}){cost}{desc}";
+    }
+
     private static string FanStyle(int i, int n)
     {
         double mid = (n - 1) / 2.0;
         double offset = i - mid;
         double angle = offset * Math.Min(8.5, 42.0 / Math.Max(1, n));
         double lift = Math.Abs(offset) * Math.Abs(offset) * 3.0;
-        double spacing = Math.Min(68, 380.0 / Math.Max(1, n));
+        double spacing = Math.Min(72, 410.0 / Math.Max(1, n));
         return FormattableString.Invariant(
             $"--fan-x:{offset * spacing:0.#}px;--fan-rot:{angle:0.##}deg;--fan-lift:{lift:0.#}px;z-index:{i + 1};");
     }

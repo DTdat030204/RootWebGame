@@ -31,7 +31,7 @@ public sealed record WarlordPiece(int? ClearingId)
     public bool IsOnMap => ClearingId.HasValue;
 }
 
-/// <summary>Lá bài. Bài chất Bird là "wild" — khớp với mọi bãi trống.</summary>
+/// <summary>Lá bài trong bộ bài chuẩn 50 lá. Bài chất Bird là "wild" — khớp với mọi bãi trống.</summary>
 public sealed record Card(
     int Id,
     Suit Suit,
@@ -39,9 +39,29 @@ public sealed record Card(
     ItemType? CraftItem = null,
     Suit? CraftCostSuit = null,
     int CraftCostCount = 0,
-    int CraftPoints = 0)
+    int CraftPoints = 0,
+    CardEffectType Effect = CardEffectType.None,
+    IReadOnlyList<Suit>? CraftCostSuits = null,
+    string? Description = null)
 {
     public bool Matches(Suit clearingSuit) => Suit == Suit.Bird || Suit == clearingSuit;
+
+    /// <summary>Danh sách đầy đủ các biểu tượng xưởng chế tạo cần dùng để Craft lá bài này.</summary>
+    public IReadOnlyList<Suit> EffectiveCraftCostSuits =>
+        CraftCostSuits is { Count: > 0 }
+            ? CraftCostSuits
+            : CraftCostCount > 0
+                ? Enumerable.Repeat(CraftCostSuit ?? Suit, CraftCostCount).ToArray()
+                : Array.Empty<Suit>();
+
+    public bool IsImmediateFavor =>
+        Effect is CardEffectType.FavorOfTheFoxes or CardEffectType.FavorOfTheRabbits or CardEffectType.FavorOfTheMice;
+
+    public bool IsPersistentImprovement =>
+        Effect is not (CardEffectType.None or CardEffectType.Ambush) && !IsImmediateFavor;
+
+    public bool IsCraftable =>
+        EffectiveCraftCostSuits.Count > 0 && (CraftItem.HasValue || IsImmediateFavor || IsPersistentImprovement);
 }
 
 /// <summary>Lá bài nằm trong Decree. Vizier (cận thần trung thành) không bị bỏ khi Turmoil.</summary>

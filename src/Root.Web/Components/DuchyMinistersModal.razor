@@ -16,9 +16,11 @@
                 <div class="drm-cards">
                     @foreach (var card in RevealedCards)
                     {
-                        <div class="drm-card suit-@card.Suit">
+                        <div class="drm-card suit-@card.Suit" title="@card.Name (@card.Suit)">
                             <SuitBadge Suit="card.Suit" Size="sm" />
                             <div class="drm-card-name">@card.Name</div>
+                            <img class="drm-card-art" src="@FactionTheme.CardArtUrl(card)" alt="@card.Name"
+                                 onerror="@FactionTheme.CardArtOnError(card)" />
                         </div>
                     }
                 </div>

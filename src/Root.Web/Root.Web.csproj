@@ -16,4 +16,9 @@
     <ProjectReference Include="..\Root.Core\Root.Core.csproj" />
   </ItemGroup>
 
+  <!-- File PDF gốc của 50 lá bài chỉ để lưu trữ; web dùng ui/cards/1..50.png nên không publish PDF -->
+  <ItemGroup>
+    <Content Update="wwwroot\ui\cards\*.pdf" CopyToPublishDirectory="Never" />
+  </ItemGroup>
+
 </Project>
