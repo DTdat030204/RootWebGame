@@ -41,6 +41,7 @@ public static class FactionTheme
         public const string ActCancel = "models/common/ui/act_cancel.png";
         public const string DaylightSun = "models/common/ui/daylight_sun.png";
         public const string CardBack = "models/common/ui/card_back.png";
+        public const string RuinIcon = "models/common/ui/ruin_icon.png";
 
         public static string SuitIconUrl(Suit suit) => suit switch
         {

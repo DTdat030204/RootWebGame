@@ -474,15 +474,15 @@ public class GameEngine
     {
         if (State.Clearings.Values.Any(c => c.Items.Count > 0)) return;
         var ruinItems = new[] { ItemType.Bag, ItemType.Boot, ItemType.Hammer, ItemType.Sword };
-        var centerClearings = State.Clearings.Values
-            .Where(c => c.BuildingSlots >= 2)
-            .OrderByDescending(c => c.BuildingSlots)
+        var ruinTargets = State.Clearings.Values
+            .OrderByDescending(c => c.HasRuinSlot)
+            .ThenByDescending(c => c.BuildingSlots)
             .ThenBy(c => c.Id)
             .Take(ruinItems.Length)
             .ToList();
 
-        for (int i = 0; i < centerClearings.Count; i++)
-            centerClearings[i].Items.Add(ruinItems[i]);
+        for (int i = 0; i < ruinTargets.Count; i++)
+            ruinTargets[i].Items.Add(ruinItems[i]);
     }
 
     // ------------------------------------------------------------------ Helpers cho các phe

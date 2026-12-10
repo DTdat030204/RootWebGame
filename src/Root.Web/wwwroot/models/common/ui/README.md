@@ -6,10 +6,11 @@ Bạn chỉ cần chép file `.png` vào đây **1 lần duy nhất** là mọi 
 ## 1. Bốn Icon tròn của 4 loại chất bài cơ bản (Dùng đồng bộ toàn game)
 | Tên file trong `models/common/ui/` | Ý nghĩa / Nơi xuất hiện |
 |---|---|
-| `suit_fox.png` | Icon tròn chất **Cáo (Fox)** — trên thẻ bài, trong Decree Chim, bảng phe, thông tin ô... |
-| `suit_rabbit.png` | Icon tròn chất **Thỏ (Rabbit)** |
-| `suit_mouse.png` | Icon tròn chất **Chuột (Mouse)** |
+| `suit_fox.png` | Icon tròn/kim cương chất **Cáo (Fox)** — hiển thị trên bãi trống bản đồ 3D, thẻ bài, Decree Chim, bảng phe... |
+| `suit_rabbit.png` | Icon tròn/kim cương chất **Thỏ (Rabbit)** — trên bãi trống bản đồ 3D & các thẻ bài |
+| `suit_mouse.png` | Icon tròn/kim cương chất **Chuột (Mouse)** — trên bãi trống bản đồ 3D & các thẻ bài |
 | `suit_bird.png` | Icon tròn chất **Chim (Bird / Wild)** |
+| `ruin_icon.png` | Icon **Tàn tích (Ruin)** đặt tại 4 ô tàn tích trên bản đồ 3D (khi chưa bị khám phá/cướp) |
 
 ## 2. Biểu tượng thông tin & hành động cơ bản dùng chung giữa các phe
 | Tên file trong `models/common/ui/` | Ý nghĩa / Nơi dùng chung |

@@ -14,7 +14,8 @@ public sealed record ClearingDefView(
     double X,
     double Y,
     IReadOnlyList<int> Connections,
-    bool IsBurrow = false);
+    bool IsBurrow = false,
+    bool HasRuin = false);
 
 public sealed record BuildingView(string Owner, string Type);
 
@@ -38,14 +39,14 @@ public sealed record ClearingStateView(
     int RuinItems,
     string? Ruler);
 
-public sealed record BoardSnapshot(IReadOnlyList<ClearingStateView> Clearings);
+public sealed record BoardSnapshot(IReadOnlyList<ClearingStateView> Clearings, bool MatchStarted = true);
 
 public static class ViewMapper
 {
     public static MapView ToView(IEnumerable<Clearing> clearings, Clearing burrow) => new(
         clearings
-            .Select(c => new ClearingDefView(c.Id, c.Suit.ToString(), c.BuildingSlots, c.X, c.Y, c.ConnectedClearings, false))
-            .Append(new ClearingDefView(burrow.Id, "Burrow", 0, burrow.X, burrow.Y, Array.Empty<int>(), true))
+            .Select(c => new ClearingDefView(c.Id, c.Suit.ToString(), c.BuildingSlots, c.X, c.Y, c.ConnectedClearings, false, c.HasRuinSlot))
+            .Append(new ClearingDefView(burrow.Id, "Burrow", 0, burrow.X, burrow.Y, Array.Empty<int>(), true, false))
             .ToList());
 
     public static BoardSnapshot ToSnapshot(GameState state) => new(
@@ -68,5 +69,6 @@ public static class ViewMapper
                 c.Tokens.Any(t => t.Type == TokenType.Mob),
                 c.Items.Count,
                 c.GetRuler()?.ToString()
-            )).ToList());
+            )).ToList(),
+        state.MatchPhase == Root.Core.Enums.MatchPhase.InProgress);
 }

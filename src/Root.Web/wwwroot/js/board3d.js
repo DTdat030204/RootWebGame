@@ -112,6 +112,14 @@ const TOKEN_IMAGE_CONFIG = {
     Mob: { url: 'models/hundreds/Mob.png', height: 0.50, sideColor: 0x9e1f24 }
 };
 
+// Link ảnh icon chất bài trên bản đồ & icon tàn tích (wwwroot/models/common/ui/)
+const MAP_UI_URLS = {
+    Fox: 'models/common/ui/suit_fox.png',
+    Rabbit: 'models/common/ui/suit_rabbit.png',
+    Mouse: 'models/common/ui/suit_mouse.png',
+    Ruin: 'models/common/ui/ruin_icon.png'
+};
+
 let ctx = null;
 
 // ----------------------------------------------------------------------------- public API
@@ -184,11 +192,18 @@ export async function initBoard(host, map, dotnetRef) {
         factionTemplates: new Map(),
         buildingTemplates: new Map(),
         tokenTemplates: new Map(),
+        suitMaterials: new Map(),
+        ruinMaterial: null,
         disposers: []
     };
 
     buildBoard(map);
-    await Promise.all([loadImageMeepleTemplates(), loadBuildingAndTokenTemplates(), tryLoadGlbModels()]);
+    await Promise.all([
+        loadImageMeepleTemplates(),
+        loadBuildingAndTokenTemplates(),
+        loadMapUiTextures(),
+        tryLoadGlbModels()
+    ]);
 
     const ro = new ResizeObserver(() => resize());
     ro.observe(host);
@@ -314,6 +329,9 @@ export function updateState(snapshot) {
         if (!c) continue;
         clearGroup(c.pieces);
         placePieces(c, cs);
+        if (c.ruinTile) {
+            c.ruinTile.visible = snapshot.matchStarted ? (cs.ruinItems > 0) : c.hasRuin;
+        }
         c.rulerBadge.material.color.set(cs.ruler ? (FACTION_COLORS[cs.ruler] ?? 0x555555) : 0x555555);
         c.rulerBadge.visible = !!cs.ruler;
 
@@ -348,6 +366,8 @@ export function disposeBoard() {
     ctx.factionTemplates.clear();
     ctx.buildingTemplates.clear();
     ctx.tokenTemplates.clear();
+    ctx.suitMaterials.clear();
+    ctx.ruinMaterial = null;
     ctx.scene.traverse(o => {
         o.geometry?.dispose?.();
         const mats = Array.isArray(o.material) ? o.material : [o.material];
@@ -442,73 +462,85 @@ function buildBoard(map) {
 
     const positions = new Map(map.clearings.map(c => [c.id, toWorld(c.x, c.y)]));
 
-    // 3. Đường mòn đất nối giữa các bãi trống
-    const pathMat = new THREE.MeshStandardMaterial({ color: 0xd8c39a, roughness: 0.95 });
-    const drawn = new Set();
-    for (const c of map.clearings) {
-        if (c.isBurrow) continue;
-        for (const n of c.connections) {
-            const key = [Math.min(c.id, n), Math.max(c.id, n)].join('-');
-            if (drawn.has(key) || !positions.has(n)) continue;
-            drawn.add(key);
-            const a = positions.get(c.id), b = positions.get(n);
-            const len = a.distanceTo(b);
-            const path = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.04, len), pathMat);
-            path.position.copy(a).add(b).multiplyScalar(0.5);
-            path.position.y = -0.01;
-            path.lookAt(b.x, path.position.y, b.z);
-            path.receiveShadow = true;
-            scene.add(path);
-        }
-    }
+    // 3. Dòng sông mùa thu uốn lượn + hồ nước góc Tây-Nam
+    const riverPoints = buildRiverAndLake(scene);
 
-    // 4. Các bãi trống mặt đất + node đặc biệt Hang ngầm (The Burrow)
+    // 4. Đường mòn đất kèm rải sỏi nhỏ dọc giữa/hai bên đường & 2 cây cầu gỗ bắc qua sông
+    buildRoadsWithPebblesAndBridges(scene, positions, map, riverPoints);
+
+    // Tạo vật liệu fallback sẵn sàng cho icon chất bài (Cáo/Thỏ/Chuột) & ô Tàn tích (Ruin)
+    ensureMapUiMaterials();
+
+    // 5. Các bãi trống mặt đất (kèm ô vuông xây dựng, icon chất bài, ô Tàn tích) + node Hang ngầm (The Burrow)
     for (const c of map.clearings) {
         const pos = positions.get(c.id);
         const radius = c.isBurrow ? CLEARING_RADIUS * 1.15 : CLEARING_RADIUS;
-        const discColor = c.isBurrow ? 0x3b2819 : 0xe9dcc0;
+        const discColor = c.isBurrow ? 0x3b2819 : 0xe4d4b2;
 
         const disc = new THREE.Mesh(
             new THREE.CylinderGeometry(radius, radius * 1.08, c.isBurrow ? 0.34 : 0.16, 48),
-            new THREE.MeshStandardMaterial({ color: discColor, roughness: 0.88 }));
+            new THREE.MeshStandardMaterial({ color: discColor, roughness: 0.9 }));
         disc.position.copy(pos).setY(c.isBurrow ? 0.12 : 0.06);
         disc.receiveShadow = true;
         disc.userData.clearingId = c.id;
         scene.add(disc);
 
         const rim = new THREE.Mesh(
-            new THREE.TorusGeometry(radius, 0.09, 8, 48),
+            new THREE.TorusGeometry(radius, 0.075, 8, 48),
             new THREE.MeshStandardMaterial({ color: SUIT_COLORS[c.suit] ?? 0xffffff }));
         rim.rotation.x = Math.PI / 2;
-        rim.position.copy(pos).setY(c.isBurrow ? 0.28 : 0.15);
+        rim.position.copy(pos).setY(c.isBurrow ? 0.28 : 0.145);
         rim.userData.clearingId = c.id;
         scene.add(rim);
 
+        // 4 bãi góc bản đồ có vòng tròn nét đứt trắng giống phong cách Root Digital
+        if (!c.isBurrow && c.id >= 1 && c.id <= 4) {
+            addDashedCornerRing(scene, pos, radius + 0.08);
+        }
+
         const ring = new THREE.Mesh(
-            new THREE.RingGeometry(radius + 0.12, radius + 0.38, 48),
+            new THREE.RingGeometry(radius + 0.14, radius + 0.40, 48),
             new THREE.MeshBasicMaterial({ color: 0xfff176, transparent: true, opacity: 0.9, side: THREE.DoubleSide }));
         ring.rotation.x = -Math.PI / 2;
         ring.position.copy(pos).setY(0.05);
         ring.visible = false;
         scene.add(ring);
 
+        // Ô vuông chừa sẵn để xây Building (viền gỗ tối + lòng đất sẫm rõ nét như trong ảnh mẫu)
         for (let i = 0; i < c.slots; i++) {
-            const slot = new THREE.Mesh(
-                new THREE.BoxGeometry(0.48, 0.02, 0.48),
-                new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.55 }));
-            slot.position.copy(pos).add(slotOffset(i, c.slots)).setY(0.15);
-            scene.add(slot);
+            const slotPos = pos.clone().add(slotOffset(i, c.slots));
+            const slotGroup = makeBuildingSlotSquare();
+            slotGroup.position.set(slotPos.x, 0.145, slotPos.z);
+            scene.add(slotGroup);
+        }
+
+        // Ô Tàn tích (Ruin) đặt ở ô vuông cuối của 4 bãi tàn tích (ẩn đi khi đã bị khám phá/cướp sạch)
+        let ruinTile = null;
+        if (!c.isBurrow && c.hasRuin && c.slots > 0) {
+            const rOffset = slotOffset(c.slots - 1, c.slots);
+            ruinTile = makeRuinSquareMesh(c.id);
+            ruinTile.position.set(pos.x + rOffset.x, 0.175, pos.z + rOffset.z);
+            ruinTile.visible = true;
+            scene.add(ruinTile);
+        }
+
+        // Icon kim cương đại diện chất Cáo / Thỏ / Chuột đặt ở rìa dưới-phải của bãi trống
+        let suitBadge = null;
+        if (!c.isBurrow) {
+            suitBadge = makeSuitDiamondBadge(c.suit, c.id);
+            suitBadge.position.copy(pos).add(new THREE.Vector3(radius * 0.68, 0.24, radius * 0.72));
+            scene.add(suitBadge);
         }
 
         const labelText = c.isBurrow ? '🕳' : `${c.id}`;
-        const label = makeLabel(labelText, SUIT_COLORS[c.suit]);
-        label.position.copy(pos).add(new THREE.Vector3(-radius * 0.82, 0.65, -radius * 0.82));
+        const label = makeLabel(labelText, SUIT_COLORS[c.suit], 0.56);
+        label.position.copy(pos).add(new THREE.Vector3(-radius * 0.88, 0.56, -radius * 0.80));
         scene.add(label);
 
         const rulerBadge = new THREE.Mesh(
             new THREE.CylinderGeometry(0.16, 0.16, 0.08, 16),
             new THREE.MeshStandardMaterial({ color: 0x555555 }));
-        rulerBadge.position.copy(pos).add(new THREE.Vector3(radius * 0.82, 0.22, -radius * 0.82));
+        rulerBadge.position.copy(pos).add(new THREE.Vector3(radius * 0.82, 0.22, -radius * 0.78));
         rulerBadge.visible = false;
         scene.add(rulerBadge);
 
@@ -517,13 +549,373 @@ function buildBoard(map) {
 
         ctx.clearings.set(c.id, {
             mesh: disc, rim, ring, pieces, pos,
-            slots: c.slots, rulerBadge, isBurrow: !!c.isBurrow
+            slots: c.slots, rulerBadge, isBurrow: !!c.isBurrow,
+            hasRuin: !!c.hasRuin, ruinTile, suitBadge
         });
     }
 
-    // 5. Rừng cây mùa thu/thông + đồi núi thấp bao quanh 4 phía bằng InstancedMesh hiệu năng cao
+    // 6. Rừng cây mùa thu/thông + đồi núi thấp bao quanh 4 phía bằng InstancedMesh hiệu năng cao
     buildSurroundingHills();
-    plantInstancedWoodland(positions, map);
+    plantInstancedWoodland(positions, map, riverPoints);
+}
+
+function buildRiverAndLake(scene) {
+    // Tọa độ dòng sông chảy từ rìa Bắc xuống qua giữa bản đồ và đổ ra hồ ở Tây-Nam
+    const ctrl = [
+        [60, -8], [52, 16], [49, 25], [53, 39],
+        [55, 53], [54, 65], [44, 75], [27, 78],
+        [10, 77], [-8, 84]
+    ].map(([x, y]) => toWorld(x, y));
+
+    const curve = new THREE.CatmullRomCurve3(ctrl);
+    const samples = curve.getPoints(90);
+
+    const buildRibbon = (pts, halfWidth, y, mat) => {
+        const positions = [];
+        const indices = [];
+        for (let i = 0; i < pts.length; i++) {
+            const p = pts[i];
+            const tangent = i < pts.length - 1
+                ? new THREE.Vector3().subVectors(pts[i + 1], p).normalize()
+                : new THREE.Vector3().subVectors(p, pts[i - 1]).normalize();
+            const normal = new THREE.Vector3(-tangent.z, 0, tangent.x);
+            const wobble = i === 0 || i === pts.length - 1 ? 1.0 : (0.88 + 0.24 * Math.sin(i * 0.55));
+            const l = p.clone().addScaledVector(normal, halfWidth * wobble);
+            const r = p.clone().addScaledVector(normal, -halfWidth * wobble);
+            positions.push(l.x, y, l.z, r.x, y, r.z);
+            if (i < pts.length - 1) {
+                const a = i * 2, b = i * 2 + 1, c = i * 2 + 2, d = i * 2 + 3;
+                indices.push(a, b, c, b, d, c);
+            }
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+        geo.setIndex(indices);
+        geo.computeVertexNormals();
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.receiveShadow = true;
+        scene.add(mesh);
+    };
+
+    buildRibbon(samples, 0.56, -0.026, new THREE.MeshStandardMaterial({ color: 0x7b6a4e, roughness: 0.98 }));
+    buildRibbon(samples, 0.36, -0.015, new THREE.MeshStandardMaterial({ color: 0x486b73, roughness: 0.35, metalness: 0.1 }));
+
+    // Hồ nước ở góc Tây-Nam
+    const lake = new THREE.Mesh(
+        new THREE.CircleGeometry(4.8, 32),
+        new THREE.MeshStandardMaterial({ color: 0x486b73, roughness: 0.36, metalness: 0.1 }));
+    lake.rotation.x = -Math.PI / 2;
+    lake.position.copy(toWorld(-4, 88)).setY(-0.018);
+    lake.scale.set(1.25, 0.92, 1);
+    lake.receiveShadow = true;
+    scene.add(lake);
+
+    return samples;
+}
+
+function buildRoadsWithPebblesAndBridges(scene, positions, map, riverPoints) {
+    const pathMat = new THREE.MeshStandardMaterial({ color: 0xcab38b, roughness: 0.96 });
+    const drawn = new Set();
+
+    const pebbleMatrices = [];
+    const pebbleColors = [];
+    const pebblePalette = [0x9f9483, 0xb5a894, 0x827868, 0xc7ba9f, 0x73695b].map(c => new THREE.Color(c));
+    const dummy = new THREE.Object3D();
+    let seed = 4242;
+    const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+    const minDistToRiver = p => {
+        let best = Infinity;
+        for (const rp of riverPoints) {
+            const d = p.distanceTo(rp);
+            if (d < best) best = d;
+        }
+        return best;
+    };
+
+    const clearingCenters = map.clearings.filter(c => !c.isBurrow).map(c => positions.get(c.id));
+
+    for (const c of map.clearings) {
+        if (c.isBurrow) continue;
+        for (const n of c.connections) {
+            const key = [Math.min(c.id, n), Math.max(c.id, n)].join('-');
+            if (drawn.has(key) || !positions.has(n)) continue;
+            drawn.add(key);
+
+            const a = positions.get(c.id), b = positions.get(n);
+            const len = a.distanceTo(b);
+            const dir = new THREE.Vector3().subVectors(b, a).normalize();
+            const side = new THREE.Vector3(-dir.z, 0, dir.x);
+
+            // Nền đường đất
+            const path = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.032, len), pathMat);
+            path.position.copy(a).add(b).multiplyScalar(0.5);
+            path.position.y = -0.008;
+            path.lookAt(b.x, path.position.y, b.z);
+            path.receiveShadow = true;
+            scene.add(path);
+
+            // Nếu con đường cắt ngang dòng sông (5↔11 hoặc 9↔12) → đặt cây cầu gỗ nhỏ
+            let bridgePlaced = false;
+            const steps = Math.max(6, Math.floor(len / 0.28));
+            for (let s = 1; s < steps; s++) {
+                const t = s / steps;
+                const p = a.clone().lerp(b, t);
+                if (clearingCenters.some(cc => cc && cc.distanceTo(p) < CLEARING_RADIUS + 0.16)) continue;
+
+                const dRiver = minDistToRiver(p);
+                if (!bridgePlaced && dRiver < 0.34) {
+                    const bridge = makeWoodenBridge();
+                    bridge.position.copy(p).setY(0.055);
+                    bridge.lookAt(b.x, bridge.position.y, b.z);
+                    scene.add(bridge);
+                    bridgePlaced = true;
+                    continue;
+                }
+                if (dRiver < 0.50) continue;
+
+                // Rải 1-2 viên sỏi dọc giữa & rìa con đường để nhận diện rõ tuyến đường
+                const countHere = rand() < 0.45 ? 2 : 1;
+                for (let k = 0; k < countHere; k++) {
+                    const lateral = (rand() - 0.5) * 0.36;
+                    const along = (rand() - 0.5) * 0.16;
+                    const pebblePos = p.clone().addScaledVector(side, lateral).addScaledVector(dir, along);
+                    const sx = 0.055 + rand() * 0.075;
+                    const sy = 0.032 + rand() * 0.032;
+                    const sz = 0.055 + rand() * 0.075;
+
+                    dummy.position.set(pebblePos.x, 0.012 + sy * 0.35, pebblePos.z);
+                    dummy.rotation.set(rand() * 0.25, rand() * Math.PI * 2, rand() * 0.25);
+                    dummy.scale.set(sx, sy, sz);
+                    dummy.updateMatrix();
+                    pebbleMatrices.push(dummy.matrix.clone());
+                    pebbleColors.push(pebblePalette[Math.floor(rand() * pebblePalette.length)]);
+                }
+            }
+        }
+    }
+
+    if (pebbleMatrices.length > 0) {
+        const pebbleGeo = new THREE.DodecahedronGeometry(1, 0);
+        const pebbleMat = new THREE.MeshStandardMaterial({ roughness: 0.92, flatShading: true });
+        const pebbleInst = new THREE.InstancedMesh(pebbleGeo, pebbleMat, pebbleMatrices.length);
+        pebbleMatrices.forEach((m, i) => {
+            pebbleInst.setMatrixAt(i, m);
+            pebbleInst.setColorAt(i, pebbleColors[i]);
+        });
+        pebbleInst.castShadow = true;
+        pebbleInst.receiveShadow = true;
+        scene.add(pebbleInst);
+    }
+}
+
+function makeWoodenBridge() {
+    const g = new THREE.Group();
+    const plankMat = new THREE.MeshStandardMaterial({ color: 0x704626, roughness: 0.88 });
+    const railMat = new THREE.MeshStandardMaterial({ color: 0x4f2f17, roughness: 0.92 });
+    for (let i = -2; i <= 2; i++) {
+        const plank = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.045, 0.14), plankMat);
+        plank.position.set(0, 0, i * 0.17);
+        plank.castShadow = true;
+        plank.receiveShadow = true;
+        g.add(plank);
+    }
+    for (const sx of [-0.30, 0.30]) {
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.11, 0.88), railMat);
+        rail.position.set(sx, 0.05, 0);
+        rail.castShadow = true;
+        g.add(rail);
+    }
+    return g;
+}
+
+function addDashedCornerRing(scene, pos, r) {
+    const segments = 12;
+    const mat = new THREE.MeshBasicMaterial({ color: 0xf6f0de, transparent: true, opacity: 0.82, side: THREE.DoubleSide });
+    for (let i = 0; i < segments; i++) {
+        const start = (i / segments) * Math.PI * 2;
+        const arcLen = (Math.PI * 2 / segments) * 0.56;
+        const seg = new THREE.Mesh(new THREE.RingGeometry(r, r + 0.085, 8, 1, start, arcLen), mat);
+        seg.rotation.x = -Math.PI / 2;
+        seg.position.copy(pos).setY(0.155);
+        scene.add(seg);
+    }
+}
+
+function makeBuildingSlotSquare() {
+    const g = new THREE.Group();
+    const border = new THREE.Mesh(
+        new THREE.BoxGeometry(0.56, 0.024, 0.56),
+        new THREE.MeshStandardMaterial({ color: 0x2a1d11, roughness: 0.9 }));
+    const inner = new THREE.Mesh(
+        new THREE.BoxGeometry(0.46, 0.028, 0.46),
+        new THREE.MeshStandardMaterial({ color: 0x523f2a, roughness: 0.95 }));
+    inner.position.y = 0.004;
+    const highlight = new THREE.Mesh(
+        new THREE.RingGeometry(0.24, 0.27, 4),
+        new THREE.MeshBasicMaterial({ color: 0xc2ab82, side: THREE.DoubleSide }));
+    highlight.rotation.x = -Math.PI / 2;
+    highlight.rotation.z = Math.PI / 4;
+    highlight.position.y = 0.02;
+    g.add(border, inner, highlight);
+    return g;
+}
+
+function ensureMapUiMaterials() {
+    if (!ctx.ruinMaterial) {
+        const tex = makeRuinFallbackTexture();
+        ctx.ruinMaterial = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.78 });
+    }
+    for (const suit of ['Fox', 'Rabbit', 'Mouse']) {
+        if (!ctx.suitMaterials.has(suit)) {
+            const tex = makeSuitFallbackTexture(suit);
+            ctx.suitMaterials.set(suit, new THREE.MeshStandardMaterial({
+                map: tex,
+                transparent: true,
+                alphaTest: 0.08,
+                roughness: 0.55
+            }));
+        }
+    }
+}
+
+function makeRuinSquareMesh(clearingId) {
+    ensureMapUiMaterials();
+    const g = new THREE.Group();
+    const base = new THREE.Mesh(
+        new THREE.BoxGeometry(0.50, 0.09, 0.50),
+        new THREE.MeshStandardMaterial({ color: 0x5d644c, roughness: 0.88 }));
+    base.castShadow = true;
+    base.receiveShadow = true;
+    base.userData.clearingId = clearingId;
+
+    const topPlate = new THREE.Mesh(new THREE.PlaneGeometry(0.44, 0.44), ctx.ruinMaterial);
+    topPlate.rotation.x = -Math.PI / 2;
+    topPlate.position.y = 0.048;
+    topPlate.userData.clearingId = clearingId;
+
+    g.add(base, topPlate);
+    g.userData.clearingId = clearingId;
+    return g;
+}
+
+function makeSuitDiamondBadge(suit, clearingId) {
+    ensureMapUiMaterials();
+    const g = new THREE.Group();
+    const frame = new THREE.Mesh(
+        new THREE.BoxGeometry(0.58, 0.58, 0.06),
+        new THREE.MeshStandardMaterial({ color: 0xf7f1e3, roughness: 0.5 }));
+    frame.rotation.z = Math.PI / 4;
+    frame.castShadow = true;
+    frame.userData.clearingId = clearingId;
+
+    const fill = new THREE.Mesh(
+        new THREE.BoxGeometry(0.48, 0.48, 0.07),
+        new THREE.MeshStandardMaterial({ color: SUIT_COLORS[suit] ?? 0x888888, roughness: 0.55 }));
+    fill.rotation.z = Math.PI / 4;
+    fill.userData.clearingId = clearingId;
+
+    const iconPlane = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.40, 0.40),
+        ctx.suitMaterials.get(suit));
+    iconPlane.position.z = 0.042;
+    iconPlane.userData.clearingId = clearingId;
+
+    g.add(frame, fill, iconPlane);
+    g.rotation.x = -0.82;
+    g.userData.clearingId = clearingId;
+    return g;
+}
+
+function makeSuitFallbackTexture(suit) {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 128;
+    const g = canvas.getContext('2d');
+    g.clearRect(0, 0, 128, 128);
+    g.fillStyle = '#ffffff';
+    g.strokeStyle = '#24170c';
+    g.lineWidth = 6;
+
+    if (suit === 'Fox') {
+        // Mặt Cáo tai nhọn
+        g.beginPath();
+        g.moveTo(28, 22); g.lineTo(50, 44); g.lineTo(78, 44); g.lineTo(100, 22);
+        g.lineTo(98, 72); g.lineTo(64, 106); g.lineTo(30, 72);
+        g.closePath();
+        g.fill(); g.stroke();
+        g.fillStyle = '#24170c';
+        g.beginPath(); g.arc(50, 64, 5, 0, Math.PI * 2); g.arc(78, 64, 5, 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.arc(64, 90, 6, 0, Math.PI * 2); g.fill();
+    } else if (suit === 'Rabbit') {
+        // Mặt Thỏ hai tai dài
+        g.beginPath(); g.ellipse(48, 36, 11, 24, -0.15, 0, Math.PI * 2); g.fill(); g.stroke();
+        g.beginPath(); g.ellipse(80, 36, 11, 24, 0.15, 0, Math.PI * 2); g.fill(); g.stroke();
+        g.beginPath(); g.ellipse(64, 78, 30, 25, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+        g.fillStyle = '#24170c';
+        g.beginPath(); g.arc(53, 74, 5, 0, Math.PI * 2); g.arc(75, 74, 5, 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.arc(64, 86, 4.5, 0, Math.PI * 2); g.fill();
+    } else {
+        // Mặt Chuột hai tai tròn
+        g.beginPath(); g.arc(36, 44, 18, 0, Math.PI * 2); g.fill(); g.stroke();
+        g.beginPath(); g.arc(92, 44, 18, 0, Math.PI * 2); g.fill(); g.stroke();
+        g.beginPath(); g.ellipse(64, 76, 30, 24, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+        g.fillStyle = '#24170c';
+        g.beginPath(); g.arc(52, 72, 5, 0, Math.PI * 2); g.arc(76, 72, 5, 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.arc(64, 86, 5.5, 0, Math.PI * 2); g.fill();
+    }
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+}
+
+function makeRuinFallbackTexture() {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 128;
+    const g = canvas.getContext('2d');
+    g.fillStyle = '#8d9674';
+    g.fillRect(0, 0, 128, 128);
+    g.strokeStyle = '#333925';
+    g.lineWidth = 10;
+    g.strokeRect(5, 5, 118, 118);
+
+    // Đá tàn tích + khung chữ R mờ
+    g.fillStyle = '#4e5540';
+    g.fillRect(22, 72, 34, 24);
+    g.fillRect(62, 66, 42, 30);
+    g.fillRect(38, 42, 36, 26);
+    g.strokeStyle = '#d7dec3';
+    g.lineWidth = 3;
+    g.strokeRect(22, 72, 34, 24);
+    g.strokeRect(62, 66, 42, 30);
+    g.strokeRect(38, 42, 36, 26);
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+}
+
+async function loadMapUiTextures() {
+    ensureMapUiMaterials();
+    const loader = new THREE.TextureLoader();
+
+    const tryApply = async (url, material) => {
+        if (!material || !(await assetExists(url))) return;
+        try {
+            const tex = await loader.loadAsync(url);
+            tex.colorSpace = THREE.SRGBColorSpace;
+            material.map?.dispose?.();
+            material.map = tex;
+            material.needsUpdate = true;
+        } catch { /* giữ texture fallback */ }
+    };
+
+    await Promise.all([
+        tryApply(MAP_UI_URLS.Fox, ctx.suitMaterials.get('Fox')),
+        tryApply(MAP_UI_URLS.Rabbit, ctx.suitMaterials.get('Rabbit')),
+        tryApply(MAP_UI_URLS.Mouse, ctx.suitMaterials.get('Mouse')),
+        tryApply(MAP_UI_URLS.Ruin, ctx.ruinMaterial)
+    ]);
 }
 
 function makeRoundedRectShape(width, height, radius) {
@@ -626,7 +1018,7 @@ function buildSurroundingHills() {
  * Rải ~920 cây rừng (xen kẽ cây thông hai tầng & cây tán tròn mùa thu vàng/cam/đỏ/xanh)
  * khắp các khoảng trống trên bàn cờ và dày đặc ở 4 viền ngoài bằng THREE.InstancedMesh (chỉ 3 draw calls!).
  */
-function plantInstancedWoodland(positions, map) {
+function plantInstancedWoodland(positions, map, riverPoints = []) {
     let seed = 1337;
     const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
@@ -670,6 +1062,8 @@ function plantInstancedWoodland(positions, map) {
             if (dz > 0 && dz < n.safeRadius + 0.85 && Math.abs(x - n.pos.x) < n.safeRadius * 0.88) return false;
         }
         if (segs.some(([a, b]) => distToSegment(p, a, b) < 0.64)) return false;
+        if (riverPoints.some(rp => rp.distanceTo(p) < 0.86)) return false;
+        if (p.x < -7.5 && p.z > 5.0) return false; // chừa khoảng mặt hồ Tây-Nam
 
         // Ở rìa phía Nam (+Z sát camera), giữ cây thấp hơn để không chắn góc nhìn xiên từ Nam lên Bắc
         const southDampen = z > 11.5 ? 0.68 : 1.0;
@@ -779,9 +1173,9 @@ function drawTunnelArc(fromPos, toPos) {
 }
 
 function slotOffset(i, total) {
-    const spacing = 0.58;
+    const spacing = total >= 3 ? 0.64 : 0.72;
     const x = (i - (total - 1) / 2) * spacing;
-    return new THREE.Vector3(x, 0, 0.82);
+    return new THREE.Vector3(x, 0, -0.78);
 }
 
 function distToSegment(p, a, b) {
@@ -818,9 +1212,9 @@ function placePieces(c, cs) {
     ].filter(([, cnt]) => cnt > 0);
 
     const presetOffsets = [
-        [-0.54, -0.28], [0.54, -0.28],
-        [-0.54,  0.22], [0.54,  0.22],
-        [ 0.0,  -0.52], [0.0,   0.38]
+        [-0.50, -0.10], [0.50, -0.10],
+        [-0.50,  0.34], [0.46,  0.34],
+        [ 0.0,  -0.28], [0.0,   0.48]
     ];
     presentGroups.forEach(([faction, cnt], idx) => {
         const [ox, oz] = presetOffsets[idx % presetOffsets.length];
@@ -842,7 +1236,7 @@ function placePieces(c, cs) {
             : new THREE.Mesh(
                 new THREE.CylinderGeometry(0.12, 0.12, 0.11, 10),
                 new THREE.MeshStandardMaterial({ color: 0x8b5a2b }));
-        w.position.copy(c.pos).add(new THREE.Vector3(-0.35 + (i % 4) * 0.25, customWood ? baseY : 0.2 + Math.floor(i / 4) * 0.12, -0.98));
+        w.position.copy(c.pos).add(new THREE.Vector3(-0.62 + (i % 4) * 0.24, customWood ? baseY : 0.2 + Math.floor(i / 4) * 0.12, 0.62));
         w.castShadow = true;
         c.pieces.add(w);
     }
@@ -852,7 +1246,7 @@ function placePieces(c, cs) {
         const customKeep = ctx.tokenTemplates.get('Keep');
         if (customKeep) {
             const keep = customKeep.clone(true);
-            keep.position.copy(c.pos).add(new THREE.Vector3(0.86, baseY, -0.64));
+            keep.position.copy(c.pos).add(new THREE.Vector3(-0.94, baseY, -0.12));
             c.pieces.add(keep);
         } else {
             const keep = new THREE.Group();
@@ -866,7 +1260,7 @@ function placePieces(c, cs) {
             roof.position.y = 0.72;
             tower.castShadow = roof.castShadow = true;
             keep.add(tower, roof);
-            keep.position.copy(c.pos).add(new THREE.Vector3(0.86, 0.14, -0.64));
+            keep.position.copy(c.pos).add(new THREE.Vector3(-0.94, 0.14, -0.12));
             c.pieces.add(keep);
         }
     }
@@ -876,7 +1270,7 @@ function placePieces(c, cs) {
         const customTunnel = ctx.tokenTemplates.get('Tunnel');
         if (customTunnel) {
             const tunnel = customTunnel.clone(true);
-            tunnel.position.copy(c.pos).add(new THREE.Vector3(-0.92, baseY, 0.0));
+            tunnel.position.copy(c.pos).add(new THREE.Vector3(-0.90, baseY, 0.36));
             c.pieces.add(tunnel);
         } else {
             const tunnel = new THREE.Group();
@@ -888,7 +1282,7 @@ function placePieces(c, cs) {
                 new THREE.CylinderGeometry(0.18, 0.18, 0.04, 16),
                 new THREE.MeshBasicMaterial({ color: 0x120b07 }));
             tunnel.add(arch, hole);
-            tunnel.position.copy(c.pos).add(new THREE.Vector3(-0.92, 0.18, 0.0));
+            tunnel.position.copy(c.pos).add(new THREE.Vector3(-0.90, 0.18, 0.36));
             c.pieces.add(tunnel);
         }
     }
@@ -915,12 +1309,12 @@ function placePieces(c, cs) {
         }
     }
 
-    // Trang bị phế tích Ruin trên bãi trống
-    if (cs.ruinItems > 0) {
+    // Trang bị phế tích Ruin trên bãi trống (nếu bãi đó không dùng RuinTile riêng ở ô slot)
+    if (cs.ruinItems > 0 && !c.ruinTile) {
         const crate = new THREE.Mesh(
             new THREE.BoxGeometry(0.26, 0.22, 0.26),
             new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.35, roughness: 0.5 }));
-        crate.position.copy(c.pos).add(new THREE.Vector3(0, 0.25, -0.95));
+        crate.position.copy(c.pos).add(new THREE.Vector3(0, 0.25, 0.62));
         crate.castShadow = true;
         c.pieces.add(crate);
     }
@@ -939,7 +1333,7 @@ function placePieces(c, cs) {
         const icon = makeLabel(iconText, p.isRevealed ? 0x6b469c : 0x2c1a40, 0.42);
         icon.position.y = 0.42;
         plotGroup.add(disc, icon);
-        plotGroup.position.copy(c.pos).add(new THREE.Vector3(0, baseY, -0.56));
+        plotGroup.position.copy(c.pos).add(new THREE.Vector3(0, baseY, 0.58));
         c.pieces.add(plotGroup);
     }
 }
@@ -1105,10 +1499,18 @@ function pick(e, raycaster, pointer) {
     pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
     pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
     raycaster.setFromCamera(pointer, ctx.camera);
-    // Chỉ raycast đúng mặt đĩa và viền của các Clearing — cây cối/đồi núi rìa không bao giờ chặn click!
-    const targets = [...ctx.clearings.values()].flatMap(c => [c.mesh, c.rim]);
-    const hit = raycaster.intersectObjects(targets, false)[0];
-    return hit ? hit.object.userData.clearingId : null;
+    // Chỉ raycast đúng mặt đĩa, viền và icon chất/tàn tích của các Clearing — cây cối/đồi núi rìa không bao giờ chặn click!
+    const targets = [...ctx.clearings.values()].flatMap(c => {
+        const list = [c.mesh, c.rim];
+        if (c.suitBadge) list.push(c.suitBadge);
+        if (c.ruinTile && c.ruinTile.visible) list.push(c.ruinTile);
+        return list;
+    });
+    const hit = raycaster.intersectObjects(targets, true)[0];
+    if (!hit) return null;
+    let obj = hit.object;
+    while (obj && obj.userData.clearingId == null) obj = obj.parent;
+    return obj ? obj.userData.clearingId : null;
 }
 
 function resize() {

@@ -20,6 +20,19 @@ public class GameSetupTests
         Assert.Equal(12, clearings.Count);
         Assert.All(new[] { Suit.Fox, Suit.Rabbit, Suit.Mouse }, s => Assert.Equal(4, clearings.Count(c => c.Suit == s)));
         Assert.All(clearings, c => Assert.NotNull(board.ShortestPath(map.CatKeepClearing, c.Id)));
+
+        // Kiểm tra 4 ô Tàn tích (Ruin) đúng với bản đồ Mùa Thu chuẩn & chừa 1 ô trống xây dựng khi còn Ruin
+        var ruinIds = clearings.Where(c => c.HasRuinSlot).Select(c => c.Id).OrderBy(x => x).ToArray();
+        Assert.Equal(new[] { 6, 9, 11, 12 }, ruinIds);
+
+        var engine = GameSetup.CreateStandard(map, seed: 1);
+        Assert.All(ruinIds, id =>
+        {
+            var c = engine.Map[id];
+            Assert.Single(c.Items);
+            Assert.Equal(2, c.BuildingSlots);
+            Assert.Equal(1, c.FreeSlots);
+        });
     }
 
     [Fact]

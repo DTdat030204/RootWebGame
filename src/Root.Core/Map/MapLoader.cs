@@ -14,7 +14,14 @@ public sealed record MapDefinition(
     int DuchyStartClearing = 3,
     int HundredsStartClearing = 4);
 
-public sealed record ClearingDefinition(int Id, Suit Suit, int Slots, double X, double Y, List<int> Connections);
+public sealed record ClearingDefinition(
+    int Id,
+    Suit Suit,
+    int Slots,
+    double X,
+    double Y,
+    List<int> Connections,
+    bool HasRuin = false);
 
 public static class MapLoader
 {
@@ -45,6 +52,7 @@ public static class MapLoader
             Id = c.Id,
             Suit = c.Suit,
             BuildingSlots = c.Slots,
+            HasRuinSlot = c.HasRuin,
             X = c.X,
             Y = c.Y,
             ConnectedClearings = links[c.Id].OrderBy(x => x).ToList()

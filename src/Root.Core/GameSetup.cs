@@ -77,6 +77,7 @@ public static class GameSetup
 
         SetupMarquise(state, map.CatKeepClearing, new[] { map.EyrieStartClearing });
         SetupEyrie(state, map.EyrieStartClearing);
+        SeedRuinItems(state);
 
         DealStartingDeckAndHands(state, new[] { FactionId.MarquiseCat, FactionId.EyrieDynasty }, seed);
         return new GameEngine(state, FactionId.MarquiseCat, dice, seed,
@@ -199,14 +200,14 @@ public static class GameSetup
     private static void SeedRuinItems(GameState state)
     {
         var ruinItems = new[] { ItemType.Bag, ItemType.Boot, ItemType.Hammer, ItemType.Sword };
-        var centerClearings = state.Clearings.Values
-            .Where(c => c.BuildingSlots >= 2)
-            .OrderByDescending(c => c.BuildingSlots)
+        var ruinTargets = state.Clearings.Values
+            .OrderByDescending(c => c.HasRuinSlot)
+            .ThenByDescending(c => c.BuildingSlots)
             .ThenBy(c => c.Id)
             .Take(ruinItems.Length)
             .ToList();
 
-        for (int i = 0; i < centerClearings.Count; i++)
-            centerClearings[i].Items.Add(ruinItems[i]);
+        for (int i = 0; i < ruinTargets.Count; i++)
+            ruinTargets[i].Items.Add(ruinItems[i]);
     }
 }

@@ -10,6 +10,7 @@ public class Clearing
     public int Id { get; init; }
     public Suit Suit { get; init; }
     public int BuildingSlots { get; init; }
+    public bool HasRuinSlot { get; init; }
     public List<int> ConnectedClearings { get; init; } = new();
 
     /// <summary>True nếu đây là Hang ngầm (The Burrow) ngoài bản đồ chính của Underground Duchy.</summary>
@@ -47,7 +48,7 @@ public class Clearing
         Y = 50
     };
 
-    public int FreeSlots => BuildingSlots - Buildings.Count;
+    public int FreeSlots => Math.Max(0, BuildingSlots - Buildings.Count - (HasRuinSlot && Items.Count > 0 ? 1 : 0));
 
     /// <summary>Tổng số quân chiến đấu tại ô này (quân thường + Warlord nếu là Chuột Lửa).</summary>
     public int EffectiveWarriors(FactionId faction) =>
