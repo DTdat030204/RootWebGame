@@ -119,6 +119,24 @@ firebase deploy
 
 ---
 
+## Đẩy code & ảnh mới lên GitHub
+
+Mỗi khi bạn thêm ảnh (icon, model, lá bài) hoặc sửa code xong, mở terminal tại thư mục dự án (`d:\BoardGameProject\Root\Code`) và chạy lần lượt 3 lệnh sau:
+
+```bash
+git add -A
+git commit -m "Mô tả ngắn thay đổi của bạn"
+git push origin main
+```
+
+- `git add -A`: gom toàn bộ file mới thêm hoặc vừa sửa.
+- `git commit -m "..."`: lưu lại một mốc thay đổi kèm ghi chú.
+- `git push origin main`: đẩy lên nhánh `main` trên GitHub (nền tảng host web sẽ tự build lại bản mới sau 1–2 phút).
+
+*(Nếu muốn kiểm tra xem có file nào chưa đẩy không, chạy `git status` trước khi `git add -A`.)*
+
+---
+
 ## Giấy phép
 
 Phát hành theo giấy phép [MIT](LICENSE).
