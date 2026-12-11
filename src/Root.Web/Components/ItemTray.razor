@@ -14,7 +14,7 @@
                 var item = Items[i];
                 <div class="item-slot filled" title="Trang bị: @item">
                     <span class="item-emoji">@FactionTheme.ItemEmoji(item)</span>
-                    <img src="@FactionTheme.ItemIconUrl(item)" alt="@item" onerror="@FactionTheme.HideImgOnError" />
+                    <img src="@FactionTheme.ItemIconUrl(item)" alt="@item" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
                 </div>
             }
             else

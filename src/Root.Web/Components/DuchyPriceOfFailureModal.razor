@@ -14,7 +14,7 @@
                 <div class="dpof-victim-box" title="@info.Name (@info.Rank)">
                     <span class="dpof-victim-fb">@FactionTheme.Duchy.MinisterFallbackEmoji(mId)</span>
                     <img src="@FactionTheme.Duchy.MinisterArt(mId)" alt="@info.Name"
-                         onerror="@FactionTheme.HideImgOnError" />
+                         onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
                 </div>
                 <p class="dpof-caption">
                     Công trình của Chuột Chũi bị phá huỷ — <b>@info.Name (@info.Rank)</b> đã bị bãi nhiệm@(VpLost > 0 ? $" (−{VpLost} VP)" : "")!

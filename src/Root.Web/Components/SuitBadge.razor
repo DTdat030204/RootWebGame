@@ -2,7 +2,7 @@
 <span class="suit-circle suit-@Suit size-@Size @(CrossedOut ? "crossed" : "") @(Highlight ? "current-step" : "")"
       title="@(Title ?? Suit.ToString())">
     <span class="sc-fb">@FallbackGlyph(Suit)</span>
-    <img src="@FactionTheme.Common.SuitIconUrl(Suit)" alt="@Suit" onerror="@FactionTheme.HideImgOnError" />
+    <img src="@FactionTheme.Common.SuitIconUrl(Suit)" alt="@Suit" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
     @if (CrossedOut)
     {
         <span class="sc-slash" aria-hidden="true"></span>

@@ -23,23 +23,65 @@
                     <span class="opp-stat-chip" title="Số thẻ bài trên tay">
                         <span class="cm-icon mini">
                             <span class="cm-fb">🃏</span>
-                            <img src="@FactionTheme.Common.IconCards" alt="" onerror="@FactionTheme.HideImgOnError" />
+                            <img src="@FactionTheme.Common.IconCards" alt=""
+                                 onload="@FactionTheme.HideFallbackOnLoad"
+                                 onerror="@FactionTheme.HideImgOnError" />
                         </span>
                         @fs.Hand.Count
                     </span>
-                    <span title="Quân trong kho">🪖@fs.WarriorSupply</span>
+                    <span class="opp-stat-chip" title="Quân trong kho dự bị">
+                        <span class="cm-icon mini">
+                            <span class="cm-fb">@FactionTheme.WarriorFallbackEmoji(f)</span>
+                            <img src="@FactionTheme.WarriorIconUrl(f)" alt=""
+                                 onload="@FactionTheme.HideFallbackOnLoad"
+                                 onerror="@FactionTheme.HideImgOnError" />
+                        </span>
+                        @fs.WarriorSupply
+                    </span>
                     @switch (fs)
                     {
                         case MarquiseState:
                             int wood = Engine.Board.Clearings.Sum(c => c.CountTokens(FactionId.MarquiseCat, TokenType.Wood));
-                            <span title="Gỗ trên bàn">🪵@wood</span>
+                            <span class="opp-stat-chip" title="Gỗ trên bàn">
+                                <span class="cm-icon mini">
+                                    <span class="cm-fb">🪵</span>
+                                    <img src="@FactionTheme.Cat.IconWood" alt=""
+                                         onload="@FactionTheme.HideFallbackOnLoad"
+                                         onerror="@FactionTheme.HideImgOnError" />
+                                </span>
+                                @wood
+                            </span>
                             break;
                         case EyrieState eyrie:
-                            <span title="Tổ Roost trên bàn">🪺@eyrie.RoostsPlaced</span>
+                            <span class="opp-stat-chip" title="Tổ Roost trên bàn">
+                                <span class="cm-icon mini">
+                                    <span class="cm-fb">🪺</span>
+                                    <img src="@FactionTheme.Bird.RoostArt" alt=""
+                                         onload="@FactionTheme.HideFallbackOnLoad"
+                                         onerror="@FactionTheme.HideImgOnError" />
+                                </span>
+                                @eyrie.RoostsPlaced
+                            </span>
                             break;
                         case DuchyState duchy:
-                            <span title="Bộ trưởng đã Sway">👑@duchy.SwayedMinisters.Count</span>
-                            <span title="Quân trong Burrow">🕳@Engine.Board.Burrow.Warriors[FactionId.UndergroundDuchy]</span>
+                            <span class="opp-stat-chip" title="Bộ trưởng đã Sway">
+                                <span class="cm-icon mini">
+                                    <span class="cm-fb">👑</span>
+                                    <img src="@FactionTheme.Duchy.CrownIcon" alt=""
+                                         onload="@FactionTheme.HideFallbackOnLoad"
+                                         onerror="@FactionTheme.HideImgOnError" />
+                                </span>
+                                @duchy.SwayedMinisters.Count
+                            </span>
+                            <span class="opp-stat-chip" title="Quân trong Burrow">
+                                <span class="cm-icon mini">
+                                    <span class="cm-fb">🕳</span>
+                                    <img src="@FactionTheme.Duchy.IconBurrow" alt=""
+                                         onload="@FactionTheme.HideFallbackOnLoad"
+                                         onerror="@FactionTheme.HideImgOnError" />
+                                </span>
+                                @Engine.Board.Burrow.Warriors[FactionId.UndergroundDuchy]
+                            </span>
                             break;
                         case HundredsState hs:
                             <span title="Mood hiện tại">🔥@(hs.ActiveMood?.ToString() ?? "—")</span>

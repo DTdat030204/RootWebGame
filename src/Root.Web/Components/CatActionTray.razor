@@ -21,7 +21,7 @@
                     <div class="cbp-art-box">
                         <span class="cbp-fallback-ico">@BuildingEmoji(type)</span>
                         <img class="cbp-art" src="@FactionTheme.Cat.BuildingArt(type)" alt="@type"
-                             onerror="@FactionTheme.HideImgOnError" />
+                             onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
                         @if (vp is int nextVp)
                         {
                             <div class="cbp-vp" style="background-image:url('@FactionTheme.Cat.LaurelVp')">
@@ -32,7 +32,7 @@
                     <div class="cbp-cost">
                         <span class="cbp-wood-ico">
                             <span class="ico-fb">🪵</span>
-                            <img src="@FactionTheme.Cat.IconWood" alt="" onerror="@FactionTheme.HideImgOnError" />
+                            <img src="@FactionTheme.Cat.IconWood" alt="" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
                         </span>
                         <span>@(cost?.ToString() ?? "—")</span>
                     </div>
@@ -132,7 +132,7 @@
         @* Biểu tượng Mặt trời Daylight + Huy hiệu tròn đếm số Action còn lại ở góc phải trên *@
         <div class="cat-sun-wrap" title="Số lượt hành động còn lại trong Daylight">
             <div class="cat-sun-rays">
-                <img src="@FactionTheme.Cat.DaylightSun" alt="" onerror="@FactionTheme.HideImgOnError" />
+                <img src="@FactionTheme.Cat.DaylightSun" alt="" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
             </div>
             <div class="cat-action-count">
                 @Cat.ActionsRemaining@(Cat.HasPendingMarchMove ? "+" : "")
@@ -147,7 +147,9 @@
                     title="Move (March): Di chuyển tối đa 2 bước chỉ tốn 1 Action"
                     @onclick="() => ToggleMode(InteractionMode.Move)">
                 <span class="cas-fb">🥾</span>
-                <img src="@FactionTheme.Cat.ActMove" alt="Move" onerror="@FactionTheme.HideImgOnError" />
+                <img src="@FactionTheme.Cat.ActMove" alt="Move"
+                     onload="@FactionTheme.HideFallbackOnLoad"
+                     onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.Common.ActMove)" />
             </button>
 
             @* Ô 2: Chiếc búa — Build *@
@@ -156,7 +158,7 @@
                     title="Build: Chọn và xây Workshop, Sawmill hoặc Recruiter"
                     @onclick="() => ToggleMode(InteractionMode.Build)">
                 <span class="cas-fb">🔨</span>
-                <img src="@FactionTheme.Cat.ActBuild" alt="Build" onerror="@FactionTheme.HideImgOnError" />
+                <img src="@FactionTheme.Cat.ActBuild" alt="Build" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
             </button>
 
             @* Ô 3: Mặt mèo — Recruit *@
@@ -165,7 +167,7 @@
                     title="@RecruitTooltip"
                     @onclick="ExecuteRecruit">
                 <span class="cas-fb">🐱</span>
-                <img src="@FactionTheme.Cat.ActRecruit" alt="Recruit" onerror="@FactionTheme.HideImgOnError" />
+                <img src="@FactionTheme.Cat.ActRecruit" alt="Recruit" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
             </button>
 
             @* Ô 4: Thanh kiếm — Battle *@
@@ -174,7 +176,9 @@
                     title="Battle: Giao tranh với quân địch tại bãi trống"
                     @onclick="() => ToggleMode(InteractionMode.Battle)">
                 <span class="cas-fb">🗡</span>
-                <img src="@FactionTheme.Cat.ActBattle" alt="Battle" onerror="@FactionTheme.HideImgOnError" />
+                <img src="@FactionTheme.Cat.ActBattle" alt="Battle"
+                     onload="@FactionTheme.HideFallbackOnLoad"
+                     onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.Common.ActBattle)" />
             </button>
 
             @* Ô 5: Lá bài chim + — Hawks for Hire *@
@@ -183,7 +187,7 @@
                     title="Hawks for Hire: Bỏ 1 lá bài Chim (Bird) trên tay để thêm +1 Action"
                     @onclick="ClickHawksForHire">
                 <span class="cas-fb">🦅<small>+</small></span>
-                <img src="@FactionTheme.Cat.ActHawks" alt="Hawks for Hire" onerror="@FactionTheme.HideImgOnError" />
+                <img src="@FactionTheme.Cat.ActHawks" alt="Hawks for Hire" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
             </button>
 
             @* Ô 6: Chiếc cưa — Overwork *@
@@ -192,7 +196,7 @@
                     title="Overwork: Bỏ 1 lá bài khớp chất bãi có Sawmill để đặt +1 mảnh gỗ (tốn 1 Action)"
                     @onclick="() => ToggleMode(InteractionMode.Overwork)">
                 <span class="cas-fb">🪚</span>
-                <img src="@FactionTheme.Cat.ActOverwork" alt="Overwork" onerror="@FactionTheme.HideImgOnError" />
+                <img src="@FactionTheme.Cat.ActOverwork" alt="Overwork" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
             </button>
         </div>
 
@@ -204,12 +208,16 @@
             @if (IsCancelState)
             {
                 <span class="cbs-cancel-x">✕</span>
-                <img src="@FactionTheme.Cat.ActCancel" alt="Cancel" onerror="@FactionTheme.HideImgOnError" />
+                <img src="@FactionTheme.Cat.ActCancel" alt="Cancel"
+                     onload="@FactionTheme.HideFallbackOnLoad"
+                     onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.Common.ActCancel)" />
             }
             else
             {
                 <span class="cbs-skip-icon">🌙<span class="arr">➡</span></span>
-                <img src="@FactionTheme.Cat.ActEndTurn" alt="Skip / End Turn" onerror="@FactionTheme.HideImgOnError" />
+                <img src="@FactionTheme.Cat.ActEndTurn" alt="Skip / End Turn"
+                     onload="@FactionTheme.HideFallbackOnLoad"
+                     onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.Common.ActEndTurn)" />
             }
         </button>
     </div>

@@ -42,7 +42,7 @@
                             @onclick="() => SelectedPlotTypeChanged.InvokeAsync(type)">
                         <span class="corvid-plot-disc">
                             <span>@FactionTheme.Corvid.PlotFallbackEmoji(type)</span>
-                            <img src="@FactionTheme.Corvid.PlotIconUrl(type)" alt="@type" onerror="@FactionTheme.HideImgOnError" />
+                            <img src="@FactionTheme.Corvid.PlotIconUrl(type)" alt="@type" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
                         </span>
                         <span class="cpp-name">@type</span>
                         <span class="cpp-rem">×@rem</span>
@@ -148,7 +148,7 @@
         @* Huy hiệu bánh răng đếm số lượt Action còn lại trong ngày ở góc phải trên *@
         <div class="corvid-counter-wrap" title="Số lượt hành động còn lại trong ngày (Daylight)">
             <div class="corvid-gear-bg">
-                <img src="@FactionTheme.Corvid.ActionCounterBg" alt="" onerror="@FactionTheme.HideImgOnError" />
+                <img src="@FactionTheme.Corvid.ActionCounterBg" alt="" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
             </div>
             <div class="corvid-action-count">@Corvid.ActionsRemaining</div>
         </div>
@@ -161,7 +161,7 @@
                     title="Đặt Plot: Hy sinh @PlotWarriorCost quân Quạ tại 1 bãi trống chưa có Plot để úp 1 token Plot (tốn 1 Action)"
                     @onclick="OpenPlacePlotMode">
                 <span class="cas-fb">🎭</span>
-                <img src="@FactionTheme.Corvid.ActPlot" alt="Place Plot" onerror="@FactionTheme.HideImgOnError" />
+                <img src="@FactionTheme.Corvid.ActPlot" alt="Place Plot" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
                 <span class="corvid-cost-pip" title="Số quân Quạ cần hy sinh cho Plot tiếp theo">@PlotWarriorCost</span>
             </button>
 
@@ -171,7 +171,7 @@
                     title="Move (Nimble): Di chuyển quân Quạ sang bãi kề bất chấp ai kiểm soát (tốn 1 Action)"
                     @onclick="() => ToggleMode(InteractionMode.Move)">
                 <span class="cas-fb">🥾</span>
-                <img src="@FactionTheme.Common.ActMove" alt="Move" onerror="@FactionTheme.HideImgOnError" />
+                <img src="@FactionTheme.Common.ActMove" alt="Move" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
             </button>
 
             @* Ô 3 (Trái dưới): Battle *@
@@ -180,7 +180,7 @@
                     title="Battle: Tấn công đối phương tại bãi có quân Quạ (tốn 1 Action)"
                     @onclick="() => ToggleMode(InteractionMode.Battle)">
                 <span class="cas-fb">🗡</span>
-                <img src="@FactionTheme.Common.ActBattle" alt="Battle" onerror="@FactionTheme.HideImgOnError" />
+                <img src="@FactionTheme.Common.ActBattle" alt="Battle" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
             </button>
 
             @* Ô 4 (Phải dưới): Trick (tráo đổi vị trí 2 Plot) *@
@@ -189,7 +189,7 @@
                     title="Trick: Tráo đổi vị trí 2 Plot cùng trạng thái (cùng úp hoặc cùng ngửa) trên bản đồ (tốn 1 Action)"
                     @onclick="() => ToggleMode(InteractionMode.Trick)">
                 <span class="cas-fb">🔀</span>
-                <img src="@FactionTheme.Corvid.ActTrick" alt="Trick" onerror="@FactionTheme.HideImgOnError" />
+                <img src="@FactionTheme.Corvid.ActTrick" alt="Trick" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
             </button>
         </div>
 
@@ -203,7 +203,7 @@
                     title="@ExertTooltip"
                     @onclick="ExecuteExert">
                 <span class="cas-fb">🐦‍⬛<small>+</small></span>
-                <img src="@FactionTheme.Corvid.ActExert" alt="Exert" onerror="@FactionTheme.HideImgOnError" />
+                <img src="@FactionTheme.Corvid.ActExert" alt="Exert" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
             </button>
 
             <button class="corvid-big-slot @(IsCancelState ? "cancel-mode" : "end-mode")"
@@ -213,12 +213,12 @@
                 @if (IsCancelState)
                 {
                     <span class="cbs-cancel-x">✕</span>
-                    <img src="@FactionTheme.Common.ActCancel" alt="Cancel" onerror="@FactionTheme.HideImgOnError" />
+                    <img src="@FactionTheme.Common.ActCancel" alt="Cancel" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
                 }
                 else
                 {
                     <span class="cbs-skip-icon">🌙<span class="arr">➡</span></span>
-                    <img src="@FactionTheme.Common.ActEndTurn" alt="Skip / End Turn" onerror="@FactionTheme.HideImgOnError" />
+                    <img src="@FactionTheme.Common.ActEndTurn" alt="Skip / End Turn" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
                 }
             </button>
         </div>

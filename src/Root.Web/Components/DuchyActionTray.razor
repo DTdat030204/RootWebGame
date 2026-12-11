@@ -57,7 +57,7 @@
                     <div class="dbp-bonus-tag">@opt.TopBadge</div>
                     <div class="dbp-icon-box">
                         <span class="dbp-fb">@opt.FallbackEmoji</span>
-                        <img src="@opt.ArtUrl" alt="@type" onerror="@FactionTheme.HideImgOnError" />
+                        <img src="@opt.ArtUrl" alt="@type" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
                     </div>
                 </button>
             }
@@ -144,7 +144,7 @@
                     title="Build: Lộ 1 lá bài khớp chất bãi đang kiểm soát để xây Citadel hoặc Market"
                     @onclick="() => ToggleMode(InteractionMode.Build)">
                 <span class="cas-fb">🔨</span>
-                <img src="@FactionTheme.Duchy.ActBuild" alt="Build" onerror="@FactionTheme.HideImgOnError" />
+                <img src="@FactionTheme.Duchy.ActBuild" alt="Build" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
             </button>
 
             @* 2. Recruit *@
@@ -153,7 +153,7 @@
                     title="Recruit: Tuyển +1 quân Chuột Chũi vào Hang ngầm The Burrow (tốn 1 Action)"
                     @onclick="ExecuteRecruit">
                 <span class="cas-fb">🐾</span>
-                <img src="@FactionTheme.Duchy.ActRecruit" alt="Recruit" onerror="@FactionTheme.HideImgOnError" />
+                <img src="@FactionTheme.Duchy.ActRecruit" alt="Recruit" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
             </button>
 
             @* 3. Move *@
@@ -162,7 +162,7 @@
                     title="Move: Di chuyển quân Chuột Chũi (qua đường mòn hoặc giữa Burrow ↔ các bãi có Tunnel)"
                     @onclick="() => ToggleMode(InteractionMode.Move)">
                 <span class="cas-fb">🥾</span>
-                <img src="@FactionTheme.Common.ActMove" alt="Move" onerror="@FactionTheme.HideImgOnError" />
+                <img src="@FactionTheme.Common.ActMove" alt="Move" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
             </button>
 
             @* 4. Battle *@
@@ -171,7 +171,7 @@
                     title="Battle: Giao tranh với quân địch tại bãi trống"
                     @onclick="() => ToggleMode(InteractionMode.Battle)">
                 <span class="cas-fb">🗡</span>
-                <img src="@FactionTheme.Common.ActBattle" alt="Battle" onerror="@FactionTheme.HideImgOnError" />
+                <img src="@FactionTheme.Common.ActBattle" alt="Battle" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
             </button>
 
             @* 5. Tunnel (Dig) *@
@@ -180,7 +180,7 @@
                     title="Tunnel (Dig): Bỏ 1 lá bài khớp chất để đào đường hầm và đưa tối đa 4 quân từ Burrow lên"
                     @onclick="() => ToggleMode(InteractionMode.Dig)">
                 <span class="cas-fb">⛏</span>
-                <img src="@FactionTheme.Duchy.ActDig" alt="Dig Tunnel" onerror="@FactionTheme.HideImgOnError" />
+                <img src="@FactionTheme.Duchy.ActDig" alt="Dig Tunnel" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
             </button>
         </div>
 
@@ -195,12 +195,12 @@
             @if (IsCancelState)
             {
                 <span class="cbs-cancel-x">✕</span>
-                <img src="@FactionTheme.Common.ActCancel" alt="Cancel" onerror="@FactionTheme.HideImgOnError" />
+                <img src="@FactionTheme.Common.ActCancel" alt="Cancel" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
             }
             else
             {
                 <span class="cbs-skip-icon">🌙<span class="arr">➡</span></span>
-                <img src="@FactionTheme.Common.ActEndTurn" alt="Skip / End Turn" onerror="@FactionTheme.HideImgOnError" />
+                <img src="@FactionTheme.Common.ActEndTurn" alt="Skip / End Turn" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
             }
         </button>
     </div>

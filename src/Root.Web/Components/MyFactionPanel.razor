@@ -35,21 +35,21 @@
                 <div class="cat-metric-row" title="Số quân Mèo còn trong kho dự bị">
                     <span class="cm-icon">
                         <span class="cm-fb">🐱</span>
-                        <img src="@FactionTheme.Cat.IconWarrior" alt="Warriors" onerror="@FactionTheme.HideImgOnError" />
+                        <img src="@FactionTheme.Cat.IconWarrior" alt="Warriors" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
                     </span>
                     <span class="cm-num">@cat.WarriorSupply</span>
                 </div>
                 <div class="cat-metric-row" title="Số gỗ đang có trên bản đồ (Kho gỗ dự trữ còn: @cat.WoodSupply)">
                     <span class="cm-icon">
                         <span class="cm-fb">🪵</span>
-                        <img src="@FactionTheme.Cat.IconWood" alt="Wood" onerror="@FactionTheme.HideImgOnError" />
+                        <img src="@FactionTheme.Cat.IconWood" alt="Wood" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
                     </span>
                     <span class="cm-num">@WoodOnBoard</span>
                 </div>
                 <div class="cat-metric-row" title="Số thẻ bài đang cầm trên tay">
                     <span class="cm-icon">
                         <span class="cm-fb">🃏</span>
-                        <img src="@FactionTheme.Common.IconCards" alt="Cards" onerror="@FactionTheme.HideImgOnError" />
+                        <img src="@FactionTheme.Common.IconCards" alt="Cards" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
                     </span>
                     <span class="cm-num">@cat.Hand.Count</span>
                 </div>
@@ -75,14 +75,14 @@
                 <div class="cat-metric-row" title="Số quân Chim còn trong kho dự bị">
                     <span class="cm-icon">
                         <span class="cm-fb">🦅</span>
-                        <img src="@FactionTheme.Bird.IconWarrior" alt="Bird Warriors" onerror="@FactionTheme.HideImgOnError" />
+                        <img src="@FactionTheme.Bird.IconWarrior" alt="Bird Warriors" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
                     </span>
                     <span class="cm-num">@eyrie.WarriorSupply</span>
                 </div>
                 <div class="cat-metric-row" title="Số thẻ bài đang cầm trên tay">
                     <span class="cm-icon">
                         <span class="cm-fb">🃏</span>
-                        <img src="@FactionTheme.Common.IconCards" alt="Cards" onerror="@FactionTheme.HideImgOnError" />
+                        <img src="@FactionTheme.Common.IconCards" alt="Cards" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
                     </span>
                     <span class="cm-num">@eyrie.Hand.Count</span>
                 </div>
@@ -99,7 +99,7 @@
                     title="Mở bảng Hội đồng Bộ trưởng để Bổ nhiệm (Sway)"
                     @onclick="OnOpenDuchyMinisters">
                 <span>👑</span>
-                <img src="@FactionTheme.Duchy.IconCrownPillow" alt="Sway Ministers" onerror="@FactionTheme.HideImgOnError" />
+                <img src="@FactionTheme.Duchy.IconCrownPillow" alt="Sway Ministers" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
             </button>
 
             <div class="duchy-left-card @(IsTurn ? "is-turn" : "")"
@@ -119,7 +119,7 @@
                     <div class="dfg-cell" title="Số Siêu thị (Market) đang có trên bản đồ: @duchy.BuildingsPlaced[BuildingType.Market]/@DuchyState.MaxBuildingsPerType">
                         <span class="cm-icon">
                             <span class="cm-fb">🛢</span>
-                            <img src="@FactionTheme.Duchy.IconMarket" alt="Markets" onerror="@FactionTheme.HideImgOnError" />
+                            <img src="@FactionTheme.Duchy.IconMarket" alt="Markets" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
                         </span>
                         <span class="cm-num">@duchy.BuildingsPlaced[BuildingType.Market]</span>
                     </div>
@@ -127,7 +127,7 @@
                     <div class="dfg-cell" title="Số quân chưa được ra (trong kho): @duchy.WarriorSupply · Quân trong Burrow: @BurrowWarriors">
                         <span class="cm-icon">
                             <span class="cm-fb">🐾</span>
-                            <img src="@FactionTheme.Duchy.IconWarrior" alt="Warriors" onerror="@FactionTheme.HideImgOnError" />
+                            <img src="@FactionTheme.Duchy.IconWarrior" alt="Warriors" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
                         </span>
                         <span class="cm-num">@duchy.WarriorSupply</span>
                     </div>
@@ -135,7 +135,7 @@
                     <div class="dfg-cell" title="Số Đường hầm (Tunnel) còn sẵn sàng: @duchy.TunnelSupply (Đã đào trên bản đồ: @duchy.TunnelsOnMap/@DuchyState.MaxTunnels)">
                         <span class="cm-icon">
                             <span class="cm-fb">🚇</span>
-                            <img src="@FactionTheme.Duchy.IconTunnel" alt="Tunnels" onerror="@FactionTheme.HideImgOnError" />
+                            <img src="@FactionTheme.Duchy.IconTunnel" alt="Tunnels" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
                         </span>
                         <span class="cm-num">@duchy.TunnelSupply</span>
                     </div>
@@ -143,7 +143,7 @@
                     <div class="dfg-cell" title="Số Thành luỹ (Citadel) đang có trên bản đồ: @duchy.BuildingsPlaced[BuildingType.Citadel]/@DuchyState.MaxBuildingsPerType">
                         <span class="cm-icon">
                             <span class="cm-fb">🏰</span>
-                            <img src="@FactionTheme.Duchy.IconCitadel" alt="Citadels" onerror="@FactionTheme.HideImgOnError" />
+                            <img src="@FactionTheme.Duchy.IconCitadel" alt="Citadels" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
                         </span>
                         <span class="cm-num">@duchy.BuildingsPlaced[BuildingType.Citadel]</span>
                     </div>
@@ -156,7 +156,7 @@
                             title="Xem các lá bài đã Reveal trong lượt (@duchy.RevealedCardIds.Count lá — sẽ trả lại về tay ở cuối lượt)"
                             @onclick="OnOpenDuchyRevealed">
                         <span class="dsb-fb">🔍🃏</span>
-                        <img src="@FactionTheme.Duchy.BtnRevealedCards" alt="Revealed Cards" onerror="@FactionTheme.HideImgOnError" />
+                        <img src="@FactionTheme.Duchy.BtnRevealedCards" alt="Revealed Cards" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
                         @if (duchy.RevealedCardIds.Count > 0)
                         {
                             <span class="duchy-pip">@duchy.RevealedCardIds.Count</span>
@@ -167,7 +167,7 @@
                             title="Xem 3 trang các Bộ trưởng chưa được bổ nhiệm &amp; Bổ nhiệm (Sway)"
                             @onclick="OnOpenDuchyMinisters">
                         <span class="dsb-fb">🐾👑</span>
-                        <img src="@FactionTheme.Duchy.BtnUnswayedMinisters" alt="Unswayed Ministers" onerror="@FactionTheme.HideImgOnError" />
+                        <img src="@FactionTheme.Duchy.BtnUnswayedMinisters" alt="Unswayed Ministers" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
                     </button>
                 </div>
             </div>
@@ -193,7 +193,7 @@
             <div class="corvid-warrior-stat" title="Số quân Quạ còn trong kho dự bị">
                 <span class="cm-icon">
                     <span class="cm-fb">🐦‍⬛</span>
-                    <img src="@FactionTheme.Corvid.IconWarrior" alt="Corvid Warriors" onerror="@FactionTheme.HideImgOnError" />
+                    <img src="@FactionTheme.Corvid.IconWarrior" alt="Corvid Warriors" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
                 </span>
                 <span class="cm-num">@corvid.WarriorSupply</span>
             </div>
@@ -204,28 +204,28 @@
                 <div class="cpg-cell" title="Bomb còn trong kho: @corvid.PlotSupply[PlotType.Bomb]">
                     <span class="corvid-plot-disc">
                         <span>💣</span>
-                        <img src="@FactionTheme.Corvid.PlotBomb" alt="Bomb" onerror="@FactionTheme.HideImgOnError" />
+                        <img src="@FactionTheme.Corvid.PlotBomb" alt="Bomb" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
                     </span>
                     <span class="cm-num">@corvid.PlotSupply[PlotType.Bomb]</span>
                 </div>
                 <div class="cpg-cell" title="Extortion còn trong kho: @corvid.PlotSupply[PlotType.Extortion]">
                     <span class="corvid-plot-disc">
                         <span>💰</span>
-                        <img src="@FactionTheme.Corvid.PlotExtortion" alt="Extortion" onerror="@FactionTheme.HideImgOnError" />
+                        <img src="@FactionTheme.Corvid.PlotExtortion" alt="Extortion" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
                     </span>
                     <span class="cm-num">@corvid.PlotSupply[PlotType.Extortion]</span>
                 </div>
                 <div class="cpg-cell" title="Raid còn trong kho: @corvid.PlotSupply[PlotType.Raid]">
                     <span class="corvid-plot-disc">
                         <span>⚔</span>
-                        <img src="@FactionTheme.Corvid.PlotRaid" alt="Raid" onerror="@FactionTheme.HideImgOnError" />
+                        <img src="@FactionTheme.Corvid.PlotRaid" alt="Raid" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
                     </span>
                     <span class="cm-num">@corvid.PlotSupply[PlotType.Raid]</span>
                 </div>
                 <div class="cpg-cell" title="Snare còn trong kho: @corvid.PlotSupply[PlotType.Snare]">
                     <span class="corvid-plot-disc">
                         <span>🪤</span>
-                        <img src="@FactionTheme.Corvid.PlotSnare" alt="Snare" onerror="@FactionTheme.HideImgOnError" />
+                        <img src="@FactionTheme.Corvid.PlotSnare" alt="Snare" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
                     </span>
                     <span class="cm-num">@corvid.PlotSupply[PlotType.Snare]</span>
                 </div>
@@ -261,7 +261,7 @@
                 <div class="ms-row" title="Số lá bài trên tay">
                     <span class="cm-icon mini">
                         <span class="cm-fb">🃏</span>
-                        <img src="@FactionTheme.Common.IconCards" alt="Cards" onerror="@FactionTheme.HideImgOnError" />
+                        <img src="@FactionTheme.Common.IconCards" alt="Cards" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
                     </span>
                     <span class="ms-val">@State.Hand.Count</span>
                 </div>

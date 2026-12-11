@@ -53,11 +53,16 @@ public static class FactionTheme
         };
     }
 
-    /// <summary>Nếu phe chưa có file riêng trong models/&lt;phe&gt;/ui/, tự động thử tiếp file dùng chung trong models/common/ui/ rồi mới ẩn.</summary>
-    public static string FallbackToCommonOrHide(string commonUrl) =>
-        $"if(!this.dataset.triedCommon){{this.dataset.triedCommon='1';this.src='{commonUrl}';}}else{{this.style.display='none';}}";
+    /// <summary>Khi ảnh PNG (kể cả nền trong suốt) tải xong, tự động hiện ảnh và ẩn thẻ &lt;span&gt; emoji fallback đứng ngay phía trước.</summary>
+    public const string HideFallbackOnLoad =
+        "this.style.display='';if(this.previousElementSibling&&this.previousElementSibling.tagName==='SPAN')this.previousElementSibling.style.display='none';";
 
-    public const string HideImgOnError = "this.style.display='none'";
+    /// <summary>Nếu phe chưa có file riêng trong models/&lt;phe&gt;/ui/, tự động thử tiếp file dùng chung trong models/common/ui/ rồi mới ẩn ảnh &amp; hiện lại emoji.</summary>
+    public static string FallbackToCommonOrHide(string commonUrl) =>
+        $"if(!this.dataset.triedCommon){{this.dataset.triedCommon='1';this.src='{commonUrl}';}}else{{this.style.display='none';if(this.previousElementSibling&&this.previousElementSibling.tagName==='SPAN')this.previousElementSibling.style.display='';}}";
+
+    public const string HideImgOnError =
+        "this.style.display='none';if(this.previousElementSibling&&this.previousElementSibling.tagName==='SPAN')this.previousElementSibling.style.display='';";
 
     // =========================================================================
     // 2. TÀI NGUYÊN RIÊNG CỦA PHE MÈO (wwwroot/models/cat/ui/)
@@ -66,21 +71,21 @@ public static class FactionTheme
     {
         public const string LeftPanelBg = "models/cat/ui/left_panel_bg.png";
         public const string Portrait = "models/cat/ui/cat_portrait.png";
-        public const string LaurelVp = "models/cat/ui/laurel_vp.png";
+        public const string LaurelVp = Common.LaurelVp;
         public const string IconWarrior = "models/cat/ui/icon_warrior.png";
         public const string IconWood = "models/cat/ui/icon_wood.png";
         public const string IconCards = Common.IconCards;
 
         public const string ActionTrayBg = "models/cat/ui/action_tray_bg.png";
         public const string DaylightSun = Common.DaylightSun;
-        public const string ActMove = Common.ActMove;
+        public const string ActMove = "models/cat/ui/act_move.png";
         public const string ActBuild = "models/cat/ui/act_build.png";
         public const string ActRecruit = "models/cat/ui/act_recruit.png";
-        public const string ActBattle = Common.ActBattle;
+        public const string ActBattle = "models/cat/ui/act_battle.png";
         public const string ActHawks = "models/cat/ui/act_hawks.png";
         public const string ActOverwork = "models/cat/ui/act_overwork.png";
-        public const string ActEndTurn = Common.ActEndTurn;
-        public const string ActCancel = Common.ActCancel;
+        public const string ActEndTurn = "models/cat/ui/act_end_turn.png";
+        public const string ActCancel = "models/cat/ui/act_cancel.png";
 
         public const string BuildPickerBg = "models/cat/ui/build_picker_bg.png";
         public const string BldWorkshop = "models/cat/ui/bld_workshop.png";
@@ -247,6 +252,19 @@ public static class FactionTheme
     public static string PanelUrl(FactionId f) => $"models/{Folder(f)}/ui/left_panel_bg.png";
     public static string TrayUrl(FactionId f) => $"models/{Folder(f)}/ui/action_tray_bg.png";
     public static string BoardUrl(FactionId f) => $"models/{Folder(f)}/ui/board_bg.png";
+
+    public static string WarriorIconUrl(FactionId f) => $"models/{Folder(f)}/ui/icon_warrior.png";
+
+    public static string WarriorFallbackEmoji(FactionId f) => f switch
+    {
+        FactionId.MarquiseCat => "🐱",
+        FactionId.EyrieDynasty => "🦅",
+        FactionId.UndergroundDuchy => "🐾",
+        FactionId.LordOfTheHundreds => "🐀",
+        FactionId.CorvidConspiracy => "🐦‍⬛",
+        FactionId.LizardCult => "🦎",
+        _ => "🪖"
+    };
 
     public static string FallbackPortraitUrl(FactionId f) => f switch
     {

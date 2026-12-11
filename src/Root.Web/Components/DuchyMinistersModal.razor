@@ -78,7 +78,7 @@
                         <div class="dmm-art-area">
                             <span class="dmm-art-fb">@FactionTheme.Duchy.MinisterFallbackEmoji(minister.Id)</span>
                             <img src="@FactionTheme.Duchy.MinisterArt(minister.Id)" alt="@minister.Name"
-                                 onerror="@FactionTheme.HideImgOnError" />
+                                 onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
                             <div class="dmm-desk"></div>
                             @if (isSwayed)
                             {

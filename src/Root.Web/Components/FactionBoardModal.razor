@@ -30,7 +30,7 @@
                             <div class="cbm-trait-head">
                                 <span class="cbm-trait-ico">
                                     <span>🏥</span>
-                                    <img src="@FactionTheme.Cat.TraitFieldHospital" alt="" onerror="@FactionTheme.HideImgOnError" />
+                                    <img src="@FactionTheme.Cat.TraitFieldHospital" alt="" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
                                 </span>
                                 <strong>Field Hospital</strong>
                             </div>
@@ -41,7 +41,7 @@
                             <div class="cbm-trait-head">
                                 <span class="cbm-trait-ico">
                                     <span>🏰</span>
-                                    <img src="@FactionTheme.Cat.TraitKeep" alt="" onerror="@FactionTheme.HideImgOnError" />
+                                    <img src="@FactionTheme.Cat.TraitKeep" alt="" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
                                 </span>
                                 <strong>The Keep</strong>
                             </div>
@@ -64,7 +64,7 @@
                                 <div class="cbm-bld-art">
                                     <span>@track.FallbackEmoji</span>
                                     <img src="@FactionTheme.Cat.BuildingArt(track.Type)" alt="@track.Label"
-                                         onerror="@FactionTheme.HideImgOnError" />
+                                         onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
                                 </div>
 
                                 <div class="cbm-squares">
@@ -91,7 +91,7 @@
                                                     <div class="cbm-cost-tag">
                                                         <span class="cbm-cost-ico">
                                                             <span>🪵</span>
-                                                            <img src="@FactionTheme.Cat.IconWood" alt="" onerror="@FactionTheme.HideImgOnError" />
+                                                            <img src="@FactionTheme.Cat.IconWood" alt="" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
                                                         </span>
                                                         <b>@MarquiseCatLogic.BuildCost[i]</b>
                                                     </div>
@@ -121,7 +121,7 @@
                                 {
                                     <span class="cbm-crafted-chip" title="@it">
                                         <span>@FactionTheme.ItemEmoji(it)</span>
-                                        <img src="@FactionTheme.ItemIconUrl(it)" alt="@it" onerror="@FactionTheme.HideImgOnError" />
+                                        <img src="@FactionTheme.ItemIconUrl(it)" alt="@it" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
                                     </span>
                                 }
                             }
@@ -139,7 +139,7 @@
                         <div class="cbm-badge" title="Số quân Mèo còn trong kho">
                             <span class="cbm-badge-ico">
                                 <span>🐱</span>
-                                <img src="@FactionTheme.Cat.IconWarrior" alt="" onerror="@FactionTheme.HideImgOnError" />
+                                <img src="@FactionTheme.Cat.IconWarrior" alt="" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
                             </span>
                             <span class="cbm-badge-plaque">@cat.WarriorSupply</span>
                         </div>
@@ -147,7 +147,7 @@
                         <div class="cbm-badge" title="Số thẻ bài trên tay">
                             <span class="cbm-badge-ico">
                                 <span>🃏</span>
-                                <img src="@FactionTheme.Common.IconCards" alt="" onerror="@FactionTheme.HideImgOnError" />
+                                <img src="@FactionTheme.Common.IconCards" alt="" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
                             </span>
                             <span class="cbm-badge-plaque">@cat.Hand.Count</span>
                         </div>
@@ -206,7 +206,7 @@
                             <div class="cbm-trait-head">
                                 <span class="cbm-trait-ico">
                                     <span>👑</span>
-                                    <img src="@FactionTheme.Bird.TraitLords" alt="" onerror="@FactionTheme.HideImgOnError" />
+                                    <img src="@FactionTheme.Bird.TraitLords" alt="" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
                                 </span>
                                 <strong>Lords of the Forest</strong>
                             </div>
@@ -217,7 +217,7 @@
                             <div class="cbm-trait-head">
                                 <span class="cbm-trait-ico">
                                     <span>🪺</span>
-                                    <img src="@FactionTheme.Bird.TraitDisdain" alt="" onerror="@FactionTheme.HideImgOnError" />
+                                    <img src="@FactionTheme.Bird.TraitDisdain" alt="" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
                                 </span>
                                 <strong>Disdain for Trade</strong>
                             </div>
@@ -236,7 +236,7 @@
                     <h3 class="ebm-sec-title">Decree</h3>
 
                     <div class="ebm-scroll-wrap">
-                        <img class="ebm-quill-deco" src="@FactionTheme.Bird.DecreeScroll" alt="" onerror="@FactionTheme.HideImgOnError" />
+                        <img class="ebm-quill-deco" src="@FactionTheme.Bird.DecreeScroll" alt="" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
 
                         <div class="ebm-parchment-scroll">
                             @foreach (var col in Enum.GetValues<DecreeColumn>())
@@ -248,7 +248,7 @@
                                 <div class="ebm-scroll-col @(activeCol ? "active" : "")">
                                     <div class="bdt-seal" style="background-image:url('@FactionTheme.Bird.SealBg')" title="@col">
                                         <span class="bdt-seal-fb">@FactionTheme.Bird.ColumnFallbackEmoji(col)</span>
-                                        <img src="@FactionTheme.Bird.ColumnIconUrl(col)" alt="@col" onerror="@FactionTheme.HideImgOnError" />
+                                        <img src="@FactionTheme.Bird.ColumnIconUrl(col)" alt="@col" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
                                     </div>
 
                                     <div class="ebm-scroll-suits">
@@ -278,7 +278,7 @@
                         <div class="ebm-roosts-head">
                             <span class="ebm-roost-art">
                                 <span>🪺</span>
-                                <img src="@FactionTheme.Bird.RoostArt" alt="Roost" onerror="@FactionTheme.HideImgOnError" />
+                                <img src="@FactionTheme.Bird.RoostArt" alt="Roost" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
                             </span>
                             <h3 class="ebm-sec-title">Roosts</h3>
                         </div>
@@ -318,7 +318,7 @@
                                         {
                                             <span class="cbm-crafted-chip" title="@it">
                                                 <span>@FactionTheme.ItemEmoji(it)</span>
-                                                <img src="@FactionTheme.ItemIconUrl(it)" alt="@it" onerror="@FactionTheme.HideImgOnError" />
+                                                <img src="@FactionTheme.ItemIconUrl(it)" alt="@it" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
                                             </span>
                                         }
                                     }
@@ -337,7 +337,7 @@
                             <div class="cbm-badge" title="Số thẻ bài trên tay">
                                 <span class="cbm-badge-ico navy">
                                     <span>🃏</span>
-                                    <img src="@FactionTheme.Common.IconCards" alt="" onerror="@FactionTheme.HideImgOnError" />
+                                    <img src="@FactionTheme.Common.IconCards" alt="" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
                                 </span>
                                 <span class="cbm-badge-plaque navy">@eyrie.Hand.Count</span>
                             </div>
@@ -345,7 +345,7 @@
                             <div class="cbm-badge" title="Số quân Chim còn trong kho dự bị">
                                 <span class="cbm-badge-ico navy">
                                     <span>🦅</span>
-                                    <img src="@FactionTheme.Bird.IconWarrior" alt="" onerror="@FactionTheme.HideImgOnError" />
+                                    <img src="@FactionTheme.Bird.IconWarrior" alt="" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
                                 </span>
                                 <span class="cbm-badge-plaque navy">@eyrie.WarriorSupply</span>
                             </div>
@@ -401,14 +401,14 @@
                             <div class="cbm-trait-head">
                                 <span class="cbm-trait-ico brown">
                                     <span>🕳</span>
-                                    <img src="@FactionTheme.Duchy.TraitBurrow" alt="" onerror="@FactionTheme.HideImgOnError" />
+                                    <img src="@FactionTheme.Duchy.TraitBurrow" alt="" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
                                 </span>
                                 <strong>The Burrow</strong>
                             </div>
                             <div class="dbm-burrow-counter" title="Số quân Chuột Chũi hiện đang đứng trong Hang ngầm The Burrow">
                                 <span class="cbm-badge-ico brown sm">
                                     <span>🕳</span>
-                                    <img src="@FactionTheme.Duchy.IconBurrow" alt="" onerror="@FactionTheme.HideImgOnError" />
+                                    <img src="@FactionTheme.Duchy.IconBurrow" alt="" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
                                 </span>
                                 <span class="cbm-badge-plaque brown sm">@BurrowWarriors</span>
                             </div>
@@ -418,7 +418,7 @@
                             <div class="cbm-trait-head">
                                 <span class="cbm-trait-ico brown">
                                     <span>💔</span>
-                                    <img src="@FactionTheme.Duchy.TraitPriceOfFailure" alt="" onerror="@FactionTheme.HideImgOnError" />
+                                    <img src="@FactionTheme.Duchy.TraitPriceOfFailure" alt="" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
                                 </span>
                                 <strong>Price of Failure</strong>
                             </div>
@@ -443,7 +443,7 @@
                                      title="@m.Name (@m.Rank): @m.AbilitySummary @(swayed ? "— ĐÃ BỔ NHIỆM" : "— Chưa bổ nhiệm")">
                                     <span>@FactionTheme.Duchy.MinisterFallbackEmoji(m.Id)</span>
                                     <img src="@FactionTheme.Duchy.MinisterArt(m.Id)" alt="@m.Name"
-                                         onerror="@FactionTheme.HideImgOnError" />
+                                         onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
                                 </div>
                             }
                         </div>
@@ -455,7 +455,7 @@
                                     <b>@grp.Title</b>
                                     <span class="dbm-crown-inline">
                                         <span>👑</span>
-                                        <img src="@FactionTheme.Duchy.CrownIcon" alt="" onerror="@FactionTheme.HideImgOnError" />
+                                        <img src="@FactionTheme.Duchy.CrownIcon" alt="" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
                                     </span>
                                     x @duchy.CrownsRemaining[grp.Rank]
                                 </div>
@@ -482,7 +482,7 @@
                                 <div class="dbm-bld-sq @(built ? "built" : "on-board")"
                                      title="@(built ? "Citadel đã xây ra bản đồ" : "Citadel còn trên bảng")">
                                     <span>🏰</span>
-                                    <img src="@FactionTheme.Duchy.BldCitadel" alt="Citadel" onerror="@FactionTheme.HideImgOnError" />
+                                    <img src="@FactionTheme.Duchy.BldCitadel" alt="Citadel" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
                                 </div>
                             }
                         </div>
@@ -497,7 +497,7 @@
                                 <div class="dbm-bld-sq @(built ? "built" : "on-board")"
                                      title="@(built ? "Market đã xây ra bản đồ" : "Market còn trên bảng")">
                                     <span>🛢</span>
-                                    <img src="@FactionTheme.Duchy.BldMarket" alt="Market" onerror="@FactionTheme.HideImgOnError" />
+                                    <img src="@FactionTheme.Duchy.BldMarket" alt="Market" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
                                 </div>
                             }
                         </div>
@@ -521,7 +521,7 @@
                                     {
                                         <span class="cbm-crafted-chip" title="@it">
                                             <span>@FactionTheme.ItemEmoji(it)</span>
-                                            <img src="@FactionTheme.ItemIconUrl(it)" alt="@it" onerror="@FactionTheme.HideImgOnError" />
+                                            <img src="@FactionTheme.ItemIconUrl(it)" alt="@it" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
                                         </span>
                                     }
                                 }
@@ -540,7 +540,7 @@
                         <div class="cbm-badge" title="Số quân Chuột Chũi chưa được ra (trong kho)">
                             <span class="cbm-badge-ico brown">
                                 <span>🐾</span>
-                                <img src="@FactionTheme.Duchy.IconWarrior" alt="" onerror="@FactionTheme.HideImgOnError" />
+                                <img src="@FactionTheme.Duchy.IconWarrior" alt="" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
                             </span>
                             <span class="cbm-badge-plaque brown">@duchy.WarriorSupply</span>
                         </div>
@@ -548,7 +548,7 @@
                         <div class="cbm-badge" title="Số thẻ bài trên tay">
                             <span class="cbm-badge-ico brown">
                                 <span>🃏</span>
-                                <img src="@FactionTheme.Common.IconCards" alt="" onerror="@FactionTheme.HideImgOnError" />
+                                <img src="@FactionTheme.Common.IconCards" alt="" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
                             </span>
                             <span class="cbm-badge-plaque brown">@duchy.Hand.Count</span>
                         </div>
@@ -556,7 +556,7 @@
                         <div class="cbm-badge" title="Số Đường hầm (Tunnel) còn trên bảng">
                             <span class="cbm-badge-ico brown">
                                 <span>🚇</span>
-                                <img src="@FactionTheme.Duchy.IconTunnel" alt="" onerror="@FactionTheme.HideImgOnError" />
+                                <img src="@FactionTheme.Duchy.IconTunnel" alt="" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
                             </span>
                             <span class="cbm-badge-plaque brown">@duchy.TunnelSupply</span>
                         </div>
@@ -611,7 +611,7 @@
                             <div class="cbm-trait-head">
                                 <span class="cbm-trait-ico purple">
                                     <span>🔍</span>
-                                    <img src="@FactionTheme.Corvid.TraitExposure" alt="" onerror="@FactionTheme.HideImgOnError" />
+                                    <img src="@FactionTheme.Corvid.TraitExposure" alt="" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
                                 </span>
                                 <strong>Exposure</strong>
                             </div>
@@ -622,7 +622,7 @@
                             <div class="cbm-trait-head">
                                 <span class="cbm-trait-ico purple">
                                     <span>🗡</span>
-                                    <img src="@FactionTheme.Corvid.TraitEmbeddedAgents" alt="" onerror="@FactionTheme.HideImgOnError" />
+                                    <img src="@FactionTheme.Corvid.TraitEmbeddedAgents" alt="" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
                                 </span>
                                 <strong>Embedded Agents</strong>
                             </div>
@@ -633,7 +633,7 @@
                             <div class="cbm-trait-head">
                                 <span class="cbm-trait-ico purple">
                                     <span>🪽</span>
-                                    <img src="@FactionTheme.Corvid.TraitNimble" alt="" onerror="@FactionTheme.HideImgOnError" />
+                                    <img src="@FactionTheme.Corvid.TraitNimble" alt="" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
                                 </span>
                                 <strong>Nimble</strong>
                             </div>
@@ -665,7 +665,7 @@
                                           title="@(available ? $"{row.Type}: đang sẵn sàng trên bảng" : $"{row.Type}: đã đặt ra bản đồ")">
                                         <span>@FactionTheme.Corvid.PlotFallbackEmoji(row.Type)</span>
                                         <img src="@FactionTheme.Corvid.PlotIconUrl(row.Type)" alt="@row.Type"
-                                             onerror="@FactionTheme.HideImgOnError" />
+                                             onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
                                     </span>
                                 }
                             </div>
@@ -689,7 +689,7 @@
                                 {
                                     <span class="cbm-crafted-chip" title="@it">
                                         <span>@FactionTheme.ItemEmoji(it)</span>
-                                        <img src="@FactionTheme.ItemIconUrl(it)" alt="@it" onerror="@FactionTheme.HideImgOnError" />
+                                        <img src="@FactionTheme.ItemIconUrl(it)" alt="@it" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
                                     </span>
                                 }
                             }
@@ -707,7 +707,7 @@
                         <div class="cbm-badge" title="Số quân Quạ còn trong kho dự bị">
                             <span class="cbm-badge-ico purple">
                                 <span>🐦‍⬛</span>
-                                <img src="@FactionTheme.Corvid.IconWarrior" alt="" onerror="@FactionTheme.HideImgOnError" />
+                                <img src="@FactionTheme.Corvid.IconWarrior" alt="" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
                             </span>
                             <span class="cbm-badge-plaque purple">@corvid.WarriorSupply</span>
                         </div>
@@ -715,7 +715,7 @@
                         <div class="cbm-badge" title="Số thẻ bài trên tay">
                             <span class="cbm-badge-ico purple">
                                 <span>🃏</span>
-                                <img src="@FactionTheme.Common.IconCards" alt="" onerror="@FactionTheme.HideImgOnError" />
+                                <img src="@FactionTheme.Common.IconCards" alt="" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
                             </span>
                             <span class="cbm-badge-plaque purple">@corvid.Hand.Count</span>
                         </div>

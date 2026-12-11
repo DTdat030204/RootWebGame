@@ -55,7 +55,7 @@
         @if (IsMyTurn)
         {
             <div class="bird-sun-rays">
-                <img src="@FactionTheme.Common.DaylightSun" alt="" onerror="@FactionTheme.HideImgOnError" />
+                <img src="@FactionTheme.Common.DaylightSun" alt="" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
             </div>
         }
 
@@ -74,7 +74,7 @@
 
                     <div class="bdt-seal" style="background-image:url('@FactionTheme.Bird.SealBg')">
                         <span class="bdt-seal-fb">@FactionTheme.Bird.ColumnFallbackEmoji(column)</span>
-                        <img src="@FactionTheme.Bird.ColumnIconUrl(column)" alt="@column" onerror="@FactionTheme.HideImgOnError" />
+                        <img src="@FactionTheme.Bird.ColumnIconUrl(column)" alt="@column" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
                     </div>
 
                     <div class="bdt-parchment" style="background-image:url('@FactionTheme.Bird.ParchmentColBg')">
@@ -104,12 +104,12 @@
             @if (IsCancelState)
             {
                 <span class="cbs-cancel-x">✕</span>
-                <img src="@FactionTheme.Common.ActCancel" alt="Cancel" onerror="@FactionTheme.HideImgOnError" />
+                <img src="@FactionTheme.Common.ActCancel" alt="Cancel" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
             }
             else
             {
                 <span class="bird-play-arrow">▶</span>
-                <img src="@FactionTheme.Common.ActEndTurn" alt="Continue / End Turn" onerror="@FactionTheme.HideImgOnError" />
+                <img src="@FactionTheme.Common.ActEndTurn" alt="Continue / End Turn" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
             }
         </button>
     </div>

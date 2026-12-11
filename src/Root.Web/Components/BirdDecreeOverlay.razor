@@ -3,7 +3,7 @@
     <div class="bdo-banner">Decree</div>
 
     <div class="bdo-frame" style="background-image:url('@FactionTheme.Bird.FullDecreeBg')">
-        <img class="bdo-scroll-deco" src="@FactionTheme.Bird.DecreeScroll" alt="" onerror="@FactionTheme.HideImgOnError" />
+        <img class="bdo-scroll-deco" src="@FactionTheme.Bird.DecreeScroll" alt="" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
 
         <div class="bdo-columns">
             @foreach (var col in Enum.GetValues<DecreeColumn>())
@@ -51,12 +51,12 @@
                 @if (HasSelectedCard)
                 {
                     <span class="cbs-cancel-x">✕</span>
-                    <img src="@FactionTheme.Common.ActCancel" alt="Cancel" onerror="@FactionTheme.HideImgOnError" />
+                    <img src="@FactionTheme.Common.ActCancel" alt="Cancel" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
                 }
                 else
                 {
                     <span class="bird-play-arrow">▶</span>
-                    <img src="@FactionTheme.Common.ActEndTurn" alt="Confirm Decree" onerror="@FactionTheme.HideImgOnError" />
+                    <img src="@FactionTheme.Common.ActEndTurn" alt="Confirm Decree" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
                 }
             </button>
 
