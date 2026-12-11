@@ -524,11 +524,11 @@ function buildBoard(map) {
             scene.add(ruinTile);
         }
 
-        // Icon kim cương đại diện chất Cáo / Thỏ / Chuột đặt ở rìa dưới-phải của bãi trống
+        // Icon đại diện chất Cáo / Thỏ / Chuột đặt tách ra ngoài rìa dưới-phải của bãi trống cho thoáng
         let suitBadge = null;
         if (!c.isBurrow) {
             suitBadge = makeSuitDiamondBadge(c.suit, c.id);
-            suitBadge.position.copy(pos).add(new THREE.Vector3(radius * 0.68, 0.24, radius * 0.72));
+            suitBadge.position.copy(pos).add(new THREE.Vector3(radius * 0.98, 0.32, radius * 1.02));
             scene.add(suitBadge);
         }
 
@@ -933,7 +933,7 @@ async function loadMapUiTextures() {
         if (c.suitBadge && loadedSuits[c.suitBadge.userData.suit]) {
             for (const m of c.suitBadge.userData.fallbackMeshes || []) m.visible = false;
             if (c.suitBadge.userData.iconPlane) {
-                c.suitBadge.userData.iconPlane.scale.set(1.65, 1.65, 1);
+                c.suitBadge.userData.iconPlane.scale.set(1.48, 1.48, 1);
                 c.suitBadge.userData.iconPlane.position.z = 0.01;
             }
         }
