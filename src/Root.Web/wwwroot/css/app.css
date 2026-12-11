@@ -805,9 +805,9 @@ button.card:disabled { cursor: default; opacity: .92; }
 
 /* 1. Góc trái dưới: Khung cam Mèo + Chân dung + Vòng nguyệt quế VP + 3 icon dọc */
 .cat-left-card {
-    display: flex; align-items: center; gap: 14px;
-    padding: 8px 18px 8px 10px;
-    min-width: 205px; min-height: 118px;
+    display: flex; align-items: center; gap: 10px;
+    padding: 16px 24px 16px 16px;
+    min-width: 228px; min-height: 132px;
     background-color: #d67123;
     background-image: radial-gradient(circle at 20% 20%, rgba(255, 200, 120, .22), transparent 60%);
     background-size: cover; background-position: center;
@@ -819,7 +819,7 @@ button.card:disabled { cursor: default; opacity: .92; }
 }
 
 .cat-hero-btn {
-    position: relative; width: 100px; height: 104px; flex-shrink: 0;
+    position: relative; width: 92px; height: 96px; flex-shrink: 0;
     background: none; border: none; padding: 0; cursor: pointer;
     transition: transform .14s ease;
 }
@@ -845,13 +845,13 @@ button.card:disabled { cursor: default; opacity: .92; }
 }
 
 .cat-metrics {
-    display: flex; flex-direction: column; gap: 6px;
+    display: flex; flex-direction: column; gap: 4px;
 }
 .cat-metric-row {
-    display: flex; align-items: center; gap: 10px;
+    display: flex; align-items: center; gap: 7px;
 }
 .cm-icon {
-    position: relative; width: 31px; height: 31px; border-radius: 50%;
+    position: relative; width: 26px; height: 26px; border-radius: 50%;
     background: #2b1a0c; border: 2px solid #140c05;
     display: grid; place-items: center; overflow: hidden; flex-shrink: 0;
 }
@@ -874,8 +874,8 @@ button.card:disabled { cursor: default; opacity: .92; }
 
 .cat-action-tray {
     position: relative;
-    display: flex; align-items: stretch; gap: 8px;
-    padding: 10px;
+    display: flex; align-items: center; gap: 6px;
+    padding: 16px 18px;
     background-color: #da7525;
     background-size: cover; background-position: center;
     border: 3px solid #1c1107; border-radius: 9px;
@@ -908,14 +908,14 @@ button.card:disabled { cursor: default; opacity: .92; }
 
 .cat-small-grid {
     display: grid;
-    grid-template-columns: repeat(3, 52px);
-    grid-template-rows: repeat(2, 52px);
-    gap: 6px;
+    grid-template-columns: repeat(3, 46px);
+    grid-template-rows: repeat(2, 46px);
+    gap: 4px;
     position: relative; z-index: 1;
 }
 
 .cat-act-slot {
-    position: relative; width: 52px; height: 52px; padding: 0;
+    position: relative; width: 46px; height: 46px; padding: 0;
     background: #e9e4db; color: #24160a;
     border: 2.5px solid #1b1108; border-radius: 5px;
     box-shadow: inset 0 -3px 6px rgba(0,0,0,.18);
@@ -963,7 +963,7 @@ button.card:disabled { cursor: default; opacity: .92; }
 
 .cat-big-slot {
     position: relative; z-index: 1;
-    width: 110px; height: 110px; padding: 0;
+    width: 96px; height: 96px; padding: 0;
     background: #4e4d55; color: #fff;
     border: 3px solid #1b1108; border-radius: 6px;
     box-shadow: inset 0 3px 10px rgba(0,0,0,.45);
@@ -1335,9 +1335,9 @@ button.card:disabled { cursor: default; opacity: .92; }
 
 /* 2. Góc trái dưới của Tộc Chim (Khung xanh lam + Chân dung + Vòng nguyệt quế VP + 2 dòng Quân & Bài) */
 .bird-left-card {
-    display: flex; align-items: center; gap: 16px;
-    padding: 8px 20px 8px 10px;
-    min-width: 205px; min-height: 118px;
+    display: flex; align-items: center; gap: 12px;
+    padding: 16px 24px 16px 16px;
+    min-width: 228px; min-height: 132px;
     background-color: #365799;
     background-image: radial-gradient(circle at 25% 25%, rgba(126, 168, 248, .25), transparent 65%);
     background-size: cover; background-position: center;
@@ -1492,8 +1492,8 @@ button.card:disabled { cursor: default; opacity: .92; }
 
 .bird-decree-tray {
     position: relative;
-    display: flex; align-items: flex-end; gap: 8px;
-    padding: 24px 10px 10px 10px;
+    display: flex; align-items: flex-end; gap: 6px;
+    padding: 26px 16px 14px 16px;
     background-color: #365899;
     background-size: cover; background-position: center;
     border: 3px solid #101829; border-radius: 9px;
@@ -1510,7 +1510,7 @@ button.card:disabled { cursor: default; opacity: .92; }
 .bird-sun-rays img { width: 100%; height: 100%; object-fit: contain; }
 
 .bdt-cols {
-    display: grid; grid-template-columns: repeat(4, 52px); gap: 6px;
+    display: grid; grid-template-columns: repeat(4, 48px); gap: 4px;
     position: relative; z-index: 1;
 }
 .bdt-col {
@@ -1763,9 +1763,9 @@ button.card:disabled { cursor: default; opacity: .92; }
 /* 1. Góc trái dưới của Phe Quạ (Hình mẫu 1):
    Chân dung Quạ + Số quân | Đường kẻ dọc | Lưới 2x2 hiển thị 4 loại Plot & số lượng */
 .corvid-left-card {
-    display: flex; align-items: center; gap: 14px;
-    padding: 8px 18px 8px 10px;
-    min-height: 118px;
+    display: flex; align-items: center; gap: 10px;
+    padding: 16px 22px 16px 16px;
+    min-height: 132px;
     background-color: #5a4478;
     background-image: radial-gradient(circle at 22% 25%, rgba(168, 134, 214, .24), transparent 65%);
     background-size: cover; background-position: center;
@@ -1789,14 +1789,14 @@ button.card:disabled { cursor: default; opacity: .92; }
     display: grid;
     grid-template-columns: repeat(2, auto);
     grid-template-rows: repeat(2, auto);
-    gap: 8px 16px;
+    gap: 5px 12px;
 }
 .cpg-cell {
-    display: flex; align-items: center; gap: 7px;
+    display: flex; align-items: center; gap: 5px;
 }
 
 .corvid-plot-disc {
-    position: relative; width: 32px; height: 32px; border-radius: 50%;
+    position: relative; width: 28px; height: 28px; border-radius: 50%;
     background: #8c6db8;
     border: 2px solid #1b1129;
     box-shadow: 0 2px 5px rgba(0,0,0,.45);
@@ -1852,8 +1852,8 @@ button.card:disabled { cursor: default; opacity: .92; }
 
 .corvid-action-tray {
     position: relative;
-    display: flex; align-items: flex-end; gap: 10px;
-    padding: 12px;
+    display: flex; align-items: center; gap: 8px;
+    padding: 16px 18px;
     background-color: #654d85;
     background-size: cover; background-position: center;
     border: 3px solid #150e20; border-radius: 9px;
@@ -1886,14 +1886,14 @@ button.card:disabled { cursor: default; opacity: .92; }
 
 .corvid-left-grid {
     display: grid;
-    grid-template-columns: repeat(2, 52px);
-    grid-template-rows: repeat(2, 52px);
-    gap: 7px;
+    grid-template-columns: repeat(2, 46px);
+    grid-template-rows: repeat(2, 46px);
+    gap: 4px;
     position: relative; z-index: 1;
 }
 
 .corvid-act-slot {
-    position: relative; width: 52px; height: 52px; padding: 0;
+    position: relative; width: 46px; height: 46px; padding: 0;
     background: #b8b3ac; color: #1c1326;
     border: 2.5px solid #140d1e; border-radius: 5px;
     box-shadow: inset 0 -3px 6px rgba(0,0,0,.22);
@@ -1942,7 +1942,7 @@ button.card:disabled { cursor: default; opacity: .92; }
 
 .corvid-big-slot {
     position: relative; z-index: 1;
-    width: 108px; height: 108px; padding: 0;
+    width: 96px; height: 96px; padding: 0;
     background: #a9a5a0; color: #1c1424;
     border: 3px solid #140d1e; border-radius: 6px;
     box-shadow: inset 0 3px 10px rgba(0,0,0,.35);
@@ -2071,9 +2071,9 @@ button.card:disabled { cursor: default; opacity: .92; }
 .duchy-crown-pillow img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 
 .duchy-left-card {
-    display: flex; align-items: center; gap: 12px;
-    padding: 8px 14px 8px 10px;
-    min-height: 118px;
+    display: flex; align-items: center; gap: 10px;
+    padding: 16px 20px 16px 14px;
+    min-height: 132px;
     border: 3px solid #1d100a; border-radius: 8px;
     box-shadow: 0 10px 26px rgba(0,0,0,.65), inset 0 0 0 2px rgba(255, 214, 140, .2);
 }
@@ -2085,9 +2085,9 @@ button.card:disabled { cursor: default; opacity: .92; }
     display: grid;
     grid-template-columns: repeat(2, auto);
     grid-template-rows: repeat(2, auto);
-    gap: 8px 16px;
+    gap: 5px 12px;
 }
-.dfg-cell { display: flex; align-items: center; gap: 7px; }
+.dfg-cell { display: flex; align-items: center; gap: 5px; }
 
 .duchy-left-divider {
     width: 2.5px; align-self: stretch; margin: 4px 2px;
@@ -2190,8 +2190,8 @@ button.card:disabled { cursor: default; opacity: .92; }
 
 .duchy-action-tray {
     position: relative;
-    display: flex; align-items: stretch; gap: 10px;
-    padding: 12px;
+    display: flex; align-items: center; gap: 8px;
+    padding: 16px 18px;
     border: 3px solid #1b0f08; border-radius: 9px;
     box-shadow: 0 12px 28px rgba(0,0,0,.68), inset 0 0 0 2px rgba(255, 214, 140, .2);
 }
@@ -2210,12 +2210,12 @@ button.card:disabled { cursor: default; opacity: .92; }
 
 .duchy-left-grid {
     display: grid;
-    grid-template-columns: repeat(3, 52px);
-    grid-template-rows: repeat(2, 52px);
-    gap: 7px;
+    grid-template-columns: repeat(3, 46px);
+    grid-template-rows: repeat(2, 46px);
+    gap: 4px;
 }
 .duchy-act-slot {
-    position: relative; width: 52px; height: 52px; padding: 0;
+    position: relative; width: 46px; height: 46px; padding: 0;
     background: #a9a5a0; color: #1c120b;
     border: 2.5px solid #170d06; border-radius: 5px;
     box-shadow: inset 0 -3px 6px rgba(0,0,0,.22);
@@ -2243,7 +2243,7 @@ button.card:disabled { cursor: default; opacity: .92; }
 
 .duchy-big-slot {
     position: relative;
-    width: 110px; height: 111px; padding: 0;
+    width: 96px; height: 96px; padding: 0;
     background: #a9a5a0; color: #1c120b;
     border: 3px solid #170d06; border-radius: 6px;
     box-shadow: inset 0 3px 10px rgba(0,0,0,.35);
