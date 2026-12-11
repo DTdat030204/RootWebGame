@@ -38,6 +38,8 @@ public static class FactionTheme
         public const string ActMove = "models/common/ui/act_move.png";
         public const string ActBattle = "models/common/ui/act_battle.png";
         public const string ActEndTurn = "models/common/ui/act_end_turn.png";
+        public const string ActToDaylight = "models/common/ui/act_to_daylight.png";
+        public const string ActToEvening = "models/common/ui/act_to_evening.png";
         public const string ActCancel = "models/common/ui/act_cancel.png";
         public const string DaylightSun = "models/common/ui/daylight_sun.png";
         public const string CardBack = "models/common/ui/card_back.png";
@@ -254,6 +256,18 @@ public static class FactionTheme
     public static string BoardUrl(FactionId f) => $"models/{Folder(f)}/ui/board_bg.png";
 
     public static string WarriorIconUrl(FactionId f) => $"models/{Folder(f)}/ui/icon_warrior.png";
+    public static string SunIconUrl(FactionId f) => $"models/{Folder(f)}/ui/daylight_sun.png";
+    public static string CancelIconUrl(FactionId f) => $"models/{Folder(f)}/ui/act_cancel.png";
+    public static string PhaseAdvanceIconUrl(FactionId f, TurnPhase phase) =>
+        phase == TurnPhase.Birdsong
+            ? $"models/{Folder(f)}/ui/act_to_daylight.png"
+            : $"models/{Folder(f)}/ui/act_to_evening.png";
+
+    public static string PhaseAdvanceCommonUrl(TurnPhase phase) =>
+        phase == TurnPhase.Birdsong ? Common.ActToDaylight : Common.ActToEvening;
+
+    public static string PhaseAdvanceAlt(TurnPhase phase) =>
+        phase == TurnPhase.Birdsong ? "Sang Daylight" : "Sang Evening / Kết thúc lượt";
 
     public static string WarriorFallbackEmoji(FactionId f) => f switch
     {

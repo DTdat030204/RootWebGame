@@ -2198,7 +2198,7 @@ button.card:disabled { cursor: default; opacity: .92; }
 .duchy-action-tray.locked { opacity: .72; }
 
 .duchy-action-counter {
-    position: absolute; right: 12px; top: -26px; z-index: 3;
+    position: relative; z-index: 2;
     min-width: 42px; height: 42px; padding: 0 7px; border-radius: 50%;
     background: #b85842; color: #190e06;
     border: 2.5px solid #1b0f08;

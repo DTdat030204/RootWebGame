@@ -96,7 +96,7 @@
             }
         </div>
 
-        @* Ô vuông lớn bên phải: Hủy thao tác đang chọn (dấu X) hoặc Tiếp tục / Qua lượt (▶) *@
+        @* Ô vuông lớn bên phải: Hủy thao tác đang chọn (dấu đỏ X) hoặc Chuyển pha (Birdsong→Daylight / Daylight→Night) *@
         <button class="bird-big-slot @(IsCancelState ? "cancel-mode" : "end-mode")"
                 disabled="@(!CanClickBigSlot)"
                 title="@BigSlotTooltip"
@@ -104,12 +104,25 @@
             @if (IsCancelState)
             {
                 <span class="cbs-cancel-x">✕</span>
-                <img src="@FactionTheme.Common.ActCancel" alt="Cancel" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
+                <img src="@FactionTheme.CancelIconUrl(FactionId.EyrieDynasty)" alt="Cancel"
+                     onload="@FactionTheme.HideFallbackOnLoad"
+                     onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.Common.ActCancel)" />
+            }
+            else if (Engine.CurrentPhase == TurnPhase.Birdsong)
+            {
+                <span class="cbs-skip-icon">☀️<span class="arr">➡</span></span>
+                <img src="@FactionTheme.PhaseAdvanceIconUrl(FactionId.EyrieDynasty, TurnPhase.Birdsong)"
+                     alt="Sang Daylight"
+                     onload="@FactionTheme.HideFallbackOnLoad"
+                     onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.Common.ActToDaylight)" />
             }
             else
             {
                 <span class="bird-play-arrow">▶</span>
-                <img src="@FactionTheme.Common.ActEndTurn" alt="Continue / End Turn" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
+                <img src="@FactionTheme.PhaseAdvanceIconUrl(FactionId.EyrieDynasty, TurnPhase.Daylight)"
+                     alt="Sang Evening / Kết thúc lượt"
+                     onload="@FactionTheme.HideFallbackOnLoad"
+                     onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.Common.ActToEvening)" />
             }
         </button>
     </div>

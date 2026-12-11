@@ -132,7 +132,9 @@
         @* Biểu tượng Mặt trời Daylight + Huy hiệu tròn đếm số Action còn lại ở góc phải trên *@
         <div class="cat-sun-wrap" title="Số lượt hành động còn lại trong Daylight">
             <div class="cat-sun-rays">
-                <img src="@FactionTheme.Cat.DaylightSun" alt="" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
+                <img src="@FactionTheme.SunIconUrl(FactionId.MarquiseCat)" alt=""
+                     onload="@FactionTheme.HideFallbackOnLoad"
+                     onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.Common.DaylightSun)" />
             </div>
             <div class="cat-action-count">
                 @Cat.ActionsRemaining@(Cat.HasPendingMarchMove ? "+" : "")
@@ -200,24 +202,33 @@
             </button>
         </div>
 
-        @* Ô vuông lớn thứ 7 bên phải: Hủy hành động (dấu X) hoặc Bỏ qua hành động / Qua lượt *@
+        @* Ô vuông lớn thứ 7 bên phải: Hủy hành động (dấu đỏ X) hoặc Chuyển pha (Birdsong→Daylight / Daylight→Night) *@
         <button class="cat-big-slot @(IsCancelState ? "cancel-mode" : "end-mode")"
                 disabled="@(!CanAct)"
-                title="@(IsCancelState ? "Hủy hành động đang chọn" : "Bỏ qua hành động còn lại & Kết thúc lượt")"
+                title="@(IsCancelState ? "Hủy hành động đang chọn" : FactionTheme.PhaseAdvanceAlt(Engine.CurrentPhase))"
                 @onclick="OnBigSlotClicked">
             @if (IsCancelState)
             {
                 <span class="cbs-cancel-x">✕</span>
-                <img src="@FactionTheme.Cat.ActCancel" alt="Cancel"
+                <img src="@FactionTheme.CancelIconUrl(FactionId.MarquiseCat)" alt="Cancel"
                      onload="@FactionTheme.HideFallbackOnLoad"
                      onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.Common.ActCancel)" />
+            }
+            else if (Engine.CurrentPhase == TurnPhase.Birdsong)
+            {
+                <span class="cbs-skip-icon">☀️<span class="arr">➡</span></span>
+                <img src="@FactionTheme.PhaseAdvanceIconUrl(FactionId.MarquiseCat, TurnPhase.Birdsong)"
+                     alt="Sang Daylight"
+                     onload="@FactionTheme.HideFallbackOnLoad"
+                     onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.Common.ActToDaylight)" />
             }
             else
             {
                 <span class="cbs-skip-icon">🌙<span class="arr">➡</span></span>
-                <img src="@FactionTheme.Cat.ActEndTurn" alt="Skip / End Turn"
+                <img src="@FactionTheme.PhaseAdvanceIconUrl(FactionId.MarquiseCat, TurnPhase.Daylight)"
+                     alt="Sang Evening / Kết thúc lượt"
                      onload="@FactionTheme.HideFallbackOnLoad"
-                     onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.Common.ActEndTurn)" />
+                     onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.Common.ActToEvening)" />
             }
         </button>
     </div>

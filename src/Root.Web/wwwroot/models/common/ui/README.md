@@ -19,9 +19,10 @@ Bạn chỉ cần chép file `.png` vào đây **1 lần duy nhất** là mọi 
 | `laurel_vp.png` | **Vòng nguyệt quế điểm chiến thắng (VP)** — góc dưới trái chân dung mọi phe & ô điểm công trình |
 | `act_move.png` | Icon **chiếc ủng di chuyển (Move)** — dùng chung ở khay hành động Mèo, cột Move của Decree Chim... |
 | `act_battle.png` | Icon **thanh kiếm giao tranh (Battle)** — dùng chung ở khay hành động Mèo, cột Battle của Decree Chim... |
-| `act_end_turn.png` | Icon **Qua lượt / Tiếp tục** ở ô vuông lớn góc phải dưới |
-| `act_cancel.png` | Icon **Dấu `X` Hủy hành động** ở ô vuông lớn góc phải dưới |
-| `daylight_sun.png` | Hình **Mặt trời vàng** tỏa sáng góc phải dưới |
+| `act_to_daylight.png` | Icon nút lớn **Chuyển từ Birdsong → Daylight** (nếu muốn riêng cho từng phe thì đặt trong `models/<phe>/ui/act_to_daylight.png`) |
+| `act_to_evening.png` | Icon nút lớn **Chuyển từ Daylight → Evening / Kết thúc lượt** (hoặc đặt riêng trong `models/<phe>/ui/act_to_evening.png`) |
+| `act_cancel.png` | Icon **Dấu đỏ `X` Hủy hành động** ở ô vuông lớn góc phải dưới |
+| `daylight_sun.png` | Hình **Mặt trời vàng** nằm phía trên nút bỏ qua / đếm Action |
 | `card_back.png` | Hình mặt lưng lá bài úp |
 
 ## 3. Icon 7 trang bị chế tạo (`Crafted Items`)

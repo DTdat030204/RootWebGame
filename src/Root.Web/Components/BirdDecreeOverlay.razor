@@ -51,12 +51,17 @@
                 @if (HasSelectedCard)
                 {
                     <span class="cbs-cancel-x">✕</span>
-                    <img src="@FactionTheme.Common.ActCancel" alt="Cancel" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
+                    <img src="@FactionTheme.CancelIconUrl(FactionId.EyrieDynasty)" alt="Cancel"
+                         onload="@FactionTheme.HideFallbackOnLoad"
+                         onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.Common.ActCancel)" />
                 }
                 else
                 {
-                    <span class="bird-play-arrow">▶</span>
-                    <img src="@FactionTheme.Common.ActEndTurn" alt="Confirm Decree" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
+                    <span class="cbs-skip-icon">☀️<span class="arr">➡</span></span>
+                    <img src="@FactionTheme.PhaseAdvanceIconUrl(FactionId.EyrieDynasty, TurnPhase.Birdsong)"
+                         alt="Sang Daylight"
+                         onload="@FactionTheme.HideFallbackOnLoad"
+                         onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.Common.ActToDaylight)" />
                 }
             </button>
 
