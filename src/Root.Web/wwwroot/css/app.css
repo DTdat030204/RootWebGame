@@ -848,7 +848,7 @@ button.card:disabled { cursor: default; opacity: .92; }
     display: flex; flex-direction: column; gap: 4px;
 }
 .cat-metric-row {
-    display: flex; align-items: center; gap: 7px;
+    display: flex; align-items: center; gap: 7px; 
 }
 .cm-icon {
     position: relative; width: 26px; height: 26px; border-radius: 50%;
@@ -874,7 +874,7 @@ button.card:disabled { cursor: default; opacity: .92; }
 
 .cat-action-tray {
     position: relative;
-    display: flex; align-items: center; gap: 6px;
+    display: flex; align-items: center; gap: 6px; 
     padding: 16px 18px;
     background-color: #da7525;
     background-size: cover; background-position: center;
@@ -894,7 +894,15 @@ button.card:disabled { cursor: default; opacity: .92; }
     background: radial-gradient(circle, rgba(255, 241, 140, .92) 32%, rgba(247, 192, 56, .45) 58%, transparent 72%);
     pointer-events: none; z-index: 0;
 }
-.cat-sun-rays img { width: 100%; height: 100%; object-fit: contain; }
+@keyframes phaseSpin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+.cat-sun-rays img,
+.bird-sun-rays img {
+    width: 100%; height: 100%; object-fit: contain;
+    animation: phaseSpin 18s linear infinite;
+}
 .cat-action-count {
     position: relative; z-index: 2;
     min-width: 42px; height: 42px; padding: 0 6px; border-radius: 50%;

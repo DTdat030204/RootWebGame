@@ -55,7 +55,9 @@
         @if (IsMyTurn)
         {
             <div class="bird-sun-rays">
-                <img src="@FactionTheme.Common.DaylightSun" alt="" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
+                <img src="@FactionTheme.PhaseSunIconUrl(FactionId.EyrieDynasty, Engine.CurrentPhase)" alt=""
+                     onload="@FactionTheme.HideFallbackOnLoad"
+                     onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.PhaseSunCommonUrl(Engine.CurrentPhase))" />
             </div>
         }
 

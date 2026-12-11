@@ -22,7 +22,9 @@ Bạn chỉ cần chép file `.png` vào đây **1 lần duy nhất** là mọi 
 | `act_to_daylight.png` | Icon nút lớn **Chuyển từ Birdsong → Daylight** (nếu muốn riêng cho từng phe thì đặt trong `models/<phe>/ui/act_to_daylight.png`) |
 | `act_to_evening.png` | Icon nút lớn **Chuyển từ Daylight → Evening / Kết thúc lượt** (hoặc đặt riêng trong `models/<phe>/ui/act_to_evening.png`) |
 | `act_cancel.png` | Icon **Dấu đỏ `X` Hủy hành động** ở ô vuông lớn góc phải dưới |
-| `daylight_sun.png` | Hình **Mặt trời vàng** nằm phía trên nút bỏ qua / đếm Action |
+| `phase_birdsong.png` | Hình **Mặt trời / Biểu tượng pha Birdsong** (tự xoay tròn phía trên nút đếm Action) |
+| `phase_daylight.png` | Hình **Mặt trời / Biểu tượng pha Daylight** (tự xoay tròn phía trên nút đếm Action) |
+| `phase_evening.png` | Hình **Mặt trăng / Biểu tượng pha Evening** (tự xoay tròn phía trên nút đếm Action) |
 | `card_back.png` | Hình mặt lưng lá bài úp |
 
 ## 3. Icon 7 trang bị chế tạo (`Crafted Items`)

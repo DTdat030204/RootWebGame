@@ -132,9 +132,9 @@
         @* Biểu tượng Mặt trời Daylight + Huy hiệu tròn đếm số Action còn lại ở góc phải trên *@
         <div class="cat-sun-wrap" title="Số lượt hành động còn lại trong Daylight">
             <div class="cat-sun-rays">
-                <img src="@FactionTheme.SunIconUrl(FactionId.MarquiseCat)" alt=""
+                <img src="@FactionTheme.PhaseSunIconUrl(FactionId.MarquiseCat, Engine.CurrentPhase)" alt=""
                      onload="@FactionTheme.HideFallbackOnLoad"
-                     onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.Common.DaylightSun)" />
+                     onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.PhaseSunCommonUrl(Engine.CurrentPhase))" />
             </div>
             <div class="cat-action-count">
                 @Cat.ActionsRemaining@(Cat.HasPendingMarchMove ? "+" : "")

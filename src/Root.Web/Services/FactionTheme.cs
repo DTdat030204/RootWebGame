@@ -42,6 +42,9 @@ public static class FactionTheme
         public const string ActToEvening = "models/common/ui/act_to_evening.png";
         public const string ActCancel = "models/common/ui/act_cancel.png";
         public const string DaylightSun = "models/common/ui/daylight_sun.png";
+        public const string PhaseBirdsong = "models/common/ui/phase_birdsong.png";
+        public const string PhaseDaylight = "models/common/ui/phase_daylight.png";
+        public const string PhaseEvening = "models/common/ui/phase_evening.png";
         public const string CardBack = "models/common/ui/card_back.png";
         public const string RuinIcon = "models/common/ui/ruin_icon.png";
 
@@ -257,6 +260,18 @@ public static class FactionTheme
 
     public static string WarriorIconUrl(FactionId f) => $"models/{Folder(f)}/ui/icon_warrior.png";
     public static string SunIconUrl(FactionId f) => $"models/{Folder(f)}/ui/daylight_sun.png";
+    public static string PhaseSunIconUrl(FactionId f, TurnPhase phase) => phase switch
+    {
+        TurnPhase.Birdsong => $"models/{Folder(f)}/ui/phase_birdsong.png",
+        TurnPhase.Evening => $"models/{Folder(f)}/ui/phase_evening.png",
+        _ => $"models/{Folder(f)}/ui/phase_daylight.png"
+    };
+    public static string PhaseSunCommonUrl(TurnPhase phase) => phase switch
+    {
+        TurnPhase.Birdsong => Common.PhaseBirdsong,
+        TurnPhase.Evening => Common.PhaseEvening,
+        _ => Common.PhaseDaylight
+    };
     public static string CancelIconUrl(FactionId f) => $"models/{Folder(f)}/ui/act_cancel.png";
     public static string PhaseAdvanceIconUrl(FactionId f, TurnPhase phase) =>
         phase == TurnPhase.Birdsong

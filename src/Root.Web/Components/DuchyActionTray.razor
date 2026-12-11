@@ -134,9 +134,9 @@
         @* Biểu tượng Mặt trời & Huy hiệu đếm số lượt Action còn lại trong ngày *@
         <div class="cat-sun-wrap" title="Số lượt hành động Quốc hội còn lại trong ngày">
             <div class="cat-sun-rays">
-                <img src="@FactionTheme.SunIconUrl(FactionId.UndergroundDuchy)" alt=""
+                <img src="@FactionTheme.PhaseSunIconUrl(FactionId.UndergroundDuchy, Engine.CurrentPhase)" alt=""
                      onload="@FactionTheme.HideFallbackOnLoad"
-                     onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.Common.DaylightSun)" />
+                     onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.PhaseSunCommonUrl(Engine.CurrentPhase))" />
             </div>
             <div class="duchy-action-counter">
                 @TotalRemainingActionsLabel
