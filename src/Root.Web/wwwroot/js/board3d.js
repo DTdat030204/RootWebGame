@@ -800,7 +800,7 @@ function makeRuinSquareMesh(clearingId) {
     topPlate.userData.clearingId = clearingId;
 
     g.add(base, topPlate);
-    g.userData.clearingId = clearingId;
+    g.userData = { clearingId, fallbackBase: base, topPlate };
     return g;
 }
 
@@ -828,7 +828,7 @@ function makeSuitDiamondBadge(suit, clearingId) {
 
     g.add(frame, fill, iconPlane);
     g.rotation.x = -0.82;
-    g.userData.clearingId = clearingId;
+    g.userData = { clearingId, suit, fallbackMeshes: [frame, fill], iconPlane };
     return g;
 }
 
@@ -905,22 +905,46 @@ async function loadMapUiTextures() {
     const loader = new THREE.TextureLoader();
 
     const tryApply = async (url, material) => {
-        if (!material || !(await assetExists(url))) return;
+        if (!material || !(await assetExists(url))) return false;
         try {
             const tex = await loader.loadAsync(url);
             tex.colorSpace = THREE.SRGBColorSpace;
             material.map?.dispose?.();
             material.map = tex;
             material.needsUpdate = true;
-        } catch { /* giữ texture fallback */ }
+            return true;
+        } catch {
+            return false;
+        }
     };
 
-    await Promise.all([
+    const [foxOk, rabbitOk, mouseOk, ruinOk] = await Promise.all([
         tryApply(MAP_UI_URLS.Fox, ctx.suitMaterials.get('Fox')),
         tryApply(MAP_UI_URLS.Rabbit, ctx.suitMaterials.get('Rabbit')),
         tryApply(MAP_UI_URLS.Mouse, ctx.suitMaterials.get('Mouse')),
         tryApply(MAP_UI_URLS.Ruin, ctx.ruinMaterial)
     ]);
+
+    if (!ctx) return;
+    const loadedSuits = { Fox: foxOk, Rabbit: rabbitOk, Mouse: mouseOk };
+
+    // Khi người dùng đã thêm file PNG cho chất bài hoặc di tích -> tự xoá bỏ khung nền 3D mặc định cũ bên dưới
+    for (const c of ctx.clearings.values()) {
+        if (c.suitBadge && loadedSuits[c.suitBadge.userData.suit]) {
+            for (const m of c.suitBadge.userData.fallbackMeshes || []) m.visible = false;
+            if (c.suitBadge.userData.iconPlane) {
+                c.suitBadge.userData.iconPlane.scale.set(1.65, 1.65, 1);
+                c.suitBadge.userData.iconPlane.position.z = 0.01;
+            }
+        }
+        if (c.ruinTile && ruinOk) {
+            if (c.ruinTile.userData.fallbackBase) c.ruinTile.userData.fallbackBase.visible = false;
+            if (c.ruinTile.userData.topPlate) {
+                c.ruinTile.userData.topPlate.scale.set(1.25, 1.25, 1);
+                c.ruinTile.userData.topPlate.position.y = 0.02;
+            }
+        }
+    }
 }
 
 function makeRoundedRectShape(width, height, radius) {

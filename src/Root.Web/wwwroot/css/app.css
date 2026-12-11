@@ -2784,6 +2784,78 @@ button.card:disabled { cursor: default; opacity: .92; }
 }
 .bct-check { display: flex; align-items: center; gap: 6px; cursor: pointer; color: #f7dfb2; }
 
+/* ============================================================================
+   HỆ THỐNG TỰ ĐỘNG XOÁ NỀN / VIỀN FALLBACK CŨ KHI ĐÃ CÓ ẢNH PNG TUỲ CHỈNH
+   - .has-art      : tự gắn bởi HideFallbackOnLoad trên mọi ô icon / nút hành động / huy hiệu có <img>
+   - .has-deco-art : tự gắn trên ảnh trang trí mặt trời / bánh răng đếm lượt
+   - .has-bg-art   : tự gắn bởi js/uiArtWatcher.js trên mọi khung panel / tray / board / vòng nguyệt quế dùng background-image
+   ============================================================================ */
+.has-art,
+.has-art:hover:not(:disabled),
+.has-art.active,
+.has-art.selected,
+.has-art.cancel-mode,
+.has-art.end-mode,
+.has-art:disabled {
+    background-color: transparent !important;
+    background-image: none !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+}
+.has-art {
+    border-radius: 0 !important;
+    overflow: visible !important;
+}
+.has-art > img {
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: contain !important;
+}
+.has-art.active,
+.has-art.selected {
+    outline: none !important;
+    filter: drop-shadow(0 0 8px rgba(255, 226, 102, .95)) brightness(1.08);
+}
+
+.cat-sun-rays.has-deco-art,
+.bird-sun-rays.has-deco-art,
+.corvid-gear-bg.has-deco-art {
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+.has-bg-art {
+    background-color: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    background-repeat: no-repeat !important;
+    background-position: center !important;
+    background-size: 100% 100%;
+    filter: drop-shadow(0 8px 18px rgba(0, 0, 0, .55));
+}
+.has-bg-art.is-turn {
+    filter: drop-shadow(0 0 9px rgba(242, 193, 78, .85)) drop-shadow(0 8px 18px rgba(0, 0, 0, .55));
+}
+.cat-laurel-vp.has-bg-art,
+.vp-badge.has-bg-art,
+.cbp-vp.has-bg-art,
+.dbm-laurel-plus.has-bg-art,
+.bdt-seal.has-bg-art {
+    background-size: contain !important;
+    filter: drop-shadow(0 2px 5px rgba(0, 0, 0, .5));
+}
+
+.opp-portrait img:not(.fallback),
+.my-portrait img:not(.fallback),
+.bm-portrait:not(.fallback),
+.bm-dot img:not(.fallback) {
+    background: transparent;
+    border-color: transparent;
+    object-fit: contain;
+}
+
 @media (max-width: 900px) {
     .dmm-cards-row, .dbm-ministers-tier, .dbm-bottom, .dbm-right-col { grid-template-columns: 1fr; }
     .duchy-board-modal, .duchy-ministers-modal { padding: 16px 20px; }
