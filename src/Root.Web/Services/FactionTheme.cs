@@ -47,6 +47,9 @@ public static class FactionTheme
         public const string PhaseEvening = "models/common/ui/phase_evening.png";
         public const string CardBack = "models/common/ui/card_back.png";
         public const string RuinIcon = "models/common/ui/ruin_icon.png";
+        public const string ScoreTileBg = "models/common/ui/score_tile_bg.png";
+        public const string ScoreLaurel = "models/common/ui/score_laurel.png";
+        public const string ScoreCurrentFrame = "models/common/ui/score_current_frame.png";
 
         public static string SuitIconUrl(Suit suit) => suit switch
         {
@@ -259,6 +262,9 @@ public static class FactionTheme
     public static string BoardUrl(FactionId f) => $"models/{Folder(f)}/ui/board_bg.png";
 
     public static string WarriorIconUrl(FactionId f) => $"models/{Folder(f)}/ui/icon_warrior.png";
+    public static string ScoreTileBgUrl(FactionId f) => $"models/{Folder(f)}/ui/score_tile_bg.png";
+    public static string ScoreLaurelUrl(FactionId f) => $"models/{Folder(f)}/ui/score_laurel.png";
+    public static string ScoreCurrentFrameUrl(FactionId f) => $"models/{Folder(f)}/ui/score_current_frame.png";
     public static string SunIconUrl(FactionId f) => $"models/{Folder(f)}/ui/daylight_sun.png";
     public static string PhaseSunIconUrl(FactionId f, TurnPhase phase) => phase switch
     {

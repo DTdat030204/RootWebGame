@@ -129,15 +129,17 @@
     <div class="cat-action-tray @(!CanAct ? "locked" : "")"
          style="background-image:url('@FactionTheme.Cat.ActionTrayBg')">
 
-        @* Biểu tượng Mặt trời Daylight + Huy hiệu tròn đếm số Action còn lại ở góc phải trên *@
-        <div class="cat-sun-wrap" title="Số lượt hành động còn lại trong Daylight">
+        @* Bộ đếm Action hình vuông không viền đen nằm bên trái trên (đối xứng với Mặt trời ở bên phải trên) *@
+        <div class="cat-action-count" title="Số lượt hành động còn lại trong Daylight">
+            @Cat.ActionsRemaining@(Cat.HasPendingMarchMove ? "+" : "")
+        </div>
+
+        @* Biểu tượng Mặt trời / Pha xoay tròn nằm thoáng ở góc phải trên *@
+        <div class="cat-sun-wrap" title="Pha hiện tại: @Engine.CurrentPhase">
             <div class="cat-sun-rays">
                 <img src="@FactionTheme.PhaseSunIconUrl(FactionId.MarquiseCat, Engine.CurrentPhase)" alt=""
                      onload="@FactionTheme.HideFallbackOnLoad"
                      onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.PhaseSunCommonUrl(Engine.CurrentPhase))" />
-            </div>
-            <div class="cat-action-count">
-                @Cat.ActionsRemaining@(Cat.HasPendingMarchMove ? "+" : "")
             </div>
         </div>
 

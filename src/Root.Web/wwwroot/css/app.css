@@ -887,13 +887,13 @@ button.card:disabled { cursor: default; opacity: .92; }
 .cat-action-tray.locked { opacity: .68; }
 
 .cat-sun-wrap {
-    position: absolute; right: 8px; top: -32px;
+    position: absolute; right: 16px; top: -30px;
+    width: 72px; height: 72px;
     display: flex; align-items: center; justify-content: center;
-    pointer-events: auto;
+    pointer-events: none; z-index: 2;
 }
 .cat-sun-rays {
-    position: absolute; right: -18px; top: -22  px;
-    width: 86px; height: 86px; border-radius: 50%;
+    width: 76px; height: 76px; border-radius: 50%;
     background: radial-gradient(circle, rgba(255, 241, 140, .92) 32%, rgba(247, 192, 56, .45) 58%, transparent 72%);
     pointer-events: none; z-index: 0;
 }
@@ -906,15 +906,18 @@ button.card:disabled { cursor: default; opacity: .92; }
     width: 100%; height: 100%; object-fit: contain;
     animation: phaseSpin 18s linear infinite;
 }
+/* Bộ đếm Action hình vuông bên trái trên (đối xứng với Mặt trời, dính liền vào khung, không viền đen) */
 .cat-action-count {
-    position: relative; z-index: 2;
-    min-width: 42px; height: 42px; padding: 0 6px; border-radius: 50%;
-    background: #cc6518; color: #190f05;
-    border: 2.5px solid #1c1107;
-    box-shadow: 0 3px 8px rgba(0,0,0,.5);
+    position: absolute; left: 22px; top: -18px; z-index: 3;
+    min-width: 38px; height: 36px; padding: 0 7px;
+    border-radius: 6px 6px 3px 3px;
+    background: #da7525; color: #fff8ec;
+    border: none;
+    box-shadow: 0 -3px 8px rgba(0, 0, 0, .28);
     display: grid; place-items: center;
     font-family: Georgia, "Times New Roman", serif;
-    font-weight: 900; font-size: 1.3rem;
+    font-weight: 900; font-size: 1.25rem;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, .55);
 }
 
 .cat-small-grid {
@@ -1761,14 +1764,16 @@ button.card:disabled { cursor: default; opacity: .92; }
 /* Huy hiệu đếm số lượt Action còn lại trong ngày cho các phe khác trên ItemTray */
 .item-tray { position: absolute; right: 12px; bottom: 12px; }
 .generic-action-counter {
-    position: absolute; right: 8px; top: -24px;
-    min-width: 38px; height: 38px; padding: 0 6px; border-radius: 50%;
-    background: var(--fc, #7b5a34); color: #fff;
-    border: 2.5px solid #1c1208;
-    box-shadow: 0 3px 8px rgba(0,0,0,.55);
+    position: absolute; left: 16px; top: -18px; z-index: 3;
+    min-width: 36px; height: 34px; padding: 0 6px;
+    border-radius: 6px 6px 3px 3px;
+    background: var(--fc, #7b5a34); color: #fff8ec;
+    border: none;
+    box-shadow: 0 -3px 8px rgba(0,0,0,.28);
     display: grid; place-items: center;
     font-family: Georgia, "Times New Roman", serif;
-    font-weight: 900; font-size: 1.2rem;
+    font-weight: 900; font-size: 1.18rem;
+    text-shadow: 0 1px 3px rgba(0,0,0,.55);
 }
 
 /* 1. Góc trái dưới của Phe Quạ (Hình mẫu 1):
@@ -1873,26 +1878,29 @@ button.card:disabled { cursor: default; opacity: .92; }
 .corvid-action-tray.locked { opacity: .72; }
 
 .corvid-counter-wrap {
-    position: absolute; right: 16px; top: -32px;
+    position: absolute; right: 16px; top: -28px;
+    width: 68px; height: 68px;
     display: flex; align-items: center; justify-content: center;
+    pointer-events: none; z-index: 2;
 }
 .corvid-gear-bg {
-    position: absolute;
     width: 68px; height: 68px; border-radius: 50%;
     background: radial-gradient(circle, rgba(164, 152, 198, .75) 45%, rgba(92, 82, 126, .45) 64%, transparent 72%);
     border: 3px dashed rgba(176, 164, 212, .55);
     pointer-events: none; z-index: 0;
 }
-.corvid-gear-bg img { width: 100%; height: 100%; object-fit: contain; }
+.corvid-gear-bg img { width: 100%; height: 100%; object-fit: contain; animation: phaseSpin 22s linear infinite; }
 .corvid-action-count {
-    position: relative; z-index: 2;
-    min-width: 42px; height: 42px; padding: 0 6px; border-radius: 50%;
-    background: #6f5494; color: #120b1c;
-    border: 2.5px solid #160e22;
-    box-shadow: 0 3px 8px rgba(0,0,0,.55);
+    position: absolute; left: 20px; top: -18px; z-index: 3;
+    min-width: 38px; height: 36px; padding: 0 7px;
+    border-radius: 6px 6px 3px 3px;
+    background: #654d85; color: #fff8ec;
+    border: none;
+    box-shadow: 0 -3px 8px rgba(0,0,0,.28);
     display: grid; place-items: center;
     font-family: Georgia, "Times New Roman", serif;
-    font-weight: 900; font-size: 1.3rem;
+    font-weight: 900; font-size: 1.25rem;
+    text-shadow: 0 1px 3px rgba(0,0,0,.55);
 }
 
 .corvid-left-grid {
@@ -2209,14 +2217,16 @@ button.card:disabled { cursor: default; opacity: .92; }
 .duchy-action-tray.locked { opacity: .72; }
 
 .duchy-action-counter {
-    position: relative; z-index: 2;
-    min-width: 42px; height: 42px; padding: 0 7px; border-radius: 50%;
-    background: #b85842; color: #190e06;
-    border: 2.5px solid #1b0f08;
-    box-shadow: 0 3px 8px rgba(0,0,0,.55);
+    position: absolute; left: 20px; top: -18px; z-index: 3;
+    min-width: 38px; height: 36px; padding: 0 7px;
+    border-radius: 6px 6px 3px 3px;
+    background: #b45a46; color: #fff8ec;
+    border: none;
+    box-shadow: 0 -3px 8px rgba(0,0,0,.28);
     display: grid; place-items: center;
     font-family: Georgia, "Times New Roman", serif;
-    font-weight: 900; font-size: 1.25rem;
+    font-weight: 900; font-size: 1.22rem;
+    text-shadow: 0 1px 3px rgba(0,0,0,.55);
 }
 
 .duchy-left-grid {
@@ -2871,6 +2881,62 @@ button.card:disabled { cursor: default; opacity: .92; }
 .bdt-seal.has-bg-art {
     background-size: contain !important;
     filter: drop-shadow(0 2px 5px rgba(0, 0, 0, .5));
+}
+
+/* ============================================================================
+   CHỖ CHỈNH KÍCH THƯỚC NỀN BẢNG TRÒ CHƠI ĐẦY ĐỦ (board_bg.png — Hình thứ 5)
+   Do file board_bg.png có phần viền trong suốt khá rộng bao quanh mặt bảng cam,
+   chỉnh --board-bg-w (ngang) và --board-bg-h (dọc) để phóng mặt bảng vừa khít nội dung.
+   ============================================================================ */
+.cat-board-modal.has-bg-art {
+    --board-bg-w: 185%;
+    --board-bg-h: 196%;
+    --board-bg-pos: 50% 49%;
+    background-size: var(--board-bg-w) var(--board-bg-h) !important;
+    background-position: var(--board-bg-pos) !important;
+}
+
+/* ============================================================================
+   GHÉP 3 LỚP HÌNH Ô ĐIỂM CÔNG TRÌNH (Hình 1: ô gỗ + Hình 2: nguyệt quế + Hình 4: khung trắng hiện tại)
+   ============================================================================ */
+.sq-tile-bg,
+.sq-laurel,
+.sq-current-frame {
+    position: absolute;
+    pointer-events: none;
+}
+.sq-tile-bg {
+    inset: -11%; width: 122%; height: 122%;
+    object-fit: fill; z-index: 1;
+}
+.sq-laurel {
+    inset: 11%; width: 78%; height: 78%;
+    object-fit: contain; z-index: 2;
+}
+.sq-current-frame {
+    inset: -9%; width: 118%; height: 118%;
+    object-fit: fill; z-index: 3;
+    filter: drop-shadow(0 0 5px rgba(255, 255, 255, .45));
+}
+
+.cbm-sq:has(> .sq-tile-bg[data-art-ok="1"]),
+.ebm-roost-sq:has(> .sq-tile-bg[data-art-ok="1"]) {
+    background: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+}
+.cbm-sq:has(> .sq-tile-bg[data-art-ok="1"]) .cbm-sq-num,
+.ebm-roost-sq:has(> .sq-tile-bg[data-art-ok="1"]) .cbm-sq-num {
+    position: relative; z-index: 4;
+    background: transparent !important;
+    border: none !important;
+    color: #ffffff !important;
+    font-size: 1.15rem;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, .85);
+}
+.cbm-sq .cbm-sq-card,
+.ebm-roost-sq .cbm-sq-card {
+    z-index: 5;
 }
 
 .opp-portrait img:not(.fallback),

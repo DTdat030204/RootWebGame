@@ -131,15 +131,17 @@
     <div class="duchy-action-tray @(!CanAct ? "locked" : "")"
          style="background-image:url('@FactionTheme.Duchy.ActionTrayBg')">
 
-        @* Biểu tượng Mặt trời & Huy hiệu đếm số lượt Action còn lại trong ngày *@
-        <div class="cat-sun-wrap" title="Số lượt hành động Quốc hội còn lại trong ngày">
+        @* Bộ đếm Action hình vuông không viền đen nằm bên trái trên (đối xứng với Mặt trời ở bên phải trên) *@
+        <div class="duchy-action-counter" title="Số lượt hành động Quốc hội còn lại trong ngày">
+            @TotalRemainingActionsLabel
+        </div>
+
+        @* Biểu tượng Mặt trời / Pha xoay tròn ở góc phải trên *@
+        <div class="cat-sun-wrap" title="Pha hiện tại: @Engine.CurrentPhase">
             <div class="cat-sun-rays">
                 <img src="@FactionTheme.PhaseSunIconUrl(FactionId.UndergroundDuchy, Engine.CurrentPhase)" alt=""
                      onload="@FactionTheme.HideFallbackOnLoad"
                      onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.PhaseSunCommonUrl(Engine.CurrentPhase))" />
-            </div>
-            <div class="duchy-action-counter">
-                @TotalRemainingActionsLabel
             </div>
         </div>
 

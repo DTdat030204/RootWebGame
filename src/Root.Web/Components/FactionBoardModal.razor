@@ -68,15 +68,32 @@
                                 </div>
 
                                 <div class="cbm-squares">
+                                    @{
+                                        int currentScoreIdx = Math.Clamp(placed - 1, 0, MarquiseState.BuildingsPerType - 1);
+                                    }
                                     @for (int i = 0; i < MarquiseState.BuildingsPerType; i++)
                                     {
                                         bool isBuilt = i < placed;
+                                        bool isCurrentScore = i == currentScoreIdx;
                                         bool isNext = i == placed;
                                         bool hasBonusCard = track.Type == BuildingType.Recruiter && (i == 2 || i == 4);
 
                                         <div class="cbm-sq-wrap">
-                                            <div class="cbm-sq @(isBuilt ? "built" : "locked")"
+                                            <div class="cbm-sq @(isBuilt ? "built" : "locked") @(isCurrentScore ? "current-score" : "")"
                                                  title="@(isBuilt ? $"Đã xây #{i + 1} (+{track.Vp[i]} VP)" : $"Ô #{i + 1}: tốn {MarquiseCatLogic.BuildCost[i]} gỗ → +{track.Vp[i]} VP")">
+                                                <img class="sq-tile-bg"
+                                                     src="@FactionTheme.ScoreTileBgUrl(FactionId.MarquiseCat)" alt=""
+                                                     onload="@FactionTheme.HideFallbackOnLoad"
+                                                     onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.Common.ScoreTileBg)" />
+                                                <img class="sq-laurel"
+                                                     src="@FactionTheme.ScoreLaurelUrl(FactionId.MarquiseCat)" alt=""
+                                                     onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.Common.ScoreLaurel)" />
+                                                @if (isCurrentScore)
+                                                {
+                                                    <img class="sq-current-frame"
+                                                         src="@FactionTheme.ScoreCurrentFrameUrl(FactionId.MarquiseCat)" alt=""
+                                                         onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.Common.ScoreCurrentFrame)" />
+                                                }
                                                 <span class="cbm-sq-num">@track.Vp[i]</span>
                                                 @if (hasBonusCard)
                                                 {
@@ -284,13 +301,30 @@
                         </div>
 
                         <div class="ebm-roost-squares">
+                            @{
+                                int currentRoostIdx = Math.Clamp(eyrie.RoostsPlaced - 1, 0, EyrieState.MaxRoosts - 1);
+                            }
                             @for (int i = 0; i < EyrieState.MaxRoosts; i++)
                             {
                                 bool isBuilt = i < eyrie.RoostsPlaced;
+                                bool isCurrentScore = eyrie.RoostsPlaced > 0 && i == currentRoostIdx;
                                 bool hasBonusCard = i == 2 || i == 5;
 
-                                <div class="ebm-roost-sq @(isBuilt ? "built" : "locked")"
+                                <div class="ebm-roost-sq @(isBuilt ? "built" : "locked") @(isCurrentScore ? "current-score" : "")"
                                      title="@(isBuilt ? $"Tổ #{i + 1}: đang trên bản đồ ({EyrieVpTrack[i]} VP mỗi Evening)" : $"Tổ #{i + 1}: đặt lên bàn để đạt {EyrieVpTrack[i]} VP mỗi Evening")">
+                                    <img class="sq-tile-bg"
+                                         src="@FactionTheme.ScoreTileBgUrl(FactionId.EyrieDynasty)" alt=""
+                                         onload="@FactionTheme.HideFallbackOnLoad"
+                                         onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.Common.ScoreTileBg)" />
+                                    <img class="sq-laurel"
+                                         src="@FactionTheme.ScoreLaurelUrl(FactionId.EyrieDynasty)" alt=""
+                                         onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.Common.ScoreLaurel)" />
+                                    @if (isCurrentScore)
+                                    {
+                                        <img class="sq-current-frame"
+                                             src="@FactionTheme.ScoreCurrentFrameUrl(FactionId.EyrieDynasty)" alt=""
+                                             onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.Common.ScoreCurrentFrame)" />
+                                    }
                                     <span class="cbm-sq-num">@EyrieVpTrack[i]</span>
                                     @if (hasBonusCard)
                                     {

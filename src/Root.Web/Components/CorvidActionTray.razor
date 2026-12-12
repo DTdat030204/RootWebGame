@@ -145,12 +145,16 @@
     <div class="corvid-action-tray @(!CanAct ? "locked" : "")"
          style="background-image:url('@FactionTheme.Corvid.ActionTrayBg')">
 
-        @* Huy hiệu bánh răng đếm số lượt Action còn lại trong ngày ở góc phải trên *@
-        <div class="corvid-counter-wrap" title="Số lượt hành động còn lại trong ngày (Daylight)">
+        @* Bộ đếm Action hình vuông không viền đen nằm bên trái trên (đối xứng với bánh răng ở bên phải trên) *@
+        <div class="corvid-action-count" title="Số lượt hành động còn lại trong ngày (Daylight)">
+            @Corvid.ActionsRemaining
+        </div>
+
+        @* Huy hiệu bánh răng / pha ở góc phải trên (không bị bộ đếm che) *@
+        <div class="corvid-counter-wrap" title="Pha hiện tại: @Engine.CurrentPhase">
             <div class="corvid-gear-bg">
                 <img src="@FactionTheme.Corvid.ActionCounterBg" alt="" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
             </div>
-            <div class="corvid-action-count">@Corvid.ActionsRemaining</div>
         </div>
 
         @* Nửa bên trái vạch dọc: 4 ô hành động (2x2) *@
