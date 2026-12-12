@@ -850,7 +850,8 @@ button.card:disabled { cursor: default; opacity: .92; }
 .cat-metric-row {
     display: flex; align-items: center; gap: 7px; 
 }
-.cm-icon {
+/* Đây là chỗ chỉnh kích thước icon  */
+.cm-icon { 
     position: relative; width: 32px; height: 32px; border-radius: 50%;
     background: #2b1a0c; border: 2px solid #140c05;
     display: grid; place-items: center; overflow: hidden; flex-shrink: 0;
