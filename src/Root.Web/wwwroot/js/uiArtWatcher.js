@@ -1,6 +1,6 @@
-// Tự động kiểm tra toàn bộ phần tử có style="background-image:url('...')" trong toàn hệ thống:
-// - Nếu ảnh PNG tồn tại thực sự -> gắn class 'has-bg-art' để CSS tự xóa nền màu đặc, viền đen và khung chữ nhật fallback cũ.
-// - Nếu ảnh chưa được thêm (404 / SPA fallback HTML) -> gỡ 'has-bg-art' để giữ nguyên khung vẽ CSS mặc định.
+// Tự động kiểm tra & giữ bền vững trạng thái ảnh tuỳ chỉnh trên toàn hệ thống ngay cả khi Blazor re-render lại thuộc tính class="..."
+// - Phần tử có style="background-image:url('...')" -> tự gắn & duy trì 'has-bg-art'
+// - Phần tử cha chứa <img data-art-ok="1"> -> tự khôi phục 'has-art' / 'has-deco-art' nếu Blazor vừa ghi đè class (vd: bấm chọn nút .active)
 (() => {
     const cache = new Map(); // url -> Promise<boolean>
 
@@ -22,27 +22,57 @@
         return p;
     }
 
-    function checkElement(el) {
+    function checkBgElement(el) {
         if (!el || el.nodeType !== 1) return;
         const inlineBg = el.style && el.style.backgroundImage;
         const url = extractUrl(inlineBg);
         if (!url) {
-            el.classList.remove('has-bg-art');
             delete el.dataset.bgArtUrl;
+            delete el.dataset.bgArtOk;
+            if (el.classList.contains('has-bg-art')) el.classList.remove('has-bg-art');
+            return;
+        }
+        if (el.dataset.bgArtUrl === url && el.dataset.bgArtOk !== undefined) {
+            const shouldHave = el.dataset.bgArtOk === '1';
+            if (el.classList.contains('has-bg-art') !== shouldHave) {
+                el.classList.toggle('has-bg-art', shouldHave);
+            }
             return;
         }
         el.dataset.bgArtUrl = url;
         probeImage(url).then(exists => {
             if (el.dataset.bgArtUrl !== url) return;
-            el.classList.toggle('has-bg-art', exists);
+            el.dataset.bgArtOk = exists ? '1' : '0';
+            if (el.classList.contains('has-bg-art') !== exists) {
+                el.classList.toggle('has-bg-art', exists);
+            }
         });
+    }
+
+    function restoreChildImgArtClass(el) {
+        if (!el || el.nodeType !== 1 || !el.children) return;
+        if (el.dataset && el.dataset.bgArtOk === '1' && !el.classList.contains('has-bg-art')) {
+            el.classList.add('has-bg-art');
+        }
+        for (let i = 0; i < el.children.length; i++) {
+            const child = el.children[i];
+            if (child.tagName === 'IMG' && child.dataset && child.dataset.artOk === '1') {
+                const prev = child.previousElementSibling;
+                const cls = (prev && prev.tagName === 'SPAN') ? 'has-art' : 'has-deco-art';
+                if (!el.classList.contains(cls)) el.classList.add(cls);
+                if (prev && prev.tagName === 'SPAN' && prev.style.display !== 'none') {
+                    prev.style.display = 'none';
+                }
+            }
+        }
     }
 
     function scanTree(root) {
         if (!root || root.nodeType !== 1) return;
-        if (root.hasAttribute && root.hasAttribute('style')) checkElement(root);
+        if (root.hasAttribute && root.hasAttribute('style')) checkBgElement(root);
+        restoreChildImgArtClass(root);
         const list = root.querySelectorAll ? root.querySelectorAll('[style*="background-image"]') : [];
-        for (const el of list) checkElement(el);
+        for (const el of list) checkBgElement(el);
     }
 
     function start() {
@@ -50,7 +80,8 @@
         const obs = new MutationObserver(mutations => {
             for (const m of mutations) {
                 if (m.type === 'attributes' && m.target) {
-                    checkElement(m.target);
+                    if (m.attributeName === 'style') checkBgElement(m.target);
+                    else if (m.attributeName === 'class') restoreChildImgArtClass(m.target);
                 } else if (m.type === 'childList') {
                     for (const node of m.addedNodes) scanTree(node);
                 }
@@ -60,7 +91,7 @@
             subtree: true,
             childList: true,
             attributes: true,
-            attributeFilter: ['style']
+            attributeFilter: ['style', 'class']
         });
     }
 

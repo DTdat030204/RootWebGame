@@ -58,16 +58,16 @@ public static class FactionTheme
         };
     }
 
-    /// <summary>Khi ảnh PNG (kể cả nền trong suốt) tải xong, tự động hiện ảnh, đánh dấu has-art/has-deco-art để xoá khung nền cũ và ẩn emoji fallback.</summary>
+    /// <summary>Khi ảnh PNG (kể cả nền trong suốt) tải xong, gắn data-art-ok='1' trực tiếp lên &lt;img&gt; (không bị mất khi Blazor re-render class của nút cha) và ẩn emoji fallback.</summary>
     public const string HideFallbackOnLoad =
-        "this.style.display='';if(this.previousElementSibling&&this.previousElementSibling.tagName==='SPAN'){this.previousElementSibling.style.display='none';if(this.parentElement)this.parentElement.classList.add('has-art');}else if(this.parentElement){this.parentElement.classList.add('has-deco-art');}";
+        "this.style.display='';this.dataset.artOk='1';if(this.previousElementSibling&&this.previousElementSibling.tagName==='SPAN'){this.previousElementSibling.style.display='none';if(this.parentElement)this.parentElement.classList.add('has-art');}else if(this.parentElement){this.parentElement.classList.add('has-deco-art');}";
 
     /// <summary>Nếu phe chưa có file riêng trong models/&lt;phe&gt;/ui/, tự động thử tiếp file dùng chung trong models/common/ui/ rồi mới ẩn ảnh &amp; hiện lại khung/emoji.</summary>
     public static string FallbackToCommonOrHide(string commonUrl) =>
-        $"if(!this.dataset.triedCommon){{this.dataset.triedCommon='1';this.src='{commonUrl}';}}else{{this.style.display='none';if(this.parentElement){{this.parentElement.classList.remove('has-art','has-deco-art');}}if(this.previousElementSibling&&this.previousElementSibling.tagName==='SPAN')this.previousElementSibling.style.display='';}}";
+        $"if(!this.dataset.triedCommon){{this.dataset.triedCommon='1';this.src='{commonUrl}';}}else{{delete this.dataset.artOk;this.style.display='none';if(this.parentElement){{this.parentElement.classList.remove('has-art','has-deco-art');}}if(this.previousElementSibling&&this.previousElementSibling.tagName==='SPAN')this.previousElementSibling.style.display='';}}";
 
     public const string HideImgOnError =
-        "this.style.display='none';if(this.parentElement){this.parentElement.classList.remove('has-art','has-deco-art');}if(this.previousElementSibling&&this.previousElementSibling.tagName==='SPAN')this.previousElementSibling.style.display='';";
+        "delete this.dataset.artOk;this.style.display='none';if(this.parentElement){this.parentElement.classList.remove('has-art','has-deco-art');}if(this.previousElementSibling&&this.previousElementSibling.tagName==='SPAN')this.previousElementSibling.style.display='';";
 
     // =========================================================================
     // 2. TÀI NGUYÊN RIÊNG CỦA PHE MÈO (wwwroot/models/cat/ui/)

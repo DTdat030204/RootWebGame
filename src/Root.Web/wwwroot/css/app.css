@@ -851,7 +851,7 @@ button.card:disabled { cursor: default; opacity: .92; }
     display: flex; align-items: center; gap: 7px; 
 }
 .cm-icon {
-    position: relative; width: 26px; height: 26px; border-radius: 50%;
+    position: relative; width: 32px; height: 32px; border-radius: 50%;
     background: #2b1a0c; border: 2px solid #140c05;
     display: grid; place-items: center; overflow: hidden; flex-shrink: 0;
 }
@@ -891,7 +891,7 @@ button.card:disabled { cursor: default; opacity: .92; }
     pointer-events: auto;
 }
 .cat-sun-rays {
-    position: absolute; right: -18px; top: -22px;
+    position: absolute; right: -18px; top: -22  px;
     width: 86px; height: 86px; border-radius: 50%;
     background: radial-gradient(circle, rgba(255, 241, 140, .92) 32%, rgba(247, 192, 56, .45) 58%, transparent 72%);
     pointer-events: none; z-index: 0;
@@ -2806,32 +2806,47 @@ button.card:disabled { cursor: default; opacity: .92; }
 .has-art.selected,
 .has-art.cancel-mode,
 .has-art.end-mode,
-.has-art:disabled {
+.has-art:disabled,
+*:has(> span + img[data-art-ok="1"]),
+*:has(> span + img[data-art-ok="1"]):hover:not(:disabled),
+*:has(> span + img[data-art-ok="1"]).active,
+*:has(> span + img[data-art-ok="1"]).selected,
+*:has(> span + img[data-art-ok="1"]).cancel-mode,
+*:has(> span + img[data-art-ok="1"]).end-mode,
+*:has(> span + img[data-art-ok="1"]):disabled {
     background-color: transparent !important;
     background-image: none !important;
     border-color: transparent !important;
     box-shadow: none !important;
 }
-.has-art {
+.has-art,
+*:has(> span + img[data-art-ok="1"]) {
     border-radius: 0 !important;
     overflow: visible !important;
 }
-.has-art > img {
+.has-art > img,
+*:has(> span + img[data-art-ok="1"]) > img {
     inset: 0 !important;
     width: 100% !important;
     height: 100% !important;
     object-fit: contain !important;
 }
 .has-art.active,
-.has-art.selected {
+.has-art.selected,
+*:has(> span + img[data-art-ok="1"]).active,
+*:has(> span + img[data-art-ok="1"]).selected {
     outline: none !important;
     filter: drop-shadow(0 0 8px rgba(255, 226, 102, .95)) brightness(1.08);
 }
 
 .cat-sun-rays.has-deco-art,
 .bird-sun-rays.has-deco-art,
-.corvid-gear-bg.has-deco-art {
+.corvid-gear-bg.has-deco-art,
+.cat-sun-rays:has(> img[data-art-ok="1"]),
+.bird-sun-rays:has(> img[data-art-ok="1"]),
+.corvid-gear-bg:has(> img[data-art-ok="1"]) {
     background: transparent !important;
+    border-color: transparent !important;
     box-shadow: none !important;
 }
 
