@@ -36,6 +36,8 @@ public sealed class RoomPeerSession : IDisposable
     public int AppliedSequence => _appliedSequence;
     public int MatchGeneration => _matchGeneration;
 
+    private readonly bool _manualPhaseFlow;
+
     public event Action? StateSynced;
     public event Action<string>? ActionRejected;
 
@@ -48,9 +50,11 @@ public sealed class RoomPeerSession : IDisposable
         IRoomTransport transport,
         int initialPlayers = 2,
         int initialFactionsPerPlayer = 2,
-        int? seed = null)
+        int? seed = null,
+        bool manualPhaseFlow = false)
     {
         _map = map;
+        _manualPhaseFlow = manualPhaseFlow;
         RoomCode = RoomCodeGenerator.Normalize(roomCode) ?? throw new ArgumentException("Mã phòng không hợp lệ.");
         PlayerId = string.IsNullOrWhiteSpace(playerId) ? throw new ArgumentException("Thiếu PlayerId.") : playerId.Trim();
         DisplayName = string.IsNullOrWhiteSpace(displayName) ? PlayerId : displayName.Trim();
@@ -380,7 +384,7 @@ public sealed class RoomPeerSession : IDisposable
 
     private GameEngine CreateFreshLobbyEngine(int seed, string? hostPlayerId)
     {
-        var eng = GameSetup.CreateLobby(_map, _initialPlayers, _initialFactionsPerPlayer, seed: seed);
+        var eng = GameSetup.CreateLobby(_map, _initialPlayers, _initialFactionsPerPlayer, seed: seed, manualPhaseFlow: _manualPhaseFlow);
         eng.State.HostPlayerId = hostPlayerId;
         return eng;
     }

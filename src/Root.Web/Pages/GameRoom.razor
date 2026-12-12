@@ -1367,9 +1367,12 @@
                 InteractionMode.CraftedBattle => "Command Warren: chọn bãi trống có quân của bạn để tấn công miễn phí.",
                 InteractionMode.CraftedMove when _selected is null => "Cobbler: chọn bãi xuất phát để di chuyển miễn phí.",
                 InteractionMode.CraftedMove => $"Cobbler: chọn bãi đích kề để di chuyển {_moveCount} quân.",
-                _ => Engine.CurrentPhase == TurnPhase.Birdsong
-                    ? "Pha Birdsong — chọn hành động hoặc bấm nút chuyển sang Daylight."
-                    : "Hãy chọn một hành động."
+                _ => Engine.CurrentPhase switch
+                {
+                    TurnPhase.Birdsong => "Pha Birdsong — bấm nút lớn góc phải dưới để sang Daylight.",
+                    TurnPhase.Evening => "Pha Evening — đã rút bài & tính điểm. Bấm nút lớn để kết thúc lượt.",
+                    _ => "Hãy chọn một hành động."
+                }
             };
         }
     }

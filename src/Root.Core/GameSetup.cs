@@ -32,7 +32,8 @@ public static class GameSetup
         int playerCount = 2,
         int factionsPerPlayer = 2,
         int? seed = null,
-        IDiceRoller? dice = null)
+        IDiceRoller? dice = null,
+        bool manualPhaseFlow = false)
     {
         var clearings = MapLoader.CreateClearings(map);
         var corners = new[]
@@ -43,7 +44,7 @@ public static class GameSetup
             map.HundredsStartClearing
         }.Distinct().ToList();
 
-        return CreateLobby(clearings, playerCount, factionsPerPlayer, corners, seed, dice);
+        return CreateLobby(clearings, playerCount, factionsPerPlayer, corners, seed, dice, manualPhaseFlow);
     }
 
     public static GameEngine CreateLobby(
@@ -52,12 +53,14 @@ public static class GameSetup
         int factionsPerPlayer = 1,
         IEnumerable<int>? mapCorners = null,
         int? seed = null,
-        IDiceRoller? dice = null)
+        IDiceRoller? dice = null,
+        bool manualPhaseFlow = false)
     {
         var state = new GameState(clearings)
         {
             MatchPhase = MatchPhase.Lobby,
-            RoundNumber = 0
+            RoundNumber = 0,
+            ManualPhaseFlow = manualPhaseFlow
         };
         if (mapCorners is not null)
             state.Setup.MapCornerClearings.AddRange(mapCorners);

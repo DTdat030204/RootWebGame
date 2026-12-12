@@ -597,7 +597,9 @@ public class GameEngine
         }
         AddLog($"— Vòng {State.RoundNumber}: lượt của {State.CurrentTurn} —");
         PublishEvent(new PhaseChangedEvent(State.CurrentTurn, TurnPhase.Birdsong, State.RoundNumber));
-        if (_factions[State.CurrentTurn].OnBirdsong(this)) EnterDaylight();
+        bool autoFinished = _factions[State.CurrentTurn].OnBirdsong(this);
+        // Ở luồng thủ công, Birdsong luôn dừng lại để người chơi thấy pha Birdsong và tự bấm "Sang Daylight".
+        if (autoFinished && !State.ManualPhaseFlow) EnterDaylight();
     }
 
     private void EnterDaylight()
@@ -622,7 +624,8 @@ public class GameEngine
                 EnforceHandLimit(State.CurrentTurn);
                 CheckVictory();
                 if (State.IsGameOver) return;
-                NextFaction();
+                // Ở luồng thủ công, dừng lại ở Evening; bấm thêm 1 lần nữa mới kết thúc lượt.
+                if (!State.ManualPhaseFlow) NextFaction();
                 break;
 
             case TurnPhase.Evening:

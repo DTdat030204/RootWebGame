@@ -65,6 +65,19 @@
         <span class="ab-spacer"></span>
         <button class="btn primary" disabled="@(!Engine.State.Hundreds.MoodChosenThisTurn)" @onclick="OnEndPhase">Xong Birdsong ▶</button>
     }
+    else if (Engine.CurrentPhase == TurnPhase.Birdsong)
+    {
+        <span class="ab-info">☀️ Pha <b>Birdsong</b> của <b>@ShortName(Engine.CurrentTurn)</b> — hiệu ứng đầu lượt đã tự động thực hiện.</span>
+        <span class="ab-spacer"></span>
+        <button class="btn ghost" title="Mở bảng phe đầy đủ" @onclick="OnOpenMyBoard">📋 Bảng phe</button>
+        <button class="btn primary" @onclick="OnEndPhase">Sang Daylight ▶</button>
+    }
+    else if (Engine.CurrentPhase == TurnPhase.Evening)
+    {
+        <span class="ab-info">🌙 Pha <b>Evening</b> của <b>@ShortName(Engine.CurrentTurn)</b> — đã rút bài &amp; tính điểm buổi tối.</span>
+        <span class="ab-spacer"></span>
+        <button class="btn primary" @onclick="OnEndPhase">Kết thúc lượt ▶</button>
+    }
     else if (Engine.CurrentPhase == TurnPhase.Daylight)
     {
         @if (Engine.CurrentTurn != FactionId.LizardCult)
@@ -187,7 +200,7 @@
 
         <span class="ab-spacer"></span>
         <button class="btn ghost" title="Mở bảng phe đầy đủ (Craft, Bộ trưởng, Garden...)" @onclick="OnOpenMyBoard">📋 Bảng phe</button>
-        <button class="btn primary" @onclick="OnEndPhase">Kết thúc lượt ▶</button>
+        <button class="btn primary" @onclick="OnEndPhase">Sang Evening ▶</button>
     }
 </nav>
 

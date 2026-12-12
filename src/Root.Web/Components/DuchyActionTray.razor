@@ -198,7 +198,7 @@
 
         @* Phần bên phải: Ô vuông lớn Bỏ qua (Birdsong→Daylight / Daylight→Night) hoặc Hủy X *@
         <button class="duchy-big-slot @(IsCancelState ? "cancel-mode" : "end-mode")"
-                disabled="@(!CanAct)"
+                disabled="@(!CanAdvance)"
                 title="@(IsCancelState ? "Hủy hành động đang chọn" : FactionTheme.PhaseAdvanceAlt(Engine.CurrentPhase))"
                 @onclick="OnBigSlotClicked">
             @if (IsCancelState)
@@ -208,21 +208,13 @@
                      onload="@FactionTheme.HideFallbackOnLoad"
                      onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.Common.ActCancel)" />
             }
-            else if (Engine.CurrentPhase == TurnPhase.Birdsong)
-            {
-                <span class="cbs-skip-icon">☀️<span class="arr">➡</span></span>
-                <img src="@FactionTheme.PhaseAdvanceIconUrl(FactionId.UndergroundDuchy, TurnPhase.Birdsong)"
-                     alt="Sang Daylight"
-                     onload="@FactionTheme.HideFallbackOnLoad"
-                     onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.Common.ActToDaylight)" />
-            }
             else
             {
-                <span class="cbs-skip-icon">🌙<span class="arr">➡</span></span>
-                <img src="@FactionTheme.PhaseAdvanceIconUrl(FactionId.UndergroundDuchy, TurnPhase.Daylight)"
-                     alt="Sang Evening / Kết thúc lượt"
+                <span class="cbs-skip-icon">@FactionTheme.PhaseAdvanceEmoji(Engine.CurrentPhase)<span class="arr">➡</span></span>
+                <img src="@FactionTheme.PhaseAdvanceIconUrl(FactionId.UndergroundDuchy, Engine.CurrentPhase)"
+                     alt="@FactionTheme.PhaseAdvanceAlt(Engine.CurrentPhase)"
                      onload="@FactionTheme.HideFallbackOnLoad"
-                     onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.Common.ActToEvening)" />
+                     onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.PhaseAdvanceCommonUrl(Engine.CurrentPhase))" />
             }
         </button>
     </div>
@@ -259,10 +251,13 @@
     private int BurrowWarriors => Engine.Board.Burrow.Warriors[FactionId.UndergroundDuchy];
 
     private bool CanAct =>
+        CanAdvance &&
+        Engine.CurrentPhase == TurnPhase.Daylight;
+
+    private bool CanAdvance =>
         CanControl &&
         Engine.MatchPhase == MatchPhase.InProgress &&
         Engine.CurrentTurn == FactionId.UndergroundDuchy &&
-        Engine.CurrentPhase == TurnPhase.Daylight &&
         !Engine.State.IsGameOver;
 
     private bool IsCancelState => Mode != InteractionMode.None || _choosingMayorCopy;
@@ -342,7 +337,7 @@
 
     private async Task OnBigSlotClicked()
     {
-        if (!CanAct) return;
+        if (!CanAdvance) return;
         if (IsCancelState)
         {
             _choosingMayorCopy = false;

@@ -122,7 +122,8 @@ public sealed class GameSession : IDisposable
                 isHost,
                 _transport,
                 initialPlayers: 2,
-                initialFactionsPerPlayer: 2);
+                initialFactionsPerPlayer: 2,
+                manualPhaseFlow: true);
 
             RoomSession.StateSynced += OnRoomStateSynced;
             RoomSession.ActionRejected += OnRoomActionRejected;
@@ -216,7 +217,7 @@ public sealed class GameSession : IDisposable
     {
         if (MapDefinition is null) return;
         DetachCurrentEngines();
-        _localEngine = GameSetup.CreateLobby(MapDefinition, playerCount, factionsPerPlayer);
+        _localEngine = GameSetup.CreateLobby(MapDefinition, playerCount, factionsPerPlayer, manualPhaseFlow: true);
         _localEngine.DomainEventPublished += OnDomainEvent;
         LastError = null;
     }

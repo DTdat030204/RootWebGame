@@ -282,16 +282,34 @@ public static class FactionTheme
         _ => Common.PhaseDaylight
     };
     public static string CancelIconUrl(FactionId f) => $"models/{Folder(f)}/ui/act_cancel.png";
-    public static string PhaseAdvanceIconUrl(FactionId f, TurnPhase phase) =>
-        phase == TurnPhase.Birdsong
-            ? $"models/{Folder(f)}/ui/act_to_daylight.png"
-            : $"models/{Folder(f)}/ui/act_to_evening.png";
+    public static string PhaseAdvanceIconUrl(FactionId f, TurnPhase phase) => phase switch
+    {
+        TurnPhase.Birdsong => $"models/{Folder(f)}/ui/act_to_daylight.png",
+        TurnPhase.Daylight => $"models/{Folder(f)}/ui/act_to_evening.png",
+        _ => $"models/{Folder(f)}/ui/act_end_turn.png"
+    };
 
-    public static string PhaseAdvanceCommonUrl(TurnPhase phase) =>
-        phase == TurnPhase.Birdsong ? Common.ActToDaylight : Common.ActToEvening;
+    public static string PhaseAdvanceCommonUrl(TurnPhase phase) => phase switch
+    {
+        TurnPhase.Birdsong => Common.ActToDaylight,
+        TurnPhase.Daylight => Common.ActToEvening,
+        _ => Common.ActEndTurn
+    };
 
-    public static string PhaseAdvanceAlt(TurnPhase phase) =>
-        phase == TurnPhase.Birdsong ? "Sang Daylight" : "Sang Evening / Kết thúc lượt";
+    public static string PhaseAdvanceAlt(TurnPhase phase) => phase switch
+    {
+        TurnPhase.Birdsong => "Sang Daylight: Kết thúc Birdsong và bắt đầu hành động ban ngày",
+        TurnPhase.Daylight => "Sang Evening: Kết thúc Daylight, rút bài & tính điểm buổi tối",
+        _ => "Kết thúc lượt: Chuyển lượt sang phe kế tiếp"
+    };
+
+    /// <summary>Emoji tạm cho nút lớn chuyển pha khi chưa có ảnh.</summary>
+    public static string PhaseAdvanceEmoji(TurnPhase phase) => phase switch
+    {
+        TurnPhase.Birdsong => "☀️",
+        TurnPhase.Daylight => "🌙",
+        _ => "⏭"
+    };
 
     public static string WarriorFallbackEmoji(FactionId f) => f switch
     {

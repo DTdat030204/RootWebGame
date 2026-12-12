@@ -276,6 +276,14 @@ public sealed class GameState
     public FactionId CurrentTurn { get; set; }
     public TurnPhase CurrentPhase { get; set; } = TurnPhase.Birdsong;
     public MatchPhase MatchPhase { get; set; } = MatchPhase.InProgress;
+
+    /// <summary>
+    /// Bật luồng pha thủ công (dùng cho giao diện chơi thật):
+    /// - Birdsong luôn dừng lại (hiệu ứng tự động như Sawmill sinh gỗ vẫn chạy) cho tới khi người chơi bấm "Sang Daylight".
+    /// - Kết thúc Daylight chỉ chuyển sang Evening (rút bài, ghi điểm) và dừng lại; bấm thêm 1 lần nữa mới qua lượt phe kế tiếp.
+    /// Tắt (mặc định) thì giữ hành vi tự động cũ để các bài test nhanh không bị ảnh hưởng.
+    /// </summary>
+    public bool ManualPhaseFlow { get; set; }
     public SetupState Setup { get; } = new();
     public int RoundNumber { get; set; } = 1;
 

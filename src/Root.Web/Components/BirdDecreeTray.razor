@@ -110,21 +110,13 @@
                      onload="@FactionTheme.HideFallbackOnLoad"
                      onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.Common.ActCancel)" />
             }
-            else if (Engine.CurrentPhase == TurnPhase.Birdsong)
-            {
-                <span class="cbs-skip-icon">☀️<span class="arr">➡</span></span>
-                <img src="@FactionTheme.PhaseAdvanceIconUrl(FactionId.EyrieDynasty, TurnPhase.Birdsong)"
-                     alt="Sang Daylight"
-                     onload="@FactionTheme.HideFallbackOnLoad"
-                     onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.Common.ActToDaylight)" />
-            }
             else
             {
-                <span class="bird-play-arrow">▶</span>
-                <img src="@FactionTheme.PhaseAdvanceIconUrl(FactionId.EyrieDynasty, TurnPhase.Daylight)"
-                     alt="Sang Evening / Kết thúc lượt"
+                <span class="cbs-skip-icon">@FactionTheme.PhaseAdvanceEmoji(Engine.CurrentPhase)<span class="arr">➡</span></span>
+                <img src="@FactionTheme.PhaseAdvanceIconUrl(FactionId.EyrieDynasty, Engine.CurrentPhase)"
+                     alt="@FactionTheme.PhaseAdvanceAlt(Engine.CurrentPhase)"
                      onload="@FactionTheme.HideFallbackOnLoad"
-                     onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.Common.ActToEvening)" />
+                     onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.PhaseAdvanceCommonUrl(Engine.CurrentPhase))" />
             }
         </button>
     </div>
@@ -178,7 +170,7 @@
             if (!CanControl || !IsMyTurn) return false;
             if (IsCancelState) return true;
             if (Phase == TurnPhase.Birdsong) return Eyrie.CardsAddedThisTurn >= 1 || Eyrie.Hand.Count == 0;
-            return Phase == TurnPhase.Daylight;
+            return Phase is TurnPhase.Daylight or TurnPhase.Evening;
         }
     }
 
@@ -192,8 +184,10 @@
                 return Eyrie.CardsAddedThisTurn >= 1
                     ? "Xong Birdsong — Bắt đầu thực thi Sắc lệnh (Daylight)"
                     : "Cần đưa ít nhất 1 lá bài vào Decree trước khi sang Daylight";
+            if (Phase == TurnPhase.Evening)
+                return "Kết thúc lượt: Chuyển lượt sang phe kế tiếp";
             return Eyrie.DecreeCompleted
-                ? "Hoàn tất Sắc lệnh — Kết thúc lượt nhận điểm Roosts!"
+                ? "Sang Evening: Hoàn tất Sắc lệnh, nhận điểm Roost & rút bài"
                 : "Bỏ qua phần Sắc lệnh còn lại (Cảnh báo: sẽ kích hoạt Vỡ trận TURMOIL!)";
         }
     }

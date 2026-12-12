@@ -214,7 +214,7 @@
             </div>
 
             <button class="corvid-big-slot @(IsCancelState ? "cancel-mode" : "end-mode")"
-                    disabled="@(!CanAct)"
+                    disabled="@(!CanAdvance)"
                     title="@(IsCancelState ? "Hủy hành động đang chọn" : FactionTheme.PhaseAdvanceAlt(Engine.CurrentPhase))"
                     @onclick="OnBigSlotClicked">
                 @if (IsCancelState)
@@ -224,21 +224,13 @@
                          onload="@FactionTheme.HideFallbackOnLoad"
                          onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.Common.ActCancel)" />
                 }
-                else if (Engine.CurrentPhase == TurnPhase.Birdsong)
-                {
-                    <span class="cbs-skip-icon">☀️<span class="arr">➡</span></span>
-                    <img src="@FactionTheme.PhaseAdvanceIconUrl(FactionId.CorvidConspiracy, TurnPhase.Birdsong)"
-                         alt="Sang Daylight"
-                         onload="@FactionTheme.HideFallbackOnLoad"
-                         onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.Common.ActToDaylight)" />
-                }
                 else
                 {
-                    <span class="cbs-skip-icon">🌙<span class="arr">➡</span></span>
-                    <img src="@FactionTheme.PhaseAdvanceIconUrl(FactionId.CorvidConspiracy, TurnPhase.Daylight)"
-                         alt="Sang Evening / Kết thúc lượt"
+                    <span class="cbs-skip-icon">@FactionTheme.PhaseAdvanceEmoji(Engine.CurrentPhase)<span class="arr">➡</span></span>
+                    <img src="@FactionTheme.PhaseAdvanceIconUrl(FactionId.CorvidConspiracy, Engine.CurrentPhase)"
+                         alt="@FactionTheme.PhaseAdvanceAlt(Engine.CurrentPhase)"
                          onload="@FactionTheme.HideFallbackOnLoad"
-                         onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.Common.ActToEvening)" />
+                         onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.PhaseAdvanceCommonUrl(Engine.CurrentPhase))" />
                 }
             </button>
         </div>
@@ -273,10 +265,13 @@
     private CorvidState Corvid => Engine.State.Corvid;
 
     private bool CanAct =>
+        CanAdvance &&
+        Engine.CurrentPhase == TurnPhase.Daylight;
+
+    private bool CanAdvance =>
         CanControl &&
         Engine.MatchPhase == MatchPhase.InProgress &&
         Engine.CurrentTurn == FactionId.CorvidConspiracy &&
-        Engine.CurrentPhase == TurnPhase.Daylight &&
         !Engine.State.IsGameOver;
 
     private bool IsCancelState => Mode != InteractionMode.None;
@@ -347,7 +342,7 @@
 
     private async Task OnBigSlotClicked()
     {
-        if (!CanAct) return;
+        if (!CanAdvance) return;
         if (IsCancelState)
             await ModeChanged.InvokeAsync(InteractionMode.None);
         else
