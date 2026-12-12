@@ -22,9 +22,11 @@ Bạn chỉ cần chép file `.png` vào đây **1 lần duy nhất** là mọi 
 | `act_to_daylight.png` | Icon nút lớn **Chuyển từ Birdsong → Daylight** (nếu muốn riêng cho từng phe thì đặt trong `models/<phe>/ui/act_to_daylight.png`) |
 | `act_to_evening.png` | Icon nút lớn **Chuyển từ Daylight → Evening / Kết thúc lượt** (hoặc đặt riêng trong `models/<phe>/ui/act_to_evening.png`) |
 | `act_cancel.png` | Icon **Dấu đỏ `X` Hủy hành động** ở ô vuông lớn góc phải dưới |
-| `phase_birdsong.png` | Hình **Mặt trời / Biểu tượng pha Birdsong** (tự xoay tròn phía trên nút đếm Action) |
-| `phase_daylight.png` | Hình **Mặt trời / Biểu tượng pha Daylight** (tự xoay tròn phía trên nút đếm Action) |
-| `phase_evening.png` | Hình **Mặt trăng / Biểu tượng pha Evening** (tự xoay tròn phía trên nút đếm Action) |
+| `phase_birdsong.png` | Hình **Mặt trời / Biểu tượng pha Birdsong** (tự xoay tròn đằng sau khung phải dưới của mọi phe) |
+| `phase_daylight.png` | Hình **Mặt trời / Biểu tượng pha Daylight** (tự xoay tròn đằng sau khung phải dưới của mọi phe) |
+| `phase_evening.png` | Hình **Mặt trăng / Biểu tượng pha Evening** (tự xoay tròn đằng sau khung phải dưới của mọi phe) |
+| `banner_scroll_bg.png` | **Cuộn da thông báo trên đỉnh màn hình** (Hình 1: chữ đen thông báo lượt đối thủ, nhắc chọn hành động & báo lỗi — tự cắt viền thừa + 9-slice co giãn cho mọi độ dài câu) |
+| `tooltip_parchment_bg.png` | **Khung da giải thích khi rê chuột lâu vào icon** (Hình 2 & Hình 3: chữ đen — tự cắt viền thừa + 9-slice co giãn cho mọi độ dài câu từ 1 chữ đến nhiều dòng) |
 | `card_back.png` | Hình mặt lưng lá bài úp |
 
 ## 3. Icon 7 trang bị chế tạo (`Crafted Items`)

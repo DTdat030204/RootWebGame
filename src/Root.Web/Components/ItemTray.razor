@@ -1,27 +1,42 @@
-@* Khay ô trang bị góc phải dưới cho các phe còn lại (tự động hiển thị huy hiệu đếm số lượt Action còn lại trong ngày cho các phe có ActionsRemaining) *@
-<div class="item-tray faction-@Faction" style="background-image:url('@FactionTheme.TrayUrl(Faction)')">
-    @if (ActionsRemaining is int rem)
-    {
-        <div class="generic-action-counter" title="Số lượt hành động còn lại trong ngày">
-            @rem
+@* Khay ô trang bị góc phải dưới cho các phe còn lại (Chuột Lửa, Thằn Lằn...):
+   cũng có đủ biểu tượng Mặt trời / Mặt trăng 3 pha xoay tròn nằm ĐẰNG SAU khung và ô đếm Action vuông bên trái *@
+<div class="item-tray-wrap">
+    <div class="tray-stage">
+        <div class="tray-phase-behind" title="Pha hiện tại: @CurrentPhase">
+            <div class="cat-sun-rays">
+                <img src="@FactionTheme.PhaseSunIconUrl(Faction, CurrentPhase)" alt=""
+                     onload="@FactionTheme.HideFallbackOnLoad"
+                     onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.PhaseSunCommonUrl(CurrentPhase))" />
+            </div>
         </div>
-    }
-    <div class="item-grid">
-        @for (int i = 0; i < SlotCount; i++)
-        {
-            if (i < Items.Count)
+
+        <div class="item-tray faction-@Faction" style="background-image:url('@FactionTheme.TrayUrl(Faction)')">
+            @if (ActionsRemaining is int rem)
             {
-                var item = Items[i];
-                <div class="item-slot filled" title="Trang bị: @item">
-                    <span class="item-emoji">@FactionTheme.ItemEmoji(item)</span>
-                    <img src="@FactionTheme.ItemIconUrl(item)" alt="@item" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
+                <div class="generic-action-counter" title="Số lượt hành động còn lại trong ngày">
+                    @rem
                 </div>
             }
-            else
-            {
-                <div class="item-slot" title="Ô trang bị trống"></div>
-            }
-        }
+            <div class="item-grid">
+                @for (int i = 0; i < SlotCount; i++)
+                {
+                    if (i < Items.Count)
+                    {
+                        var item = Items[i];
+                        <div class="item-slot filled" title="Trang bị: @item">
+                            <span class="item-emoji">@FactionTheme.ItemEmoji(item)</span>
+                            <img src="@FactionTheme.ItemIconUrl(item)" alt="@item"
+                                 onload="@FactionTheme.HideFallbackOnLoad"
+                                 onerror="@FactionTheme.HideImgOnError" />
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="item-slot" title="Ô trang bị trống"></div>
+                    }
+                }
+            </div>
+        </div>
     </div>
 </div>
 
@@ -29,6 +44,7 @@
     [Parameter, EditorRequired] public IReadOnlyList<ItemType> Items { get; set; } = Array.Empty<ItemType>();
     [Parameter] public FactionId Faction { get; set; }
     [Parameter] public int? ActionsRemaining { get; set; }
+    [Parameter] public TurnPhase CurrentPhase { get; set; } = TurnPhase.Daylight;
 
     private int SlotCount => Math.Max(6, (Items.Count + 2) / 3 * 3);
 }

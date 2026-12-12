@@ -125,23 +125,24 @@
         </div>
     }
 
-    @* Khung chính 7 ô: 6 ô nhỏ bên trái + 1 ô lớn bên phải + Mặt trời đếm số Action *@
-    <div class="cat-action-tray @(!CanAct ? "locked" : "")"
-         style="background-image:url('@FactionTheme.Cat.ActionTrayBg')">
-
-        @* Bộ đếm Action hình vuông không viền đen nằm bên trái trên (đối xứng với Mặt trời ở bên phải trên) *@
-        <div class="cat-action-count" title="Số lượt hành động còn lại trong Daylight">
-            @Cat.ActionsRemaining@(Cat.HasPendingMarchMove ? "+" : "")
-        </div>
-
-        @* Biểu tượng Mặt trời / Pha xoay tròn nằm thoáng ở góc phải trên *@
-        <div class="cat-sun-wrap" title="Pha hiện tại: @Engine.CurrentPhase">
+    @* Stage bọc riêng: Mặt trời / Trăng 3 pha xoay tròn nằm ĐẰNG SAU khung hành động bên phải *@
+    <div class="tray-stage">
+        <div class="tray-phase-behind" title="Pha hiện tại: @Engine.CurrentPhase">
             <div class="cat-sun-rays">
                 <img src="@FactionTheme.PhaseSunIconUrl(FactionId.MarquiseCat, Engine.CurrentPhase)" alt=""
                      onload="@FactionTheme.HideFallbackOnLoad"
                      onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.PhaseSunCommonUrl(Engine.CurrentPhase))" />
             </div>
         </div>
+
+        @* Khung chính 7 ô: 6 ô nhỏ bên trái + 1 ô lớn bên phải *@
+        <div class="cat-action-tray @(!CanAct ? "locked" : "")"
+             style="background-image:url('@FactionTheme.Cat.ActionTrayBg')">
+
+            @* Bộ đếm Action hình vuông không viền đen nằm bên trái trên (đối xứng với Mặt trời ở bên phải trên) *@
+            <div class="cat-action-count" title="Số lượt hành động còn lại trong Daylight">
+                @Cat.ActionsRemaining@(Cat.HasPendingMarchMove ? "+" : "")
+            </div>
 
         @* Lưới 6 ô vuông nhỏ (2 hàng x 3 cột) *@
         <div class="cat-small-grid">
@@ -233,6 +234,7 @@
                      onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.Common.ActToEvening)" />
             }
         </button>
+    </div>
     </div>
 </div>
 

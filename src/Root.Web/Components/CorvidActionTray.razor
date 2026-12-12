@@ -2,26 +2,15 @@
    - Bên trái vạch kẻ dọc: 4 ô vuông (2x2) gồm Đặt Plot (kèm số nhỏ quân Quạ cần bỏ), Move, Battle, Trick (tráo Plot).
    - Bên phải vạch kẻ dọc: ô Exert (+1 Action) + Ô vuông lớn (Bỏ qua / Hủy X) + Vòng tròn bánh răng đếm số lượt Action còn lại ở phía trên. *@
 <div class="corvid-tray-wrap">
-    @* Nút nhanh Lật Plot (Flip) và Tuyển quân (Recruit) đầu pha Daylight khi có điều kiện *@
-    @if (CanAct && (FlippablePlotCount > 0 || CanRecruitByCard))
+    @* Nút nhanh Lật Plot (Flip) đầu pha Daylight khi có Plot úp mặt tại bãi có quân Quạ *@
+    @if (CanAct && FlippablePlotCount > 0)
     {
         <div class="corvid-top-tools">
-            @if (FlippablePlotCount > 0)
-            {
-                <button class="corvid-tool-btn @(Mode == InteractionMode.FlipPlot ? "active" : "")"
-                        title="Lật ngửa Plot úp mặt tại bãi có quân Quạ để ghi điểm & kích hoạt hiệu ứng (Miễn phí Action)"
-                        @onclick="() => ToggleMode(InteractionMode.FlipPlot)">
-                    💥 Lật Plot (@FlippablePlotCount)
-                </button>
-            }
-            @if (CanRecruitByCard)
-            {
-                <button class="corvid-tool-btn @(Mode == InteractionMode.Recruit ? "active" : "")"
-                        title="Bỏ 1 lá bài trên tay để đặt 1 quân Quạ vào mọi bãi cùng chất (1 lần/lượt, miễn phí Action)"
-                        @onclick="() => ToggleMode(InteractionMode.Recruit)">
-                    🐦‍⬛ Tuyển quân
-                </button>
-            }
+            <button class="corvid-tool-btn @(Mode == InteractionMode.FlipPlot ? "active" : "")"
+                    title="Lật Plot: Lật ngửa Plot úp mặt tại bãi có quân Quạ để ghi điểm & kích hoạt hiệu ứng (Miễn phí Action)"
+                    @onclick="() => ToggleMode(InteractionMode.FlipPlot)">
+                💥 Lật Plot (@FlippablePlotCount)
+            </button>
         </div>
     }
 
@@ -141,21 +130,23 @@
         </div>
     }
 
-    @* Khung tím chính: Nửa trái 4 nút (2x2) | Vạch chia dọc | Nửa phải (Exert + Ô vuông lớn + Đếm Action) *@
-    <div class="corvid-action-tray @(!CanAct ? "locked" : "")"
-         style="background-image:url('@FactionTheme.Corvid.ActionTrayBg')">
-
-        @* Bộ đếm Action hình vuông không viền đen nằm bên trái trên (đối xứng với bánh răng ở bên phải trên) *@
-        <div class="corvid-action-count" title="Số lượt hành động còn lại trong ngày (Daylight)">
-            @Corvid.ActionsRemaining
-        </div>
-
-        @* Huy hiệu bánh răng / pha ở góc phải trên (không bị bộ đếm che) *@
-        <div class="corvid-counter-wrap" title="Pha hiện tại: @Engine.CurrentPhase">
-            <div class="corvid-gear-bg">
-                <img src="@FactionTheme.Corvid.ActionCounterBg" alt="" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
+    @* Stage bọc riêng: Mặt trời / Trăng xoay theo 3 pha nằm ĐẰNG SAU khung tím của Quạ *@
+    <div class="tray-stage">
+        <div class="tray-phase-behind" title="Pha hiện tại: @Engine.CurrentPhase">
+            <div class="cat-sun-rays">
+                <img src="@FactionTheme.PhaseSunIconUrl(FactionId.CorvidConspiracy, Engine.CurrentPhase)" alt=""
+                     onload="@FactionTheme.HideFallbackOnLoad"
+                     onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.PhaseSunCommonUrl(Engine.CurrentPhase))" />
             </div>
         </div>
+
+        <div class="corvid-action-tray @(!CanAct ? "locked" : "")"
+             style="background-image:url('@FactionTheme.Corvid.ActionTrayBg')">
+
+            @* Bộ đếm Action hình vuông không viền đen nằm bên trái trên *@
+            <div class="corvid-action-count" title="Số lượt hành động còn lại trong ngày (Daylight)">
+                @Corvid.ActionsRemaining
+            </div>
 
         @* Nửa bên trái vạch dọc: 4 ô hành động (2x2) *@
         <div class="corvid-left-grid">
@@ -200,15 +191,27 @@
         @* Đường thẳng kẻ dọc chia rõ 2 nửa khung *@
         <div class="corvid-tray-divider"></div>
 
-        @* Nửa bên phải vạch dọc: Nút Exert + Nút vuông to Bỏ qua / Hủy X *@
+        @* Nửa bên phải vạch dọc: Cột dọc 2 ô (Tuyển quân act_corvid xếp trên Exert act_exert) + Nút vuông to Bỏ qua / Hủy X *@
         <div class="corvid-right-group">
-            <button class="corvid-act-slot exert-slot"
-                    disabled="@(!CanExert)"
-                    title="@ExertTooltip"
-                    @onclick="ExecuteExert">
-                <span class="cas-fb">🐦‍⬛<small>+</small></span>
-                <img src="@FactionTheme.Corvid.ActExert" alt="Exert" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
-            </button>
+            <div class="corvid-mid-col">
+                <button class="corvid-act-slot @(Mode == InteractionMode.Recruit ? "active" : "")"
+                        disabled="@(!CanAct || !CanRecruitByCard)"
+                        title="Recruit (Tuyển quân Quạ): Bỏ 1 lá bài trên tay để đặt 1 quân Quạ vào mọi bãi cùng chất (1 lần/lượt, miễn phí Action)"
+                        @onclick="() => ToggleMode(InteractionMode.Recruit)">
+                    <span class="cas-fb">🐦‍⬛</span>
+                    <img src="@FactionTheme.Corvid.ActCorvid" alt="Recruit"
+                         onload="@FactionTheme.HideFallbackOnLoad"
+                         onerror="@FactionTheme.FallbackToCommonOrHide("models/corvid/ui/art_corvid.png")" />
+                </button>
+
+                <button class="corvid-act-slot exert-slot"
+                        disabled="@(!CanExert)"
+                        title="@ExertTooltip"
+                        @onclick="ExecuteExert">
+                    <span class="cas-fb">🐦‍⬛<small>+</small></span>
+                    <img src="@FactionTheme.Corvid.ActExert" alt="Exert" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
+                </button>
+            </div>
 
             <button class="corvid-big-slot @(IsCancelState ? "cancel-mode" : "end-mode")"
                     disabled="@(!CanAct)"
@@ -239,6 +242,7 @@
                 }
             </button>
         </div>
+    </div>
     </div>
 </div>
 

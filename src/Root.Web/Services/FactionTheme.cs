@@ -50,6 +50,8 @@ public static class FactionTheme
         public const string ScoreTileBg = "models/common/ui/score_tile_bg.png";
         public const string ScoreLaurel = "models/common/ui/score_laurel.png";
         public const string ScoreCurrentFrame = "models/common/ui/score_current_frame.png";
+        public const string BannerScrollBg = "models/common/ui/banner_scroll_bg.png";
+        public const string TooltipParchmentBg = "models/common/ui/tooltip_parchment_bg.png";
 
         public static string SuitIconUrl(Suit suit) => suit switch
         {
@@ -172,6 +174,7 @@ public static class FactionTheme
         public const string ActPlot = "models/corvid/ui/act_plot.png";
         public const string ActTrick = "models/corvid/ui/act_trick.png";
         public const string ActExert = "models/corvid/ui/act_exert.png";
+        public const string ActCorvid = "models/corvid/ui/act_corvid.png";
 
         public const string BoardBg = "models/corvid/ui/board_bg.png";
         public const string TraitExposure = "models/corvid/ui/trait_exposure.png";

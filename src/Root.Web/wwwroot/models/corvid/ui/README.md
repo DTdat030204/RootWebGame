@@ -21,7 +21,8 @@ Toàn bộ giao diện riêng của **Corvid Conspiracy (Tộc Quạ)** trỏ tr
 | `action_counter_bg.png` | Hình bánh răng phía sau vòng tròn tím đếm số lượt Action còn lại trong ngày |
 | `act_plot.png` | Ô bên trái 1 (Quạ trong thùng) — **Đặt Plot**: có số tròn tím nhỏ báo số quân Quạ cần bỏ (`1, 2, 3...`) |
 | `act_trick.png` | Ô bên trái 4 (Hai thùng đổi chỗ) — **Trick**: tráo vị trí 2 Plot trên bàn cờ |
-| `act_exert.png` | Ô bên phải vạch dọc (Đầu quạ thở dốc) — **Exert**: nhận ngay `+1 Action` trong ngày (bỏ qua rút bài Evening) |
+| `act_corvid.png` | Ô trên bên phải vạch dọc (xếp ngay trên `act_exert.png`, hỗ trợ fallback tên `art_corvid.png`) — **Tuyển quân Quạ (Recruit)** |
+| `act_exert.png` | Ô dưới bên phải vạch dọc (Đầu quạ thở dốc) — **Exert**: nhận ngay `+1 Action` trong ngày (bỏ qua rút bài Evening) |
 
 ## 3. Bảng chơi chung đầy đủ của Phe Quạ (Hình 3)
 | Tên file trong `models/corvid/ui/` | Ý nghĩa / Vị trí sử dụng |

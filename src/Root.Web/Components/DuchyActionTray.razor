@@ -127,23 +127,23 @@
         </div>
     }
 
-    @* Khung chính kẻ caro đỏ-vàng: 5 ô bên trái | Vạch chia dọc | Ô vuông lớn bên phải *@
-    <div class="duchy-action-tray @(!CanAct ? "locked" : "")"
-         style="background-image:url('@FactionTheme.Duchy.ActionTrayBg')">
-
-        @* Bộ đếm Action hình vuông không viền đen nằm bên trái trên (đối xứng với Mặt trời ở bên phải trên) *@
-        <div class="duchy-action-counter" title="Số lượt hành động Quốc hội còn lại trong ngày">
-            @TotalRemainingActionsLabel
-        </div>
-
-        @* Biểu tượng Mặt trời / Pha xoay tròn ở góc phải trên *@
-        <div class="cat-sun-wrap" title="Pha hiện tại: @Engine.CurrentPhase">
+    <div class="tray-stage">
+        <div class="tray-phase-behind" title="Pha hiện tại: @Engine.CurrentPhase">
             <div class="cat-sun-rays">
                 <img src="@FactionTheme.PhaseSunIconUrl(FactionId.UndergroundDuchy, Engine.CurrentPhase)" alt=""
                      onload="@FactionTheme.HideFallbackOnLoad"
                      onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.PhaseSunCommonUrl(Engine.CurrentPhase))" />
             </div>
         </div>
+
+        @* Khung chính kẻ caro đỏ-vàng: 5 ô bên trái | Vạch chia dọc | Ô vuông lớn bên phải *@
+        <div class="duchy-action-tray @(!CanAct ? "locked" : "")"
+             style="background-image:url('@FactionTheme.Duchy.ActionTrayBg')">
+
+            @* Bộ đếm Action hình vuông không viền đen nằm bên trái trên (đối xứng với Mặt trời ở bên phải trên) *@
+            <div class="duchy-action-counter" title="Số lượt hành động Quốc hội còn lại trong ngày">
+                @TotalRemainingActionsLabel
+            </div>
 
         @* 5 icon hành động bên trái (3 trên + 2 dưới): Build, Recruit, Move, Battle, Tunnel *@
         <div class="duchy-left-grid">
@@ -225,6 +225,7 @@
                      onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.Common.ActToEvening)" />
             }
         </button>
+    </div>
     </div>
 </div>
 

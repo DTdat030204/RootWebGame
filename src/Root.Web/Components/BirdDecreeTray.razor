@@ -48,18 +48,18 @@
         </div>
     }
 
-    <div class="bird-decree-tray @(!CanControl || !IsMyTurn ? "locked" : "")"
-         style="background-image:url('@FactionTheme.Bird.MiniDecreeBg')">
-
-        @* Mặt trời toả sáng phía sau góc phải trên khi đang trong lượt của Chim *@
-        @if (IsMyTurn)
-        {
+    <div class="tray-stage">
+        @* Mặt trời / Trăng xoay nằm ĐẰNG SAU (z-index: 0) bị khung xanh của Chim đè lên *@
+        <div class="tray-phase-behind" title="Pha hiện tại: @Engine.CurrentPhase">
             <div class="bird-sun-rays">
                 <img src="@FactionTheme.PhaseSunIconUrl(FactionId.EyrieDynasty, Engine.CurrentPhase)" alt=""
                      onload="@FactionTheme.HideFallbackOnLoad"
                      onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.PhaseSunCommonUrl(Engine.CurrentPhase))" />
             </div>
-        }
+        </div>
+
+        <div class="bird-decree-tray @(!CanControl || !IsMyTurn ? "locked" : "")"
+             style="background-image:url('@FactionTheme.Bird.MiniDecreeBg')">
 
         @* 4 cột Sắc lệnh: con dấu tròn xanh ở trên + ô chữ nhật màu da chứa các icon chất bài xếp chồng ở dưới *@
         <div class="bdt-cols">
@@ -127,6 +127,7 @@
                      onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.Common.ActToEvening)" />
             }
         </button>
+    </div>
     </div>
 </div>
 

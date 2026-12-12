@@ -161,7 +161,7 @@
                         HundredsState hs => hs.CommandActionsRemaining + hs.WarlordActionsRemaining,
                         _ => null
                     };
-                    <ItemTray Items="myState.Items" Faction="my" ActionsRemaining="remActions" />
+                    <ItemTray Items="myState.Items" Faction="my" ActionsRemaining="remActions" CurrentPhase="Engine.CurrentPhase" />
                 }
                 </div>
             }
@@ -418,13 +418,26 @@
                 }
             </div>
 
-            @* Khi đang ở lượt của Mèo, Chim, Chuột Chũi hoặc Quạ trong trận, mọi thao tác đã nằm ở giao diện riêng góc phải dưới nên ẩn thanh ActionBar phía trên *@
-            @if (Engine.MatchPhase == MatchPhase.BoardSetup ||
-                 Engine.State.IsGameOver ||
-                 (Engine.CurrentTurn is not (FactionId.MarquiseCat or FactionId.EyrieDynasty or FactionId.UndergroundDuchy or FactionId.CorvidConspiracy)) ||
-                 !Session.CanLocalPlayerControl(Engine.CurrentTurn))
-            {
-                <div style="display:contents" @onclick:stopPropagation="true">
+            @* Đỉnh giữa bản đồ: Cuộn da thông báo (Hình 1 — ai đang làm gì / chọn hành động / báo lỗi) + ActionBar cho các phe dùng thanh phụ *@
+            <div class="top-center-stack" @onclick:stopPropagation="true">
+                @if (!string.IsNullOrWhiteSpace(ParchmentBannerMessage))
+                {
+                    <div class="parchment-scroll-banner @(!string.IsNullOrEmpty(Session.LastError) ? "is-error" : "") @(HasBannerAlert ? "is-clickable" : "")"
+                         title="@(HasBannerAlert ? "Bấm để đóng thông báo này" : "")"
+                         @onclick="OnParchmentBannerClick">
+                        <span class="psb-text">@ParchmentBannerMessage</span>
+                        @if (HasBannerAlert)
+                        {
+                            <span class="psb-dismiss">✕</span>
+                        }
+                    </div>
+                }
+
+                @if (Engine.MatchPhase == MatchPhase.BoardSetup ||
+                     Engine.State.IsGameOver ||
+                     (Session.CanLocalPlayerControl(Engine.CurrentTurn) &&
+                      Engine.CurrentTurn is not (FactionId.MarquiseCat or FactionId.EyrieDynasty or FactionId.UndergroundDuchy or FactionId.CorvidConspiracy)))
+                {
                     <ActionBar Engine="Engine"
                                CanControlActiveFaction="@Session.CanLocalPlayerControl(Engine.CurrentTurn)"
                                IsRoomHost="Session.IsRoomHost"
@@ -441,8 +454,8 @@
                                OnAutoSetupAll="AutoSetupAll"
                                OnEndPhase="EndPhase"
                                OnOpenMyBoard="OpenMyBoard" />
-                </div>
-            }
+                }
+            </div>
         }
     }
 </div>
@@ -1255,6 +1268,43 @@
         Session.Apply(new ExposePlotAction(me, clearingId, _selectedPlotType, cardId));
     }
 
+    private bool HasBannerAlert =>
+        !string.IsNullOrWhiteSpace(Session.LastError) || !string.IsNullOrWhiteSpace(Session.StatusMessage);
+
+    private void OnParchmentBannerClick()
+    {
+        if (HasBannerAlert)
+            Session.ClearError();
+    }
+
+    private string ParchmentBannerMessage
+    {
+        get
+        {
+            if (Engine is null) return "";
+            if (!string.IsNullOrWhiteSpace(Session.LastError))
+                return $"⚠ {Session.LastError}";
+            if (!string.IsNullOrWhiteSpace(Session.StatusMessage))
+                return Session.StatusMessage!;
+            if (Engine.State.IsGameOver && Engine.State.Winner is FactionId w)
+            {
+                int wp = Engine.State.GetControllingPlayer(w);
+                return $"🏆 {ActionBar.ShortName(w)} ({Engine.State.GetSeatDisplayLabel(wp)}) giành chiến thắng!";
+            }
+            if (Engine.MatchPhase == MatchPhase.InProgress && !Session.CanLocalPlayerControl(Engine.CurrentTurn))
+            {
+                int pNum = Engine.State.GetControllingPlayer(Engine.CurrentTurn);
+                string seat = Engine.State.GetSeatDisplayLabel(pNum);
+                string faction = ActionBar.ShortName(Engine.CurrentTurn);
+                string? latestLog = Engine.State.Log.LastOrDefault();
+                return !string.IsNullOrWhiteSpace(latestLog)
+                    ? $"{seat} ({faction}) · {latestLog}"
+                    : $"Đang là lượt của {faction} ({seat} · {Engine.CurrentPhase})…";
+            }
+            return Hint;
+        }
+    }
+
     private string Hint
     {
         get
@@ -1317,7 +1367,9 @@
                 InteractionMode.CraftedBattle => "Command Warren: chọn bãi trống có quân của bạn để tấn công miễn phí.",
                 InteractionMode.CraftedMove when _selected is null => "Cobbler: chọn bãi xuất phát để di chuyển miễn phí.",
                 InteractionMode.CraftedMove => $"Cobbler: chọn bãi đích kề để di chuyển {_moveCount} quân.",
-                _ => "Chọn hành động bên dưới, hoặc click bãi trống / Burrow để xem chi tiết."
+                _ => Engine.CurrentPhase == TurnPhase.Birdsong
+                    ? "Pha Birdsong — chọn hành động hoặc bấm nút chuyển sang Daylight."
+                    : "Hãy chọn một hành động."
             };
         }
     }
