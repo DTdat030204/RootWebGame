@@ -284,6 +284,15 @@ public sealed class GameState
     /// Tắt (mặc định) thì giữ hành vi tự động cũ để các bài test nhanh không bị ảnh hưởng.
     /// </summary>
     public bool ManualPhaseFlow { get; set; }
+
+    /// <summary>Bộ đếm định danh tăng dần cho từng trận đánh trong ván (giúp UI biết khi nào có trận mới để phát hiệu ứng xúc xắc).</summary>
+    public int CombatSequenceId { get; set; }
+
+    /// <summary>Trận đánh đang tạm dừng chờ phe Thủ hoặc phe Công chọn thẻ phản ứng (Ambush! / Counter-Ambush / Brutal Tactics / Armorers / Sappers).</summary>
+    public CombatSessionState? PendingCombat { get; set; }
+
+    /// <summary>Bản chụp chi tiết của trận đánh hiện tại hoặc vừa kết thúc để giao diện Combat VS hiển thị đầy đủ.</summary>
+    public CombatSessionState? LastCombat { get; set; }
     public SetupState Setup { get; } = new();
     public int RoundNumber { get; set; } = 1;
 

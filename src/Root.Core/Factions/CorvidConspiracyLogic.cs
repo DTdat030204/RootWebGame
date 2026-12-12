@@ -31,7 +31,7 @@ public sealed class CorvidConspiracyLogic : IFactionLogic
             state.Clearings.TryGetValue(clearingId, out var c) &&
             c.HasPlot(isRevealed: false))
         {
-            return new BattleModifiers(BonusHitsDealt: 1);
+            return new BattleModifiers(BonusHitsDealt: 1, BonusLabel: "Embedded Agents");
         }
         return default;
     }

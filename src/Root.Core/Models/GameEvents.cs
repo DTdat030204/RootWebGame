@@ -22,6 +22,14 @@ public sealed record BattleResolvedEvent(
     int HitsOnDefender,
     int HitsOnAttacker) : GameEvent;
 
+public sealed record CombatPromptedEvent(
+    int BattleId,
+    int ClearingId,
+    FactionId Attacker,
+    FactionId Defender,
+    CombatStage Stage,
+    FactionId AwaitingFaction) : GameEvent;
+
 public sealed record BuildingDestroyedEvent(FactionId Owner, BuildingType Building, int ClearingId) : GameEvent;
 
 public sealed record ItemCraftedEvent(FactionId Faction, ItemType Item, int PointsScored) : GameEvent;

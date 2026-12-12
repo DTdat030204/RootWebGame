@@ -1,0 +1,427 @@
+@* Màn hình giao tranh Combat VS theo phong cách Root Digital (wwwroot/models/combat/*.png):
+   - Bảng Defenseless! góc phải trên khi phe Thủ không có quân lính
+   - Khung nhân vật Phe Công VS Phe Thủ theo theme từng phe
+   - 2 viên xúc xắc 12 mặt (0..3)
+   - Khung số lính trên sân, điểm cộng phụ, mũi tên Công (↑) / Thủ (↓), và khung tổng sát thương chia đôi bởi Thanh Gươm
+   - Cửa sổ phản ứng trực tiếp cho lá bài Ambush!, Phản phục kích, Brutal Tactics, Armorers và Sappers *@
+
+<div class="combat-backdrop @(IsPending ? "is-pending" : "is-resolved")"
+     @onclick="HandleBackdropClick"
+     @onclick:stopPropagation="true">
+
+    @* Góc phải trên: Bảng Defenseless! kèm khiên vỡ khi phe Thủ có 0 quân lính *@
+    @if (Combat.IsDefenseless)
+    {
+        <div class="cbt-defenseless-banner"
+             style="background-image:url('@FactionTheme.Combat.DefenselessBannerBg')"
+             title="Defenseless!: Phe phòng thủ không có quân lính nào tại bãi trống nên nhận thêm +1 Hit">
+            <div class="cbt-broken-shield">
+                <span>🛡</span>
+                <img src="@FactionTheme.Combat.DefenselessShield" alt="Defenseless"
+                     onload="@FactionTheme.HideFallbackOnLoad"
+                     onerror="@FactionTheme.HideImgOnError" />
+            </div>
+            <span class="cbt-defenseless-text">Defenseless!</span>
+        </div>
+    }
+
+    <div class="combat-arena" @onclick:stopPropagation="true">
+        @* 1. Hàng trên: Khung nhân vật Phe Công — VS — Khung nhân vật Phe Thủ *@
+        <div class="cbt-top-row">
+            <div class="cbt-banner attacker"
+                 style="--cbt-fc:@FactionTheme.Combat.MutedBannerColor(Combat.Attacker); background-image:url('@FactionTheme.Combat.FactionBannerThemeUrl(Combat.Attacker)')"
+                 title="Phe Tấn công: @ActionBar.ShortName(Combat.Attacker) (@Combat.AttackerWarriorsAtRoll quân tham chiến)">
+                <img class="cbt-portrait"
+                     src="@FactionTheme.Combat.CombatPortraitUrl(Combat.Attacker)"
+                     alt="@Combat.Attacker"
+                     onerror="@FactionTheme.Combat.CombatPortraitOnError(Combat.Attacker)" />
+                <span class="cbt-warrior-pill" title="Số quân lính của phe Công trên bãi #@Combat.ClearingId">
+                    @FactionTheme.WarriorFallbackEmoji(Combat.Attacker) @Combat.AttackerWarriorsAtRoll
+                </span>
+            </div>
+
+            <div class="cbt-vs">
+                <span>VS</span>
+                <img src="@FactionTheme.Combat.VsBadge" alt="VS"
+                     onload="@FactionTheme.HideFallbackOnLoad"
+                     onerror="@FactionTheme.HideImgOnError" />
+            </div>
+
+            <div class="cbt-banner defender"
+                 style="--cbt-fc:@FactionTheme.Combat.MutedBannerColor(Combat.Defender); background-image:url('@FactionTheme.Combat.FactionBannerThemeUrl(Combat.Defender)')"
+                 title="Phe Phòng thủ: @ActionBar.ShortName(Combat.Defender) (@Combat.DefenderWarriorsAtRoll quân phòng thủ)">
+                <img class="cbt-portrait flip-x"
+                     src="@FactionTheme.Combat.CombatPortraitUrl(Combat.Defender)"
+                     alt="@Combat.Defender"
+                     onerror="@FactionTheme.Combat.CombatPortraitOnError(Combat.Defender)" />
+                <span class="cbt-warrior-pill" title="Số quân lính của phe Thủ trên bãi #@Combat.ClearingId">
+                    @FactionTheme.WarriorFallbackEmoji(Combat.Defender) @Combat.DefenderWarriorsAtRoll
+                </span>
+            </div>
+        </div>
+
+        @* 2. Hàng giữa: 2 viên xúc xắc 12 mặt (0..3) đặt dưới 2 khung nhân vật *@
+        <div class="cbt-dice-row">
+            <div class="cbt-die-slot left @(_animateRoll ? "rolling" : "")"
+                 title="@(Combat.DiceRolled ? $"Xúc xắc của phe Công: {Combat.AttackerDie}" : "Chưa tung xúc xắc (đang xử lý trước giao tranh)")">
+                @if (Combat.IsDefenseless)
+                {
+                    <div class="cbt-side-shield" title="Defenseless!: +1 Hit cộng thêm cho phe Công">
+                        <span>🛡</span>
+                        <img src="@FactionTheme.Combat.DefenselessShield" alt=""
+                             onload="@FactionTheme.HideFallbackOnLoad"
+                             onerror="@FactionTheme.HideImgOnError" />
+                    </div>
+                }
+                <div class="cbt-die">
+                    @if (Combat.DiceRolled)
+                    {
+                        <span class="cbt-die-num">@Combat.AttackerDie</span>
+                        <img src="@FactionTheme.Combat.DiceFaceUrl(Combat.AttackerDie)" alt="Die @Combat.AttackerDie"
+                             onload="@FactionTheme.HideFallbackOnLoad"
+                             onerror="@FactionTheme.HideImgOnError" />
+                    }
+                    else
+                    {
+                        <span class="cbt-die-num pending">?</span>
+                    }
+                </div>
+            </div>
+
+            <div class="cbt-die-slot right @(_animateRoll ? "rolling" : "")"
+                 title="@(Combat.DiceRolled ? $"Xúc xắc của phe Thủ: {Combat.DefenderDie}" : "Chưa tung xúc xắc (đang xử lý trước giao tranh)")">
+                <div class="cbt-die">
+                    @if (Combat.DiceRolled)
+                    {
+                        <span class="cbt-die-num">@Combat.DefenderDie</span>
+                        <img src="@FactionTheme.Combat.DiceFaceUrl(Combat.DefenderDie)" alt="Die @Combat.DefenderDie"
+                             onload="@FactionTheme.HideFallbackOnLoad"
+                             onerror="@FactionTheme.HideImgOnError" />
+                    }
+                    else
+                    {
+                        <span class="cbt-die-num pending">?</span>
+                    }
+                </div>
+            </div>
+        </div>
+
+        @* 3. Hàng dưới: [Điểm cộng phụ] [Hit giới hạn theo số lính] [↑] [ TỔNG CÔNG | 🗡 | TỔNG THỦ ] [↓] [Hit giới hạn theo số lính] [Điểm cộng phụ] *@
+        <div class="cbt-calc-row">
+            @* Cánh trái: Chi tiết tính Hit của phe Công *@
+            <div class="cbt-wing left">
+                @if (Combat.DiceRolled && LiveAttackerExtra != 0)
+                {
+                    <div class="cbt-num-box bonus"
+                         style="background-image:url('@FactionTheme.Combat.BonusHitFrame')"
+                         title="Điểm sát thương cộng/trừ thêm của phe Công (Defenseless, Brutal Tactics, Kỹ năng phe...)">
+                        @FormatExtraNumber(LiveAttackerExtra)
+                    </div>
+                }
+                <div class="cbt-num-box warriors"
+                     style="background-image:url('@FactionTheme.Combat.WarriorCountFrame')"
+                     title="Hit cơ bản từ xúc xắc giới hạn theo số lính phe Công trên sân: min(@Combat.AttackerDie, @Combat.AttackerRollCap lính) = @LiveAttackerBase">
+                    @(Combat.DiceRolled ? LiveAttackerBase.ToString() : Combat.AttackerWarriorsAtRoll.ToString())
+                </div>
+                <div class="cbt-arrow atk" title="Sát thương phe Công gây lên phe Thủ">
+                    <span>⬆</span>
+                    <img src="@FactionTheme.Combat.ArrowAttacker" alt="Attacker Hits"
+                         onload="@FactionTheme.HideFallbackOnLoad"
+                         onerror="@FactionTheme.HideImgOnError" />
+                </div>
+            </div>
+
+            @* Khung trung tâm chia đôi bởi Thanh Gươm: Tổng sát thương cuối cùng *@
+            <div class="cbt-score-board" style="background-image:url('@FactionTheme.Combat.ScoreTotalFrame')">
+                <div class="cbt-score-half left"
+                     style="--cbt-fc:@FactionTheme.Combat.MutedBannerColor(Combat.Attacker); background-image:url('@FactionTheme.Combat.FactionScoreThemeUrl(Combat.Attacker)')"
+                     title="Tổng sát thương cuối cùng phe Công gây ra">
+                    <span>@(Combat.DiceRolled ? LiveFinalOnDefender.ToString() : "—")</span>
+                </div>
+
+                <div class="cbt-sword-divider" title="Giao tranh tại Bãi #@Combat.ClearingId (@Combat.ClearingSuit)">
+                    <span class="cbt-sword-fb">🗡</span>
+                    <img src="@FactionTheme.Combat.SwordDivider" alt="Sword"
+                         onload="@FactionTheme.HideFallbackOnLoad"
+                         onerror="@FactionTheme.HideImgOnError" />
+                </div>
+
+                <div class="cbt-score-half right"
+                     style="--cbt-fc:@FactionTheme.Combat.MutedBannerColor(Combat.Defender); background-image:url('@FactionTheme.Combat.FactionScoreThemeUrl(Combat.Defender)')"
+                     title="Tổng sát thương xúc xắc phe Thủ gây trả lại@(Combat.AmbushHitsOnAttacker > 0 ? $" (chưa tính +{Combat.AmbushHitsOnAttacker} Hit Ambush đầu trận)" : "")">
+                    <span>@(Combat.DiceRolled ? LiveFinalOnAttacker.ToString() : "—")</span>
+                </div>
+            </div>
+
+            @* Cánh phải: Chi tiết tính Hit của phe Thủ *@
+            <div class="cbt-wing right">
+                <div class="cbt-arrow def" title="Sát thương phe Thủ đánh trả phe Công">
+                    <span>⬇</span>
+                    <img src="@FactionTheme.Combat.ArrowDefender" alt="Defender Hits"
+                         onload="@FactionTheme.HideFallbackOnLoad"
+                         onerror="@FactionTheme.HideImgOnError" />
+                </div>
+                <div class="cbt-num-box warriors"
+                     style="background-image:url('@FactionTheme.Combat.WarriorCountFrame')"
+                     title="Hit cơ bản từ xúc xắc giới hạn theo số lính phe Thủ trên sân: min(@Combat.DefenderDie, @Combat.DefenderRollCap lính) = @LiveDefenderBase">
+                    @(Combat.DiceRolled ? LiveDefenderBase.ToString() : Combat.DefenderWarriorsAtRoll.ToString())
+                </div>
+                @if (Combat.DiceRolled && LiveDefenderExtra != 0)
+                {
+                    <div class="cbt-num-box bonus"
+                         style="background-image:url('@FactionTheme.Combat.BonusHitFrame')"
+                         title="Điểm sát thương cộng/trừ thêm của phe Thủ (Embedded Agents, Sappers, Armorers...)">
+                        @FormatExtraNumber(LiveDefenderExtra)
+                    </div>
+                }
+            </div>
+        </div>
+
+        @* 4. Vùng phản ứng lá bài Ambush! / Thẻ bài Craft chiến đấu HOẶC Tóm tắt kết quả sau trận *@
+        <div class="cbt-action-panel">
+            @if (IsPending && Combat.AwaitingFaction is FactionId awaiting)
+            {
+                @if (!CanLocalRespond)
+                {
+                    <div class="cbt-wait-msg">
+                        ⏳ Đang chờ <b>@ActionBar.ShortName(awaiting)</b> (@SeatLabel(awaiting)) quyết định thẻ bài chiến đấu…
+                    </div>
+                }
+                else if (Combat.Stage == CombatStage.DefenderAmbush)
+                {
+                    <div class="cbt-prompt-title">⚡ Phục kích (Ambush!) — @ActionBar.ShortName(Combat.Defender)</div>
+                    <div class="cbt-prompt-desc">Bạn có lá <b>Ambush!</b> khớp chất bãi #@Combat.ClearingId (@Combat.ClearingSuit). Tung ngay để gây <b>2 Hit</b> trước khi đổ xúc xắc?</div>
+                    <div class="cbt-btn-row">
+                        @foreach (var cid in Combat.CandidateAmbushCardIds)
+                        {
+                            var card = FindHandCard(Combat.Defender, cid);
+                            if (card is not null)
+                            {
+                                var cardId = card.Id;
+                                <button type="button" class="btn primary" @onclick="() => PlayAmbushCard(cardId)">
+                                    ⚡ Dùng @card.Name (@card.Suit) — Gây 2 Hit
+                                </button>
+                            }
+                        }
+                        <button type="button" class="btn" @onclick="SkipAmbush">Bỏ qua Phục kích ▶</button>
+                    </div>
+                }
+                else if (Combat.Stage == CombatStage.AttackerCounterAmbush)
+                {
+                    <div class="cbt-prompt-title">🛡 Phản Phục Kích! — @ActionBar.ShortName(Combat.Attacker)</div>
+                    <div class="cbt-prompt-desc">Đối thủ vừa tung <b>@Combat.DefenderAmbushCardName</b>! Đánh lá <b>Ambush!</b> trên tay bạn để vô hiệu hoá 2 Hit này?</div>
+                    <div class="cbt-btn-row">
+                        @foreach (var cid in Combat.CandidateAmbushCardIds)
+                        {
+                            var card = FindHandCard(Combat.Attacker, cid);
+                            if (card is not null)
+                            {
+                                var cardId = card.Id;
+                                <button type="button" class="btn primary" @onclick="() => PlayAmbushCard(cardId)">
+                                    🛡 Phản kích bằng @card.Name (@card.Suit)
+                                </button>
+                            }
+                        }
+                        <button type="button" class="btn" @onclick="SkipAmbush">Chịu 2 Hit Phục kích ▶</button>
+                    </div>
+                }
+                else if (Combat.Stage == CombatStage.AttackerModifiers)
+                {
+                    <div class="cbt-prompt-title">⚔ Kỹ năng Chiến đấu đã Craft — @ActionBar.ShortName(Combat.Attacker)</div>
+                    <div class="cbt-btn-row">
+                        @if (Combat.CanChooseBrutalTactics)
+                        {
+                            <button type="button" class="btn @(_pickBrutal ? "active" : "")"
+                                    @onclick="() => _pickBrutal = !_pickBrutal">
+                                @(_pickBrutal ? "✓ " : "")⚔ Brutal Tactics (+1 Hit, địch +1 VP)
+                            </button>
+                        }
+                        @if (Combat.CanChooseAttackerArmorers)
+                        {
+                            <button type="button" class="btn @(_pickArmorers ? "active" : "")"
+                                    @onclick="() => _pickArmorers = !_pickArmorers">
+                                @(_pickArmorers ? "✓ " : "")🛡 Bỏ Armorers (Chặn @Combat.DefenderRolledHits Hit xúc xắc)
+                            </button>
+                        }
+                        <button type="button" class="btn primary" @onclick="ConfirmAttackerModifiers">
+                            Chốt sát thương ▶
+                        </button>
+                    </div>
+                }
+                else if (Combat.Stage == CombatStage.DefenderModifiers)
+                {
+                    <div class="cbt-prompt-title">🛡 Kỹ năng Phòng thủ đã Craft — @ActionBar.ShortName(Combat.Defender)</div>
+                    <div class="cbt-btn-row">
+                        @if (Combat.CanChooseDefenderSappers)
+                        {
+                            <button type="button" class="btn @(_pickSappers ? "active" : "")"
+                                    @onclick="() => _pickSappers = !_pickSappers">
+                                @(_pickSappers ? "✓ " : "")💣 Bỏ Sappers (+1 Hit phòng thủ)
+                            </button>
+                        }
+                        @if (Combat.CanChooseDefenderArmorers)
+                        {
+                            <button type="button" class="btn @(_pickArmorers ? "active" : "")"
+                                    @onclick="() => _pickArmorers = !_pickArmorers">
+                                @(_pickArmorers ? "✓ " : "")🛡 Bỏ Armorers (Chặn @Combat.AttackerRolledHits Hit xúc xắc)
+                            </button>
+                        }
+                        <button type="button" class="btn primary" @onclick="ConfirmDefenderModifiers">
+                            Chốt phòng thủ ▶
+                        </button>
+                    </div>
+                }
+            }
+            else
+            {
+                @* Đã giải quyết xong: hiển thị chip các hiệu ứng đã kích hoạt + VP ghi được + nút Tiếp tục *@
+                @if (Combat.Modifiers.Count > 0 || Combat.AttackerVpScored > 0 || Combat.DefenderVpScored > 0)
+                {
+                    <div class="cbt-tags-row">
+                        @foreach (var tag in Combat.Modifiers)
+                        {
+                            <span class="cbt-mod-chip">@tag.Label</span>
+                        }
+                        @if (Combat.AttackerVpScored > 0)
+                        {
+                            <span class="cbt-mod-chip vp">🏆 @ActionBar.ShortName(Combat.Attacker) +@Combat.AttackerVpScored VP</span>
+                        }
+                        @if (Combat.DefenderVpScored > 0)
+                        {
+                            <span class="cbt-mod-chip vp">🏆 @ActionBar.ShortName(Combat.Defender) +@Combat.DefenderVpScored VP</span>
+                        }
+                    </div>
+                }
+                <button type="button" class="cbt-close-pill" @onclick="OnDismiss">
+                    Tiếp tục (Bấm bất kỳ đâu để đóng)
+                </button>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public GameEngine Engine { get; set; } = default!;
+    [Parameter, EditorRequired] public CombatSessionState Combat { get; set; } = default!;
+    [Parameter] public bool CanLocalRespond { get; set; }
+    [Parameter] public EventCallback<RespondCombatAction> OnRespond { get; set; }
+    [Parameter] public EventCallback OnDismiss { get; set; }
+
+    private int _trackedBattleId = -1;
+    private bool _trackedDiceRolled;
+    private CombatStage _trackedStage;
+    private bool _animateRoll;
+
+    private bool _pickBrutal;
+    private bool _pickArmorers;
+    private bool _pickSappers;
+
+    private bool IsPending => Combat.Stage != CombatStage.Resolved;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        bool newBattle = Combat.BattleId != _trackedBattleId;
+        bool justRolled = Combat.DiceRolled && (!_trackedDiceRolled || newBattle);
+
+        if (newBattle || Combat.Stage != _trackedStage)
+        {
+            _pickBrutal = Combat.UseBrutalTactics;
+            _pickArmorers = false;
+            _pickSappers = false;
+            _trackedStage = Combat.Stage;
+        }
+
+        _trackedBattleId = Combat.BattleId;
+        _trackedDiceRolled = Combat.DiceRolled;
+
+        if (justRolled)
+        {
+            _animateRoll = true;
+            StateHasChanged();
+            await Task.Delay(520);
+            _animateRoll = false;
+        }
+    }
+
+    // Tính trực tiếp số hiển thị trên thanh gươm khi người chơi bật/tắt nút Brutal Tactics / Armorers / Sappers
+    private BattleModifiers AtkPassive =>
+        Engine.Factions.TryGetValue(Combat.Attacker, out var l)
+            ? l.GetBattleModifiers(Engine.State, Combat.ClearingId, isAttacker: true)
+            : default;
+
+    private BattleModifiers DefPassive =>
+        Engine.Factions.TryGetValue(Combat.Defender, out var l)
+            ? l.GetBattleModifiers(Engine.State, Combat.ClearingId, isAttacker: false)
+            : default;
+
+    private int LiveAttackerBase => Combat.AttackerRolledHits;
+    private int LiveDefenderBase => Combat.DefenderRolledHits;
+
+    private int LiveFinalOnDefender
+    {
+        get
+        {
+            if (!IsPending) return Combat.FinalHitsOnDefender;
+            bool defArm = Combat.Stage == CombatStage.DefenderModifiers ? _pickArmorers : Combat.DefenderDiscardArmorers;
+            bool brutal = Combat.Stage == CombatStage.AttackerModifiers ? _pickBrutal : Combat.UseBrutalTactics;
+            int baseHits = defArm ? 0 : Combat.AttackerRolledHits;
+            int raw = baseHits + (Combat.IsDefenseless ? 1 : 0) + AtkPassive.BonusHitsDealt + (brutal ? 1 : 0);
+            return Math.Max(0, raw - DefPassive.HitsIgnored);
+        }
+    }
+
+    private int LiveFinalOnAttacker
+    {
+        get
+        {
+            if (!IsPending) return Combat.FinalHitsOnAttacker;
+            bool atkArm = Combat.Stage == CombatStage.AttackerModifiers ? _pickArmorers : Combat.AttackerDiscardArmorers;
+            bool sappers = Combat.Stage == CombatStage.DefenderModifiers ? _pickSappers : Combat.DefenderDiscardSappers;
+            int baseHits = atkArm ? 0 : Combat.DefenderRolledHits;
+            int raw = baseHits + DefPassive.BonusHitsDealt + (sappers ? 1 : 0);
+            return Math.Max(0, raw - AtkPassive.HitsIgnored);
+        }
+    }
+
+    private int LiveAttackerExtra => LiveFinalOnDefender - LiveAttackerBase;
+    private int LiveDefenderExtra => LiveFinalOnAttacker - LiveDefenderBase;
+
+    private static string FormatExtraNumber(int delta) =>
+        delta > 0 ? delta.ToString() : delta.ToString();
+
+    private Card? FindHandCard(FactionId faction, int cardId) =>
+        Engine.State.Factions.TryGetValue(faction, out var fs)
+            ? fs.Hand.FirstOrDefault(c => c.Id == cardId)
+            : null;
+
+    private string SeatLabel(FactionId f) =>
+        Engine.State.GetSeatDisplayLabel(Engine.State.GetControllingPlayer(f));
+
+    private Task PlayAmbushCard(int cardId) =>
+        Combat.AwaitingFaction is FactionId f
+            ? OnRespond.InvokeAsync(new RespondCombatAction(f, AmbushCardId: cardId))
+            : Task.CompletedTask;
+
+    private Task SkipAmbush() =>
+        Combat.AwaitingFaction is FactionId f
+            ? OnRespond.InvokeAsync(new RespondCombatAction(f, AmbushCardId: null))
+            : Task.CompletedTask;
+
+    private Task ConfirmAttackerModifiers() =>
+        OnRespond.InvokeAsync(new RespondCombatAction(
+            Combat.Attacker,
+            UseBrutalTactics: _pickBrutal,
+            DiscardArmorers: _pickArmorers));
+
+    private Task ConfirmDefenderModifiers() =>
+        OnRespond.InvokeAsync(new RespondCombatAction(
+            Combat.Defender,
+            DiscardArmorers: _pickArmorers,
+            DiscardSappers: _pickSappers));
+
+    private async Task HandleBackdropClick()
+    {
+        if (!IsPending)
+            await OnDismiss.InvokeAsync();
+    }
+}

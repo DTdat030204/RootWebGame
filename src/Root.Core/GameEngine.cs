@@ -242,6 +242,22 @@ public class GameEngine
         }
         if (!State.TurnOrder.Contains(action.Faction))
             return ActionResult.Fail($"Phe {action.Faction} không tham gia trận đấu này.");
+
+        // Khi đang có trận giao tranh chờ phản ứng (Ambush / Counter-Ambush / thẻ Craft chiến đấu),
+        // cho phép đúng chủ sở hữu của phe đang được hỏi (kể cả phe Thủ ngoài lượt) gửi RespondCombatAction.
+        if (State.PendingCombat is { } pendingCombat)
+        {
+            if (action is not RespondCombatAction)
+                return ActionResult.Fail("Đang có trận giao tranh chờ quyết định thẻ bài — hãy hoàn tất giao tranh trước.");
+            if (pendingCombat.AwaitingFaction is not FactionId awaiting || action.Faction != awaiting)
+                return ActionResult.Fail($"Hiện đang chờ quyết định chiến đấu từ phe {pendingCombat.AwaitingFaction}.");
+            if (!State.CanPlayerControlFaction(playerId, awaiting))
+                return ActionResult.Fail($"Bạn không có quyền điều khiển phe {awaiting}.");
+            return ActionResult.Ok();
+        }
+        if (action is RespondCombatAction)
+            return ActionResult.Fail("Hiện không có trận giao tranh nào đang chờ phản ứng.");
+
         if (!State.CanPlayerControlFaction(playerId, action.Faction))
             return ActionResult.Fail($"Bạn không có quyền điều khiển phe {action.Faction} (thuộc {State.GetSeatDisplayLabel(State.GetControllingPlayer(action.Faction))}).");
         if (action.Faction != State.CurrentTurn)
@@ -285,6 +301,23 @@ public class GameEngine
         {
             return ActionResult.Fail("Trận đấu đã bắt đầu — không thể thực hiện lệnh Setup trước trận.");
         }
+
+        if (State.PendingCombat is not null)
+        {
+            if (action is not RespondCombatAction combatReply)
+                return ActionResult.Fail("Đang có trận giao tranh chờ quyết định thẻ bài — hãy hoàn tất giao tranh trước.");
+
+            var combatRes = BattleResolver.RespondInteractive(State, Dice, combatReply, _factions, PublishEvent);
+            if (combatRes.Success)
+            {
+                PublishEvent(new ActionAppliedEvent(action.Faction, action));
+                CheckVictory();
+                StateChanged?.Invoke();
+            }
+            return combatRes;
+        }
+        if (action is RespondCombatAction)
+            return ActionResult.Fail("Hiện không có trận giao tranh nào đang chờ phản ứng.");
 
         if (action.Faction != State.CurrentTurn) return ActionResult.Fail("Chưa tới lượt của phe này.");
         if (!_factions.TryGetValue(action.Faction, out var logic))
@@ -526,10 +559,7 @@ public class GameEngine
 
     public BattleResult ResolveBattle(FactionId attacker, int clearingId, FactionId defender, BattleOptions? options = null)
     {
-        var r = BattleResolver.Resolve(State, Dice, attacker, clearingId, defender, _factions, PublishEvent, options);
-        AddLog($"{attacker} tấn công {defender} tại bãi {clearingId}: xúc xắc {r.RollHigh}/{r.RollLow}, " +
-               $"gây {r.HitsOnDefender} hit, nhận {r.HitsOnAttacker} hit.");
-        return r;
+        return BattleResolver.BeginOrResolve(State, Dice, attacker, clearingId, defender, _factions, PublishEvent, options);
     }
 
     public int NextRandomIndex(int maxExclusive) => _rng.Next(maxExclusive);

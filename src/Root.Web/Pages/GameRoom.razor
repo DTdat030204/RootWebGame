@@ -177,6 +177,16 @@
                                      OnClose="() => _duchyPopup = DuchyPopupKind.None" />
             }
 
+            @* Màn hình giao tranh Combat VS (hiện tự động khi có trận đánh đang diễn ra hoặc vừa kết thúc) *@
+            @if (ActiveCombat is CombatSessionState activeCombat)
+            {
+                <CombatOverlay Engine="Engine"
+                               Combat="activeCombat"
+                               CanLocalRespond="@(activeCombat.AwaitingFaction is FactionId aw && Session.CanLocalPlayerControl(aw))"
+                               OnRespond="RespondToCombat"
+                               OnDismiss="() => _dismissedCombatId = activeCombat.BattleId" />
+            }
+
             @* Hộp thoại cảnh báo Price of Failure! khi Chuột Chũi mất công trình và bị bãi nhiệm Bộ trưởng *@
             @if (Engine.State.TurnOrder.Contains(FactionId.UndergroundDuchy) &&
                  Engine.State.Duchy.PriceOfFailureCount > _seenPriceOfFailureCount &&
@@ -383,27 +393,6 @@
                             }
                             @if (c.Items.Count > 0) { <div>📦 Phế tích: @string.Join(", ", c.Items)</div> }
                         }
-
-                        @if (Engine.MatchPhase == MatchPhase.InProgress &&
-                             Session.CanLocalPlayerControl(Engine.CurrentTurn) &&
-                             Engine.State.Factions.TryGetValue(Engine.CurrentTurn, out var activeBattleState) &&
-                             (activeBattleState.HasCraftedEffect(CardEffectType.BrutalTactics) || activeBattleState.HasCraftedEffect(CardEffectType.Armorers)))
-                        {
-                            <div class="battle-card-toggles">
-                                @if (activeBattleState.HasCraftedEffect(CardEffectType.BrutalTactics))
-                                {
-                                    <label class="bct-check" title="Bật để gây thêm +1 hit khi tấn công (đối thủ nhận +1 VP)">
-                                        <input type="checkbox" @bind="_battleUseBrutalTactics" /> ⚔ Brutal Tactics (+1 hit, địch +1 VP)
-                                    </label>
-                                }
-                                @if (activeBattleState.HasCraftedEffect(CardEffectType.Armorers))
-                                {
-                                    <label class="bct-check" title="Bật để bỏ lá Armorers chặn toàn bộ hit xúc xắc nhận vào">
-                                        <input type="checkbox" @bind="_battleDiscardArmorers" /> 🛡 Bỏ Armorers chặn hit
-                                    </label>
-                                }
-                            </div>
-                        }
                     </div>
                 }
 
@@ -470,8 +459,6 @@
     private int? _activeCraftedCardId;
     private int _moveCount = 1;
     private bool _includeWarlord = true;
-    private bool _battleUseBrutalTactics;
-    private bool _battleDiscardArmorers;
     private BuildingType _buildType = BuildingType.Sawmill;
     private PlotType _selectedPlotType = PlotType.Bomb;
     private FactionId _targetDefender = FactionId.EyrieDynasty;
@@ -488,6 +475,7 @@
     private bool _birdDecreeCollapsed;
     private DuchyPopupKind _duchyPopup;
     private int _seenPriceOfFailureCount;
+    private int _dismissedCombatId;
     private Card? _inspectedCard;
     private FactionState? _inspectedCardState;
     private bool _inspectedFromBoard;
@@ -729,6 +717,8 @@
     [JSInvokable]
     public void OnEscapePressed()
     {
+        if (ActiveCombat is { Stage: CombatStage.Resolved } resolvedCombat)
+            _dismissedCombatId = resolvedCombat.BattleId;
         _inspectedCard = null;
         _showDiscardModal = false;
         _pendingOpponentCard = null;
@@ -828,12 +818,8 @@
                 break;
 
             case InteractionMode.Battle:
-                if (Session.Apply(new BattleAction(
-                        me, clearingId, PickDefenderAt(clearingId, me),
-                        UseBrutalTactics: _battleUseBrutalTactics,
-                        DiscardArmorers: _battleDiscardArmorers)))
+                if (Session.Apply(new BattleAction(me, clearingId, PickDefenderAt(clearingId, me))))
                 {
-                    _battleDiscardArmorers = false;
                     if (me is FactionId.MarquiseCat or FactionId.UndergroundDuchy or FactionId.CorvidConspiracy)
                         _mode = InteractionMode.None;
                 }
@@ -1076,13 +1062,7 @@
                 break;
 
             case DecreeColumn.Battle:
-                if (Session.Apply(new BattleAction(
-                        bird, clearingId, PickDefenderAt(clearingId, bird),
-                        UseBrutalTactics: _battleUseBrutalTactics,
-                        DiscardArmorers: _battleDiscardArmorers)))
-                {
-                    _battleDiscardArmorers = false;
-                }
+                Session.Apply(new BattleAction(bird, clearingId, PickDefenderAt(clearingId, bird)));
                 _selected = clearingId;
                 break;
 
@@ -1118,6 +1098,7 @@
             if (Engine.MatchPhase == MatchPhase.Lobby)
             {
                 _seenPriceOfFailureCount = 0;
+                _dismissedCombatId = 0;
                 _duchyPopup = DuchyPopupKind.None;
                 _pinnedMyFaction = null;
             }
@@ -1267,6 +1248,20 @@
         var cardId = _activeHandCardId ?? FindMatchingHandCardId(me, clearingId) ?? -1;
         Session.Apply(new ExposePlotAction(me, clearingId, _selectedPlotType, cardId));
     }
+
+    private CombatSessionState? ActiveCombat
+    {
+        get
+        {
+            if (Engine is null) return null;
+            if (Engine.State.PendingCombat is { } pending) return pending;
+            if (Engine.State.LastCombat is { } last && last.BattleId > _dismissedCombatId) return last;
+            return null;
+        }
+    }
+
+    private void RespondToCombat(RespondCombatAction reply) =>
+        Session.Apply(reply);
 
     private bool HasBannerAlert =>
         !string.IsNullOrWhiteSpace(Session.LastError) || !string.IsNullOrWhiteSpace(Session.StatusMessage);

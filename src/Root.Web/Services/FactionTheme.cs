@@ -373,4 +373,55 @@ public static class FactionTheme
         }
         return sb.ToString().TrimEnd('-');
     }
+
+    // =========================================================================
+    // 7. TÀI NGUYÊN GIAO DIỆN COMBAT RIÊNG (wwwroot/models/combat/)
+    //    Thiết kế mở rộng theo Folder(f) để thêm phe mới (Vagabond, Otter...) vẫn tự nhận!
+    // =========================================================================
+    public static class Combat
+    {
+        public const string VsBadge = "models/combat/vs_badge.png";
+        public const string SwordDivider = "models/combat/sword_divider.png";
+
+        public const string ArrowAttacker = "models/combat/arrow_attacker.png";
+        public const string ArrowDefender = "models/combat/arrow_defender.png";
+
+        public const string WarriorCountFrame = "models/combat/warrior_count_frame.png";
+        public const string BonusHitFrame = "models/combat/bonus_hit_frame.png";
+        public const string ScoreTotalFrame = "models/combat/score_total_frame.png";
+
+        public const string DefenselessShield = "models/combat/defenseless_shield.png";
+        public const string DefenselessBannerBg = "models/combat/defenseless_banner_bg.png";
+
+        /// <summary>4 ảnh mặt xúc xắc 12 mặt của Root: dice_0.png, dice_1.png, dice_2.png, dice_3.png.</summary>
+        public static string DiceFaceUrl(int value) =>
+            $"models/combat/dice_{Math.Clamp(value, 0, 3)}.png";
+
+        /// <summary>Khung nền theme bảng VS của từng phe (vd: models/combat/theme_bird.png, theme_corvid.png...).</summary>
+        public static string FactionBannerThemeUrl(FactionId f) =>
+            $"models/combat/theme_{Folder(f)}.png";
+
+        /// <summary>Khung nền ô tổng điểm sát thương theo từng phe (tuỳ chọn, vd: models/combat/score_bg_bird.png).</summary>
+        public static string FactionScoreThemeUrl(FactionId f) =>
+            $"models/combat/score_bg_{Folder(f)}.png";
+
+        /// <summary>Ảnh nhân vật trong màn hình VS (ưu tiên models/combat/portrait_&lt;phe&gt;.png, tự lùi về chân dung phe sẵn có).</summary>
+        public static string CombatPortraitUrl(FactionId f) =>
+            $"models/combat/portrait_{Folder(f)}.png";
+
+        public static string CombatPortraitOnError(FactionId f) =>
+            $"if(!this.dataset.triedMain){{this.dataset.triedMain='1';this.src='{PortraitUrl(f)}';}}else{{this.onerror=null;this.src='{FallbackPortraitUrl(f)}';this.classList.add('fallback');}}";
+
+        /// <summary>Bảng màu trầm kiểu Root Digital cho nền banner &amp; ô điểm từng phe khi chưa chép ảnh theme_&lt;phe&gt;.png.</summary>
+        public static string MutedBannerColor(FactionId f) => f switch
+        {
+            FactionId.MarquiseCat => "#9c5c34",
+            FactionId.EyrieDynasty => "#4d687b",
+            FactionId.UndergroundDuchy => "#8c6d53",
+            FactionId.LordOfTheHundreds => "#8f383d",
+            FactionId.CorvidConspiracy => "#886b7d",
+            FactionId.LizardCult => "#5d7d52",
+            _ => "#5c5346"
+        };
+    }
 }

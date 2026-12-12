@@ -40,6 +40,7 @@ namespace Root.Core.Models;
 [JsonDerivedType(typeof(StartMatchSetupAction), "startMatchSetup")]
 [JsonDerivedType(typeof(PlaceStartingPiecesAction), "placeStartingPieces")]
 [JsonDerivedType(typeof(AutoCompleteRemainingSetupAction), "autoCompleteSetup")]
+[JsonDerivedType(typeof(RespondCombatAction), "respondCombat")]
 public abstract record GameAction(FactionId Faction);
 
 public sealed record MoveAction(
@@ -58,6 +59,17 @@ public sealed record BattleAction(
     bool DefenderDiscardArmorers = false,
     bool DefenderDiscardSappers = false,
     bool PlayDefenderAmbush = false) : GameAction(Faction);
+
+/// <summary>
+/// Quyết định phản ứng của phe Công hoặc phe Thủ trong một trận đánh đa bước (<see cref="CombatSessionState"/>):
+/// dùng/bỏ qua Ambush!, Phản phục kích (Counter-Ambush), hoặc bật/tắt lá bài Craft chiến đấu sau khi thấy kết quả xúc xắc.
+/// </summary>
+public sealed record RespondCombatAction(
+    FactionId Faction,
+    int? AmbushCardId = null,
+    bool UseBrutalTactics = false,
+    bool DiscardArmorers = false,
+    bool DiscardSappers = false) : GameAction(Faction);
 
 public sealed record BuildAction(FactionId Faction, int ClearingId, BuildingType Building) : GameAction(Faction);
 

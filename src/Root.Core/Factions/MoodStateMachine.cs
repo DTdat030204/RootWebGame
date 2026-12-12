@@ -78,6 +78,10 @@ public static class MoodStateMachine
 
         int bonusHits = state.ActiveMood == MoodType.Wrathful && isAttacker ? 1 : 0;
         int ignoredHits = state.ActiveMood == MoodType.Stubborn ? 1 : 0;
-        return new BattleModifiers(bonusHits, ignoredHits);
+        return new BattleModifiers(
+            BonusHitsDealt: bonusHits,
+            HitsIgnored: ignoredHits,
+            BonusLabel: bonusHits > 0 ? "Mood: Wrathful" : null,
+            IgnoreLabel: ignoredHits > 0 ? "Mood: Stubborn" : null);
     }
 }
