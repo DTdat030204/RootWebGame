@@ -120,6 +120,70 @@ const MAP_UI_URLS = {
     Ruin: 'models/common/ui/ruin_icon.png'
 };
 
+// Cấu hình ánh sáng & khí quyển 3 buổi rõ rệt trên bản đồ 3D:
+//   - Birdsong (Bình minh): nắng sớm cam hồng chiếu xiên thấp từ hướng Đông, bóng đổ dài, sương mù sớm & tia nắng bình minh
+//   - Daylight (Ban ngày):  nắng thu trong trẻo từ đỉnh đầu, sương tan, bóng đổ ngắn rõ nét
+//   - Evening  (Buổi tối):  trời đêm xanh thẫm ánh trăng bạc, 13 đèn lồng thắp sáng ấm áp quanh mọi bãi trống & đom đóm bay lập lòe
+const PHASE_ATMOSPHERES = {
+    Birdsong: {
+        bgColor: 0x5c3e32,
+        fogColor: 0x76503d,
+        fogNear: 26,
+        fogFar: 76,
+        hemiSky: 0xffcfb0,
+        hemiGround: 0x3d2d3d,
+        hemiIntensity: 0.98,
+        sunColor: 0xff9e4a,
+        sunIntensity: 1.92,
+        sunPos: [26, 11.2, -4.5],
+        rimColor: 0x9ab6ea,
+        rimIntensity: 0.44,
+        rimPos: [-18, 15, 11],
+        waterColor: 0x7d6d63,
+        waterEmissive: 0x2c170d,
+        dawnWeight: 1.0,
+        nightWeight: 0.0
+    },
+    Daylight: {
+        bgColor: 0x233620,
+        fogColor: 0x273d23,
+        fogNear: 46,
+        fogFar: 100,
+        hemiSky: 0xfff3d1,
+        hemiGround: 0x2c4024,
+        hemiIntensity: 1.05,
+        sunColor: 0xfff7e6,
+        sunIntensity: 1.70,
+        sunPos: [-14, 30, 14],
+        rimColor: 0xcfe4ff,
+        rimIntensity: 0.20,
+        rimPos: [16, 18, -10],
+        waterColor: 0x486b73,
+        waterEmissive: 0x061217,
+        dawnWeight: 0.0,
+        nightWeight: 0.0
+    },
+    Evening: {
+        bgColor: 0x0b1322,
+        fogColor: 0x0f1a2f,
+        fogNear: 28,
+        fogFar: 80,
+        hemiSky: 0x5274b8,
+        hemiGround: 0x101726,
+        hemiIntensity: 0.68,
+        sunColor: 0x86b2ff,
+        sunIntensity: 0.88,
+        sunPos: [-20, 23, -14],
+        rimColor: 0x5c86d4,
+        rimIntensity: 0.34,
+        rimPos: [16, 14, 14],
+        waterColor: 0x1b324d,
+        waterEmissive: 0x091628,
+        dawnWeight: 0.0,
+        nightWeight: 1.0
+    }
+};
+
 let ctx = null;
 
 // ----------------------------------------------------------------------------- public API
@@ -163,21 +227,40 @@ export async function initBoard(host, map, dotnetRef) {
         TWO: THREE.TOUCH.DOLLY_PAN
     };
 
-    // Ánh sáng ấm áp mùa thu kiểu Root Digital
-    scene.add(new THREE.HemisphereLight(0xfff3d1, 0x2c4024, 1.0));
-    const sun = new THREE.DirectionalLight(0xfff7e6, 1.65);
-    sun.position.set(-15, 28, 14);
+    // Hệ thống ánh sáng động chuyển mượt theo 3 buổi: Birdsong (Bình minh) → Daylight (Ban ngày) → Evening (Buổi tối)
+    const hemiLight = new THREE.HemisphereLight(0xfff3d1, 0x2c4024, 1.05);
+    scene.add(hemiLight);
+
+    const sun = new THREE.DirectionalLight(0xfff7e6, 1.70);
+    sun.position.set(-14, 30, 14);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
     sun.shadow.bias = -0.0004;
-    Object.assign(sun.shadow.camera, { left: -28, right: 24, top: 24, bottom: -24, near: 4, far: 75 });
+    Object.assign(sun.shadow.camera, { left: -30, right: 28, top: 26, bottom: -26, near: 4, far: 82 });
     scene.add(sun);
+
+    const rimLight = new THREE.DirectionalLight(0xcfe4ff, 0.20);
+    rimLight.position.set(16, 18, -10);
+    scene.add(rimLight);
 
     const tunnelLinks = new THREE.Group();
     scene.add(tunnelLinks);
 
     ctx = {
         renderer, scene, camera, controls, host, dotnetRef,
+        hemiLight, sun, rimLight,
+        waterMaterials: [],
+        atmosphere: {
+            targetPhase: 'Daylight',
+            dawnWeight: 0,
+            nightWeight: 0,
+            sunbeams: [],
+            mistClouds: [],
+            dawnMotes: null,
+            fireflies: null,
+            lanterns: [],
+            nightLights: []
+        },
         clearings: new Map(),   // id → { mesh, rim, ring, pieces: Group, pos, slots, rulerBadge, isBurrow }
         tunnelLinks,
         pulse: 0, frame: 0,
@@ -284,6 +367,7 @@ export async function initBoard(host, map, dotnetRef) {
                 c.ring.material.opacity = 0.45 + 0.35 * Math.sin(ctx.pulse * 2);
         }
 
+        updateAtmosphere(dt, now * 0.001);
         updateStrategyCamera(dt);
         renderer.render(scene, camera);
     };
@@ -321,6 +405,9 @@ export function resetCameraOverview() {
 
 export function updateState(snapshot) {
     if (!ctx) return;
+    if (snapshot.phase) {
+        setBoardPhase(snapshot.phase);
+    }
     clearGroup(ctx.tunnelLinks);
     const burrow = ctx.clearings.get(0);
 
@@ -547,6 +634,9 @@ function buildBoard(map) {
         const pieces = new THREE.Group();
         scene.add(pieces);
 
+        // Cột đèn lồng gỗ ven rìa mỗi bãi trống (tự thắp sáng lửa vàng ấm áp vào pha Evening)
+        addClearingLantern(scene, pos, radius, c.id, !!c.isBurrow);
+
         ctx.clearings.set(c.id, {
             mesh: disc, rim, ring, pieces, pos,
             slots: c.slots, rulerBadge, isBurrow: !!c.isBurrow,
@@ -557,6 +647,9 @@ function buildBoard(map) {
     // 6. Rừng cây mùa thu/thông + đồi núi thấp bao quanh 4 phía bằng InstancedMesh hiệu năng cao
     buildSurroundingHills();
     plantInstancedWoodland(positions, map, riverPoints);
+
+    // 7. Hiệu ứng khí quyển 3 buổi: Sương sớm & tia nắng Bình minh (Birdsong) + Đèn lửa trại & Đom đóm Ban đêm (Evening)
+    buildPhaseAtmosphereProps(scene, riverPoints);
 }
 
 function buildRiverAndLake(scene) {
@@ -597,13 +690,27 @@ function buildRiverAndLake(scene) {
         scene.add(mesh);
     };
 
+    const riverWaterMat = new THREE.MeshStandardMaterial({
+        color: 0x486b73,
+        emissive: 0x061217,
+        roughness: 0.34,
+        metalness: 0.14
+    });
+    const lakeWaterMat = new THREE.MeshStandardMaterial({
+        color: 0x486b73,
+        emissive: 0x061217,
+        roughness: 0.35,
+        metalness: 0.14
+    });
+    ctx.waterMaterials.push(riverWaterMat, lakeWaterMat);
+
     buildRibbon(samples, 0.56, -0.026, new THREE.MeshStandardMaterial({ color: 0x7b6a4e, roughness: 0.98 }));
-    buildRibbon(samples, 0.36, -0.015, new THREE.MeshStandardMaterial({ color: 0x486b73, roughness: 0.35, metalness: 0.1 }));
+    buildRibbon(samples, 0.36, -0.015, riverWaterMat);
 
     // Hồ nước ở góc Tây-Nam
     const lake = new THREE.Mesh(
         new THREE.CircleGeometry(4.8, 32),
-        new THREE.MeshStandardMaterial({ color: 0x486b73, roughness: 0.36, metalness: 0.1 }));
+        lakeWaterMat);
     lake.rotation.x = -Math.PI / 2;
     lake.position.copy(toWorld(-4, 88)).setY(-0.018);
     lake.scale.set(1.25, 0.92, 1);
@@ -1617,4 +1724,429 @@ async function tryLoadGlbModels() {
         model.traverse(o => { if (o.isMesh) o.castShadow = true; });
         if (ctx) ctx.warriorTemplate = model;
     } catch { /* dùng meeple thủ tục */ }
+}
+
+// ----------------------------------------------------------------------------- Khí quyển 3 buổi: Birdsong (Bình minh) · Daylight (Ban ngày) · Evening (Buổi tối)
+
+const _tmpColor = new THREE.Color();
+const _tmpVec = new THREE.Vector3();
+const _lanternLitColor = new THREE.Color(0xffe7a8);
+const _lanternUnlitColor = new THREE.Color(0x6e563b);
+
+export function setBoardPhase(phaseName) {
+    if (!ctx) return;
+    const normalized = PHASE_ATMOSPHERES[phaseName] ? phaseName : 'Daylight';
+    ctx.atmosphere.targetPhase = normalized;
+    if (ctx.host) {
+        ctx.host.setAttribute('data-time-phase', normalized);
+    }
+}
+
+function makeSoftRadialTexture(stops) {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 128;
+    const g = canvas.getContext('2d');
+    const grad = g.createRadialGradient(64, 64, 2, 64, 64, 64);
+    for (const [offset, color] of stops) {
+        grad.addColorStop(offset, color);
+    }
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 128, 128);
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+}
+
+function makeSunbeamTexture() {
+    const canvas = document.createElement('canvas');
+    canvas.width = 128;
+    canvas.height = 256;
+    const g = canvas.getContext('2d');
+
+    // Mềm dần theo cả trục ngang (côn tia nắng) và trục dọc (tan dần khi chạm mặt đất)
+    const img = g.createImageData(128, 256);
+    const d = img.data;
+    for (let y = 0; y < 256; y++) {
+        const v = y / 255; // 0 trên trời -> 1 dưới đất
+        const vFade = Math.sin(Math.pow(v, 0.72) * Math.PI);
+        for (let x = 0; x < 128; x++) {
+            const u = Math.abs((x - 63.5) / 63.5);
+            const uFade = Math.max(0, 1 - u * u);
+            const a = Math.round(255 * vFade * uFade * uFade * 0.85);
+            const idx = (y * 128 + x) * 4;
+            d[idx] = 255;
+            d[idx + 1] = 206;
+            d[idx + 2] = 132;
+            d[idx + 3] = a;
+        }
+    }
+    g.putImageData(img, 0, 0);
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+}
+
+/**
+ * Dựng 1 cột đèn lồng gỗ nhỏ nhắn ven rìa Tây-Nam của mỗi bãi trống (ngoài vùng đặt quân & ô xây dựng).
+ * Ban ngày là đèn gỗ trang trí; sang buổi tối (Evening) đèn tự thắp lửa vàng cam ấm áp và hắt quầng sáng lên mặt bãi!
+ */
+function addClearingLantern(scene, pos, radius, clearingId, isBurrow) {
+    if (!ctx.atmosphere._sharedLantern) {
+        ctx.atmosphere._sharedLantern = {
+            woodMat: new THREE.MeshStandardMaterial({ color: 0x3b2616, roughness: 0.92 }),
+            ironMat: new THREE.MeshStandardMaterial({ color: 0x242124, roughness: 0.65, metalness: 0.35 }),
+            postGeo: new THREE.CylinderGeometry(0.036, 0.048, 0.72, 7),
+            armGeo: new THREE.BoxGeometry(0.24, 0.038, 0.038),
+            capGeo: new THREE.ConeGeometry(0.115, 0.085, 6),
+            bulbGeo: new THREE.CylinderGeometry(0.068, 0.056, 0.15, 8),
+            glowTex: makeSoftRadialTexture([
+                [0.0, 'rgba(255, 232, 162, 1.0)'],
+                [0.32, 'rgba(255, 168, 56, 0.68)'],
+                [0.68, 'rgba(255, 120, 24, 0.18)'],
+                [1.0, 'rgba(255, 100, 12, 0.0)']
+            ])
+        };
+    }
+
+    const sh = ctx.atmosphere._sharedLantern;
+    const baseY = isBurrow ? 0.24 : 0.08;
+    const group = new THREE.Group();
+    group.position.set(pos.x - radius * 1.04, baseY, pos.z + radius * 0.34);
+    group.rotation.y = -0.35;
+
+    const post = new THREE.Mesh(sh.postGeo, sh.woodMat);
+    post.position.y = 0.36;
+    post.castShadow = true;
+
+    const arm = new THREE.Mesh(sh.armGeo, sh.woodMat);
+    arm.position.set(0.09, 0.70, 0);
+    arm.castShadow = true;
+
+    const cap = new THREE.Mesh(sh.capGeo, sh.ironMat);
+    cap.position.set(0.17, 0.655, 0);
+
+    const bulbMat = new THREE.MeshStandardMaterial({
+        color: _lanternUnlitColor.clone(),
+        emissive: new THREE.Color(0xff9624),
+        emissiveIntensity: 0,
+        roughness: 0.32
+    });
+    const bulb = new THREE.Mesh(sh.bulbGeo, bulbMat);
+    bulb.position.set(0.17, 0.555, 0);
+
+    const haloMat = new THREE.SpriteMaterial({
+        map: sh.glowTex,
+        color: 0xffb84d,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+    });
+    const halo = new THREE.Sprite(haloMat);
+    halo.position.set(0.17, 0.555, 0);
+    halo.scale.set(0.88, 0.88, 1);
+    halo.visible = false;
+
+    group.add(post, arm, cap, bulb, halo);
+    scene.add(group);
+
+    // Quầng sáng ấm áp hắt tròn trên nền đất của bãi trống vào buổi tối
+    const poolMat = new THREE.MeshBasicMaterial({
+        map: sh.glowTex,
+        color: 0xffab40,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+    });
+    const pool = new THREE.Mesh(new THREE.PlaneGeometry(radius * 2.55, radius * 2.55), poolMat);
+    pool.rotation.x = -Math.PI / 2;
+    pool.position.set(pos.x, isBurrow ? 0.296 : 0.148, pos.z);
+    pool.visible = false;
+    scene.add(pool);
+
+    ctx.atmosphere.lanterns.push({
+        bulbMat,
+        halo,
+        haloMat,
+        pool,
+        poolMat,
+        seed: clearingId * 1.91 + 0.7
+    });
+}
+
+function buildPhaseAtmosphereProps(scene, riverPoints) {
+    const atm = ctx.atmosphere;
+
+    // 1. Bốn nguồn PointLight lửa đèn lồng ấm áp phủ đều 4 cụm bãi trống vào pha Evening (tối ưu shader, giữ 60 FPS)
+    const nightLightCoords = [
+        [-13.4, 3.0, 0.2],   // Cụm Hang ngầm Burrow & rìa Tây
+        [-4.5, 3.4, -3.6],   // Cụm Tây-Bắc / Trung tâm
+        [4.2, 3.4, -3.4],    // Cụm Đông-Bắc
+        [0.8, 3.4, 4.6]      // Cụm Nam & Đông-Nam
+    ];
+    for (let i = 0; i < nightLightCoords.length; i++) {
+        const [lx, ly, lz] = nightLightCoords[i];
+        const pl = new THREE.PointLight(0xffa43b, 0, 17.5, 1.45);
+        pl.position.set(lx, ly, lz);
+        scene.add(pl);
+        atm.nightLights.push({ light: pl, seed: i * 2.13 });
+    }
+
+    // 2. Các luồng tia nắng Bình minh (Birdsong) chiếu xiên từ chân trời phía Đông (+X, +Y) xuống tán rừng
+    const beamTex = makeSunbeamTexture();
+    const beamSpecs = [
+        { x: 8.5, y: 6.2, z: -7.2, w: 4.8, h: 16.5, op: 0.20 },
+        { x: 5.2, y: 5.8, z: -2.4, w: 5.4, h: 15.8, op: 0.18 },
+        { x: 9.4, y: 6.0, z: 3.1, w: 4.6, h: 16.2, op: 0.19 },
+        { x: 1.4, y: 5.6, z: -5.8, w: 4.4, h: 15.2, op: 0.16 },
+        { x: 2.8, y: 5.5, z: 4.6, w: 4.8, h: 15.0, op: 0.16 },
+        { x: -3.5, y: 5.4, z: -0.8, w: 4.5, h: 14.6, op: 0.14 }
+    ];
+    for (let i = 0; i < beamSpecs.length; i++) {
+        const b = beamSpecs[i];
+        const mat = new THREE.MeshBasicMaterial({
+            map: beamTex,
+            color: 0xffcb85,
+            transparent: true,
+            opacity: 0,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+            side: THREE.DoubleSide
+        });
+        const mesh = new THREE.Mesh(new THREE.PlaneGeometry(b.w, b.h), mat);
+        mesh.position.set(b.x, b.y, b.z);
+        mesh.rotation.z = -0.58; // Nghiêng xiên từ mặt trời mọc hướng Đông (+X) đổ xuống hướng Tây (-X)
+        mesh.rotation.y = 0.16 * ((i % 3) - 1);
+        mesh.visible = false;
+        scene.add(mesh);
+        atm.sunbeams.push({ mesh, mat, baseOp: b.op, seed: i * 1.37 });
+    }
+
+    // 3. Các dải sương mù bình minh là là trên dòng sông, hồ nước & bìa rừng vào pha Birdsong
+    const mistTex = makeSoftRadialTexture([
+        [0.0, 'rgba(255, 226, 198, 0.58)'],
+        [0.45, 'rgba(245, 204, 176, 0.28)'],
+        [1.0, 'rgba(235, 190, 165, 0.0)']
+    ]);
+    const mistCoords = [
+        [-9.8, 0.42, 7.6, 10.5],
+        [-5.2, 0.38, 6.2, 8.6],
+        [1.2, 0.40, 2.8, 8.2],
+        [0.8, 0.38, -3.5, 8.5],
+        [1.8, 0.44, -8.5, 9.5],
+        [-10.5, 0.48, -7.8, 11.0],
+        [9.8, 0.46, -6.5, 10.2],
+        [10.4, 0.45, 5.8, 10.4],
+        [-13.2, 0.44, -1.5, 9.6],
+        [-3.5, 0.50, -10.2, 11.5]
+    ];
+    if (riverPoints && riverPoints.length > 10) {
+        for (let k = 12; k < riverPoints.length; k += 24) {
+            const rp = riverPoints[k];
+            mistCoords.push([rp.x, 0.34, rp.z, 7.4]);
+        }
+    }
+    for (let i = 0; i < mistCoords.length; i++) {
+        const [mx, my, mz, mSize] = mistCoords[i];
+        const mat = new THREE.MeshBasicMaterial({
+            map: mistTex,
+            color: 0xffdfc4,
+            transparent: true,
+            opacity: 0,
+            depthWrite: false
+        });
+        const plane = new THREE.Mesh(new THREE.PlaneGeometry(mSize, mSize * 0.72), mat);
+        plane.rotation.x = -Math.PI / 2;
+        plane.rotation.z = (i * 0.7) % Math.PI;
+        plane.position.set(mx, my, mz);
+        plane.visible = false;
+        scene.add(plane);
+        atm.mistClouds.push({ mesh: plane, mat, baseX: mx, baseZ: mz, seed: i * 1.19 });
+    }
+
+    // 4. Hạt bụi nắng vàng bay lơ lửng trong nắng sớm Birdsong (96 hạt)
+    const particleTex = makeSoftRadialTexture([
+        [0.0, 'rgba(255, 255, 240, 1.0)'],
+        [0.35, 'rgba(255, 232, 150, 0.75)'],
+        [1.0, 'rgba(255, 200, 90, 0.0)']
+    ]);
+    let pSeed = 7719;
+    const prand = () => (pSeed = (pSeed * 16807) % 2147483647) / 2147483647;
+
+    const dawnCount = 96;
+    const dawnPos = new Float32Array(dawnCount * 3);
+    const dawnBase = [];
+    for (let i = 0; i < dawnCount; i++) {
+        const x = -15 + prand() * 28;
+        const y = 0.5 + prand() * 5.2;
+        const z = -11 + prand() * 22;
+        dawnPos[i * 3] = x;
+        dawnPos[i * 3 + 1] = y;
+        dawnPos[i * 3 + 2] = z;
+        dawnBase.push({ x, y, z, phase: prand() * Math.PI * 2, speed: 0.25 + prand() * 0.35 });
+    }
+    const dawnGeo = new THREE.BufferGeometry();
+    dawnGeo.setAttribute('position', new THREE.BufferAttribute(dawnPos, 3));
+    const dawnMat = new THREE.PointsMaterial({
+        map: particleTex,
+        color: 0xffd28a,
+        size: 0.42,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+    });
+    const dawnPoints = new THREE.Points(dawnGeo, dawnMat);
+    dawnPoints.visible = false;
+    scene.add(dawnPoints);
+    atm.dawnMotes = { points: dawnPoints, geo: dawnGeo, mat: dawnMat, base: dawnBase };
+
+    // 5. Đàn đom đóm rừng đêm (120 con) lập lòe xanh vàng khắp rừng & ven sông vào pha Evening
+    const fireflyTex = makeSoftRadialTexture([
+        [0.0, 'rgba(255, 255, 210, 1.0)'],
+        [0.32, 'rgba(212, 255, 98, 0.85)'],
+        [0.72, 'rgba(136, 230, 64, 0.25)'],
+        [1.0, 'rgba(90, 200, 40, 0.0)']
+    ]);
+    const ffCount = 120;
+    const ffPos = new Float32Array(ffCount * 3);
+    const ffBase = [];
+    for (let i = 0; i < ffCount; i++) {
+        const x = -16 + prand() * 30;
+        const y = 0.45 + prand() * 3.6;
+        const z = -12 + prand() * 24;
+        ffPos[i * 3] = x;
+        ffPos[i * 3 + 1] = y;
+        ffPos[i * 3 + 2] = z;
+        ffBase.push({
+            x, y, z,
+            rx: 0.5 + prand() * 1.1,
+            rz: 0.5 + prand() * 1.1,
+            phase: prand() * Math.PI * 2,
+            speed: 0.45 + prand() * 0.65
+        });
+    }
+    const ffGeo = new THREE.BufferGeometry();
+    ffGeo.setAttribute('position', new THREE.BufferAttribute(ffPos, 3));
+    const ffMat = new THREE.PointsMaterial({
+        map: fireflyTex,
+        color: 0xdcff78,
+        size: 0.52,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+    });
+    const ffPoints = new THREE.Points(ffGeo, ffMat);
+    ffPoints.visible = false;
+    scene.add(ffPoints);
+    atm.fireflies = { points: ffPoints, geo: ffGeo, mat: ffMat, base: ffBase };
+}
+
+function updateAtmosphere(dt, timeSec) {
+    if (!ctx || !ctx.atmosphere) return;
+    const atm = ctx.atmosphere;
+    const preset = PHASE_ATMOSPHERES[atm.targetPhase] || PHASE_ATMOSPHERES.Daylight;
+    const k = 1 - Math.exp(-2.6 * dt);
+
+    // 1. Chuyển mượt bầu trời, sương mù, hướng nắng/trăng (bóng đổ xoay theo buổi) & màu mặt nước sông/hồ
+    ctx.scene.background.lerp(_tmpColor.setHex(preset.bgColor), k);
+    ctx.scene.fog.color.lerp(_tmpColor.setHex(preset.fogColor), k);
+    ctx.scene.fog.near = THREE.MathUtils.lerp(ctx.scene.fog.near, preset.fogNear, k);
+    ctx.scene.fog.far = THREE.MathUtils.lerp(ctx.scene.fog.far, preset.fogFar, k);
+
+    ctx.hemiLight.color.lerp(_tmpColor.setHex(preset.hemiSky), k);
+    ctx.hemiLight.groundColor.lerp(_tmpColor.setHex(preset.hemiGround), k);
+    ctx.hemiLight.intensity = THREE.MathUtils.lerp(ctx.hemiLight.intensity, preset.hemiIntensity, k);
+
+    ctx.sun.color.lerp(_tmpColor.setHex(preset.sunColor), k);
+    ctx.sun.intensity = THREE.MathUtils.lerp(ctx.sun.intensity, preset.sunIntensity, k);
+    ctx.sun.position.lerp(_tmpVec.set(preset.sunPos[0], preset.sunPos[1], preset.sunPos[2]), k);
+
+    ctx.rimLight.color.lerp(_tmpColor.setHex(preset.rimColor), k);
+    ctx.rimLight.intensity = THREE.MathUtils.lerp(ctx.rimLight.intensity, preset.rimIntensity, k);
+    ctx.rimLight.position.lerp(_tmpVec.set(preset.rimPos[0], preset.rimPos[1], preset.rimPos[2]), k);
+
+    for (const wm of ctx.waterMaterials) {
+        wm.color.lerp(_tmpColor.setHex(preset.waterColor), k);
+        wm.emissive.lerp(_tmpColor.setHex(preset.waterEmissive), k);
+    }
+
+    atm.dawnWeight = THREE.MathUtils.lerp(atm.dawnWeight, preset.dawnWeight, k);
+    atm.nightWeight = THREE.MathUtils.lerp(atm.nightWeight, preset.nightWeight, k);
+
+    // 2. Hiệu ứng Bình minh (Birdsong): Tia nắng sớm xiên qua rừng + Sương sớm trôi nhẹ + Bụi nắng vàng
+    const showDawn = atm.dawnWeight > 0.008;
+    for (const b of atm.sunbeams) {
+        b.mesh.visible = showDawn;
+        if (showDawn) {
+            const pulse = 0.82 + 0.18 * Math.sin(timeSec * 0.9 + b.seed);
+            b.mat.opacity = b.baseOp * atm.dawnWeight * pulse;
+        }
+    }
+    for (const m of atm.mistClouds) {
+        m.mesh.visible = showDawn;
+        if (showDawn) {
+            m.mesh.position.x = m.baseX + Math.sin(timeSec * 0.22 + m.seed) * 0.85;
+            m.mesh.position.z = m.baseZ + Math.cos(timeSec * 0.17 + m.seed) * 0.55;
+            m.mat.opacity = 0.28 * atm.dawnWeight * (0.85 + 0.15 * Math.sin(timeSec * 0.5 + m.seed));
+        }
+    }
+    if (atm.dawnMotes) {
+        atm.dawnMotes.points.visible = showDawn;
+        if (showDawn) {
+            atm.dawnMotes.mat.opacity = 0.72 * atm.dawnWeight;
+            const arr = atm.dawnMotes.geo.attributes.position.array;
+            const base = atm.dawnMotes.base;
+            for (let i = 0; i < base.length; i++) {
+                const p = base[i];
+                arr[i * 3] = p.x + Math.sin(timeSec * p.speed + p.phase) * 0.45;
+                arr[i * 3 + 1] = 0.4 + ((p.y + timeSec * p.speed * 0.55) % 5.2);
+                arr[i * 3 + 2] = p.z + Math.cos(timeSec * p.speed * 0.8 + p.phase) * 0.45;
+            }
+            atm.dawnMotes.geo.attributes.position.needsUpdate = true;
+        }
+    }
+
+    // 3. Hiệu ứng Buổi tối (Evening): Thắp sáng 13 đèn lồng bãi trống + Ánh lửa bập bùng + Đom đóm bay lập lòe
+    const showNight = atm.nightWeight > 0.008;
+    for (const nl of atm.nightLights) {
+        if (showNight) {
+            const flicker = 0.92 + 0.08 * Math.sin(timeSec * 5.2 + nl.seed) + 0.04 * Math.sin(timeSec * 11.7 + nl.seed);
+            nl.light.intensity = 2.35 * atm.nightWeight * flicker;
+        } else {
+            nl.light.intensity = 0;
+        }
+    }
+    for (const lt of atm.lanterns) {
+        lt.halo.visible = showNight;
+        lt.pool.visible = showNight;
+        lt.bulbMat.color.lerpColors(_lanternUnlitColor, _lanternLitColor, atm.nightWeight);
+        if (showNight) {
+            const flicker = 0.88 + 0.12 * Math.sin(timeSec * 6.4 + lt.seed) + 0.05 * Math.cos(timeSec * 13.1 + lt.seed);
+            lt.bulbMat.emissiveIntensity = 2.5 * atm.nightWeight * flicker;
+            lt.haloMat.opacity = 0.86 * atm.nightWeight * flicker;
+            lt.poolMat.opacity = 0.28 * atm.nightWeight * flicker;
+        } else {
+            lt.bulbMat.emissiveIntensity = 0;
+        }
+    }
+    if (atm.fireflies) {
+        atm.fireflies.points.visible = showNight;
+        if (showNight) {
+            const twinkle = 0.78 + 0.22 * Math.sin(timeSec * 2.4);
+            atm.fireflies.mat.opacity = 0.92 * atm.nightWeight * twinkle;
+            const arr = atm.fireflies.geo.attributes.position.array;
+            const base = atm.fireflies.base;
+            for (let i = 0; i < base.length; i++) {
+                const f = base[i];
+                const t = timeSec * f.speed + f.phase;
+                arr[i * 3] = f.x + Math.sin(t) * f.rx;
+                arr[i * 3 + 1] = f.y + Math.sin(t * 1.6 + f.phase) * 0.36;
+                arr[i * 3 + 2] = f.z + Math.cos(t * 0.85) * f.rz;
+            }
+            atm.fireflies.geo.attributes.position.needsUpdate = true;
+        }
+    }
 }

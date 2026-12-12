@@ -39,7 +39,10 @@ public sealed record ClearingStateView(
     int RuinItems,
     string? Ruler);
 
-public sealed record BoardSnapshot(IReadOnlyList<ClearingStateView> Clearings, bool MatchStarted = true);
+public sealed record BoardSnapshot(
+    IReadOnlyList<ClearingStateView> Clearings,
+    bool MatchStarted = true,
+    string Phase = "Daylight");
 
 public static class ViewMapper
 {
@@ -70,5 +73,8 @@ public static class ViewMapper
                 c.Items.Count,
                 c.GetRuler()?.ToString()
             )).ToList(),
-        state.MatchPhase == Root.Core.Enums.MatchPhase.InProgress);
+        state.MatchPhase == Root.Core.Enums.MatchPhase.InProgress,
+        state.MatchPhase == Root.Core.Enums.MatchPhase.InProgress
+            ? state.CurrentPhase.ToString()
+            : "Daylight");
 }

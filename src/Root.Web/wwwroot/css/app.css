@@ -36,6 +36,31 @@ html, body {
 
 .board-host { position: absolute; inset: 0; }
 .board-host canvas { display: block; }
+/* Lớp ánh khí quyển viền màn hình đổi mượt theo 3 buổi (không chặn chuột) */
+.board-host::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 1;
+    opacity: 0;
+    transition: opacity 0.9s ease, background 0.9s ease;
+}
+.board-host[data-time-phase="Birdsong"]::after {
+    opacity: 1;
+    background:
+        radial-gradient(ellipse 68% 48% at 92% 16%, rgba(255, 168, 88, .28), transparent 72%),
+        linear-gradient(180deg, rgba(255, 184, 126, .16) 0%, transparent 38%, rgba(72, 42, 48, .16) 100%);
+}
+.board-host[data-time-phase="Daylight"]::after {
+    opacity: 0;
+}
+.board-host[data-time-phase="Evening"]::after {
+    opacity: 1;
+    background:
+        radial-gradient(ellipse 85% 75% at 50% 50%, transparent 48%, rgba(6, 12, 28, .48) 100%),
+        linear-gradient(180deg, rgba(16, 32, 68, .28) 0%, transparent 42%);
+}
 
 .loading-overlay {
     position: absolute; inset: 0; display: grid; place-items: center;
