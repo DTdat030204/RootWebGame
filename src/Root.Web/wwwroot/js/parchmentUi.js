@@ -1,15 +1,27 @@
 // Hệ thống Khung Da / Cuộn Giấy (Parchment Banner & Delayed Hover Tooltip) dùng chung toàn hệ thống chỉ với 2 ảnh:
 //   1. models/common/ui/banner_scroll_bg.png     -> Cuộn da thông báo trên đỉnh màn hình (Hình 1)
 //   2. models/common/ui/tooltip_parchment_bg.png -> Khung da giải thích khi rê chuột lâu vào icon (Hình 2 & Hình 3)
-// Tự động cắt bỏ phần viền trong suốt thừa (Photoroom/AI PNG) rồi gắn vào CSS 9-slice (border-image)
-// giúp 2 ảnh co giãn mượt cho mọi độ dài câu (từ 1 chữ đến nhiều dòng) mà không méo góc hay viền.
+// Tự động cắt bỏ phần viền trong suốt thừa (Photoroom/AI PNG), thu gọn về độ phân giải UI tối ưu (<= 680px)
+// để tránh giới hạn 2MB của biến CSS trên Chromium, rồi gắn trực tiếp rule CSS 9-slice (border-image) theo pixel.
 (function () {
     const HOVER_DELAY_MS = 340;
+    const MAX_SLICE_TEX_WIDTH = 680;
     let hoverTimer = null;
     let activeTarget = null;
     let tooltipEl = null;
+    const dynamicRules = { banner: '', tooltip: '' };
 
-    function trimTransparentPngToDataUrl(img) {
+    function updateInjectedArtStyles() {
+        let styleEl = document.getElementById('root-parchment-art-css');
+        if (!styleEl) {
+            styleEl = document.createElement('style');
+            styleEl.id = 'root-parchment-art-css';
+            document.head.appendChild(styleEl);
+        }
+        styleEl.textContent = (dynamicRules.banner || '') + '\n' + (dynamicRules.tooltip || '');
+    }
+
+    function trimAndDownscalePng(img) {
         try {
             const w = img.naturalWidth;
             const h = img.naturalHeight;
@@ -41,29 +53,107 @@
 
             const cw = maxX - minX + 1;
             const ch = maxY - minY + 1;
+            const scale = Math.min(1, MAX_SLICE_TEX_WIDTH / cw);
+            const dw = Math.max(32, Math.round(cw * scale));
+            const dh = Math.max(24, Math.round(ch * scale));
+
             const out = document.createElement('canvas');
-            out.width = cw;
-            out.height = ch;
+            out.width = dw;
+            out.height = dh;
             const outCtx = out.getContext('2d');
             if (!outCtx) return null;
 
-            outCtx.drawImage(canvas, minX, minY, cw, ch, 0, 0, cw, ch);
-            return out.toDataURL('image/png');
+            outCtx.imageSmoothingEnabled = true;
+            outCtx.imageSmoothingQuality = 'high';
+            outCtx.drawImage(canvas, minX, minY, cw, ch, 0, 0, dw, dh);
+
+            return {
+                dataUrl: out.toDataURL('image/png'),
+                width: dw,
+                height: dh
+            };
         } catch {
             return null;
         }
     }
 
-    function probeAndSliceArt(srcUrl, cssVarName, htmlClass) {
+    function probeBannerArt(srcUrl) {
         const img = new Image();
         img.decoding = 'async';
         img.onload = function () {
             if (img.naturalWidth <= 0) return;
-            const trimmedUrl = trimTransparentPngToDataUrl(img) || srcUrl;
-            document.documentElement.style.setProperty(cssVarName, 'url("' + trimmedUrl + '")');
-            document.documentElement.classList.add(htmlClass);
+            const res = trimAndDownscalePng(img);
+            if (!res) return;
+
+            // Tỉ lệ cắt 9-slice chuẩn cho cuộn giấy có 2 tai ruy-băng thòng xuống ở 2 đầu trái/phải
+            const sTop = Math.max(4, Math.round(res.height * 0.14));
+            const sRight = Math.max(8, Math.round(res.width * 0.115));
+            const sBottom = Math.max(6, Math.round(res.height * 0.28));
+            const sLeft = Math.max(8, Math.round(res.width * 0.115));
+
+            dynamicRules.banner =
+                'html.has-banner-scroll-art .parchment-scroll-banner {' +
+                '  background: none !important;' +
+                '  border-radius: 0 !important;' +
+                '  box-shadow: none !important;' +
+                '  border-style: solid !important;' +
+                '  border-color: transparent !important;' +
+                '  border-width: 11px 34px 20px 34px !important;' +
+                '  border-image-source: url("' + res.dataUrl + '") !important;' +
+                '  border-image-slice: ' + sTop + ' ' + sRight + ' ' + sBottom + ' ' + sLeft + ' fill !important;' +
+                '  border-image-width: 11px 34px 20px 34px !important;' +
+                '  border-image-outset: 0 !important;' +
+                '  border-image-repeat: stretch !important;' +
+                '  padding: 5px 14px 3px !important;' +
+                '  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, .52));' +
+                '}' +
+                'html.has-banner-scroll-art .parchment-scroll-banner::before,' +
+                'html.has-banner-scroll-art .parchment-scroll-banner::after {' +
+                '  display: none !important;' +
+                '}';
+
+            updateInjectedArtStyles();
+            document.documentElement.classList.add('has-banner-scroll-art');
         };
-        img.onerror = function () { /* Giữ nguyên khung da CSS vẽ sẵn cho tới khi người dùng thêm ảnh */ };
+        img.onerror = function () { /* Giữ nguyên khung cuộn da CSS mặc định khi chưa có ảnh */ };
+        img.src = srcUrl;
+    }
+
+    function probeTooltipArt(srcUrl) {
+        const img = new Image();
+        img.decoding = 'async';
+        img.onload = function () {
+            if (img.naturalWidth <= 0) return;
+            const res = trimAndDownscalePng(img);
+            if (!res) return;
+
+            // Tỉ lệ cắt 9-slice giữ nguyên 4 góc rách & lỗ ghim của mảnh da, chỉ kéo giãn vùng da phẳng ở giữa
+            const sTop = Math.max(4, Math.round(res.height * 0.16));
+            const sRight = Math.max(6, Math.round(res.width * 0.10));
+            const sBottom = Math.max(4, Math.round(res.height * 0.16));
+            const sLeft = Math.max(6, Math.round(res.width * 0.10));
+
+            dynamicRules.tooltip =
+                'html.has-tooltip-parchment-art .parchment-tooltip {' +
+                '  background: none !important;' +
+                '  border-radius: 0 !important;' +
+                '  box-shadow: none !important;' +
+                '  border-style: solid !important;' +
+                '  border-color: transparent !important;' +
+                '  border-width: 13px 18px !important;' +
+                '  border-image-source: url("' + res.dataUrl + '") !important;' +
+                '  border-image-slice: ' + sTop + ' ' + sRight + ' ' + sBottom + ' ' + sLeft + ' fill !important;' +
+                '  border-image-width: 13px 18px !important;' +
+                '  border-image-outset: 0 !important;' +
+                '  border-image-repeat: stretch !important;' +
+                '  padding: 4px 8px !important;' +
+                '  filter: drop-shadow(0 1px 0 rgba(28, 18, 8, .55)) drop-shadow(0 -1px 0 rgba(28, 18, 8, .45)) drop-shadow(1px 0 0 rgba(28, 18, 8, .5)) drop-shadow(-1px 0 0 rgba(28, 18, 8, .5)) drop-shadow(0 7px 16px rgba(0, 0, 0, .55));' +
+                '}';
+
+            updateInjectedArtStyles();
+            document.documentElement.classList.add('has-tooltip-parchment-art');
+        };
+        img.onerror = function () { /* Giữ nguyên khung da CSS mặc định khi chưa có ảnh */ };
         img.src = srcUrl;
     }
 
@@ -80,17 +170,22 @@
         return tooltipEl;
     }
 
+    function normalizeVi(str) {
+        if (!str) return '';
+        return typeof str.normalize === 'function' ? str.normalize('NFC') : str;
+    }
+
     function extractTipText(el) {
         if (!el || el.nodeType !== 1) return '';
         const rawTitle = el.getAttribute('title');
         if (rawTitle !== null) {
-            const trimmed = rawTitle.trim();
+            const trimmed = normalizeVi(rawTitle.trim());
             if (trimmed) {
                 el.setAttribute('data-tip', trimmed);
             }
             el.removeAttribute('title');
         }
-        return (el.getAttribute('data-tip') || '').trim();
+        return normalizeVi((el.getAttribute('data-tip') || '').trim());
     }
 
     function findTipTarget(node) {
@@ -101,7 +196,8 @@
         return txt ? candidate : null;
     }
 
-    function renderTooltipContent(el, text) {
+    function renderTooltipContent(el, rawText) {
+        const text = normalizeVi(rawText);
         el.textContent = '';
         let titlePart = '';
         let bodyPart = '';
@@ -164,7 +260,6 @@
             left = rect.left - tipW - 8;
             top = rect.top + (rect.height - tipH) / 2;
         } else if (inBottomLeftCorner && rect.right + tipW + 10 <= vw - margin) {
-            // Khung phe mình góc trái dưới -> hiện khung da sát bên phải hoặc phía trên
             left = rect.right + 8;
             top = rect.top + (rect.height - tipH) / 2;
         } else if (rect.top - tipH - 10 >= margin) {
@@ -209,8 +304,8 @@
     }
 
     function boot() {
-        probeAndSliceArt('models/common/ui/banner_scroll_bg.png', '--banner-scroll-slice-url', 'has-banner-scroll-art');
-        probeAndSliceArt('models/common/ui/tooltip_parchment_bg.png', '--tooltip-parchment-slice-url', 'has-tooltip-parchment-art');
+        probeBannerArt('models/common/ui/banner_scroll_bg.png');
+        probeTooltipArt('models/common/ui/tooltip_parchment_bg.png');
 
         document.addEventListener('pointerover', function (e) {
             if (e.pointerType === 'touch') return;
