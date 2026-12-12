@@ -1833,6 +1833,8 @@ button.card:disabled { cursor: default; opacity: .92; }
 .corvid-tray-wrap {
     position: absolute; right: 14px; bottom: 14px; z-index: 14;
     display: flex; flex-direction: column; align-items: flex-end; gap: 10px;
+    transform: scale(1.15);
+    transform-origin: bottom right;
 }
 
 .corvid-top-tools { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
@@ -1870,7 +1872,7 @@ button.card:disabled { cursor: default; opacity: .92; }
 .corvid-action-tray {
     position: relative;
     display: flex; align-items: center; gap: 8px;
-    padding: 16px 18px;
+    padding: 20px 24px;
     background-color: #654d85;
     background-size: cover; background-position: center;
     border: 3px solid #150e20; border-radius: 9px;
