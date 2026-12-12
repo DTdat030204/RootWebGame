@@ -870,14 +870,14 @@ button.card:disabled { cursor: default; opacity: .92; }
 .cat-tray-wrap {
     position: absolute; right: 14px; bottom: 14px; z-index: 14;
     display: flex; flex-direction: column; align-items: flex-end; gap: 10px;
-    transform: scale(1.4);
+    transform: scale(1.15);
     transform-origin: bottom right;
 }
 
 .cat-action-tray {
     position: relative;
     display: flex; align-items: center; gap: 6px; 
-    padding: 16px 18px;
+    padding: 20px 24px;
     background-color: #da7525;
     background-size: cover; background-position: center;
     border: 3px solid #1c1107; border-radius: 9px;
