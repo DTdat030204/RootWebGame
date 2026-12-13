@@ -1805,9 +1805,9 @@ button.card:disabled { cursor: default; opacity: .92; }
 /* 1. Góc trái dưới của Phe Quạ (Hình mẫu 1):
    Chân dung Quạ + Số quân | Đường kẻ dọc | Lưới 2x2 hiển thị 4 loại Plot & số lượng */
 .corvid-left-card {
-    display: flex; align-items: center; gap: 10px;
-    padding: 16px 22px 16px 16px;
-    min-height: 132px;
+    display: flex; align-items: center; gap: 12px;
+    padding: 18px 26px 18px 18px;
+    min-height: 136px;
     background-color: #5a4478;
     background-image: radial-gradient(circle at 22% 25%, rgba(168, 134, 214, .24), transparent 65%);
     background-size: cover; background-position: center;
@@ -1819,11 +1819,11 @@ button.card:disabled { cursor: default; opacity: .92; }
 }
 
 .corvid-warrior-stat {
-    display: flex; align-items: center; gap: 8px;
+    display: flex; align-items: center; gap: 6px;
 }
 
 .corvid-left-divider {
-    width: 2.5px; align-self: stretch; margin: 6px 2px;
+    width: 2.5px; align-self: stretch; margin: 4px 4px;
     background: #1d142b; border-radius: 2px; opacity: .88;
 }
 
@@ -1831,14 +1831,17 @@ button.card:disabled { cursor: default; opacity: .92; }
     display: grid;
     grid-template-columns: repeat(2, auto);
     grid-template-rows: repeat(2, auto);
-    gap: 5px 12px;
+    gap: 8px 14px;
 }
 .cpg-cell {
     display: flex; align-items: center; gap: 5px;
 }
+.cpg-cell .cm-num {
+    min-width: 18px;
+}
 
 .corvid-plot-disc {
-    position: relative; width: 28px; height: 28px; border-radius: 50%;
+    position: relative; width: 32px; height: 32px; border-radius: 50%;
     background: #8c6db8;
     border: 2px solid #1b1129;
     box-shadow: 0 2px 5px rgba(0,0,0,.45);
@@ -1854,11 +1857,12 @@ button.card:disabled { cursor: default; opacity: .92; }
 }
 
 /* 2. Góc phải dưới của Phe Quạ (Hình mẫu 2):
-   4 ô bên trái (2x2) | Vạch kẻ dọc | Ô Exert + Ô vuông lớn + Đếm Action trên đỉnh */
+   4 ô bên trái (2x2) | Vạch kẻ dọc | Cột 2 ô (Recruit + Exert) + Ô vuông lớn + Đếm Action trên đỉnh
+   (Đồng bộ scale 1.15 giống khay Mèo để không bị phóng quá to 1.4 lần) */
 .corvid-tray-wrap {
     position: absolute; right: 14px; bottom: 14px; z-index: 14;
     display: flex; flex-direction: column; align-items: flex-end; gap: 10px;
-    transform: scale(1.4);
+    transform: scale(1.15);
     transform-origin: bottom right;
 }
 
@@ -1896,8 +1900,8 @@ button.card:disabled { cursor: default; opacity: .92; }
 
 .corvid-action-tray {
     position: relative;
-    display: flex; align-items: center; gap: 8px;
-    padding: 20px 24px;
+    display: flex; align-items: center; gap: 10px;
+    padding: 18px 22px;
     background-color: #654d85;
     background-size: cover; background-position: center;
     border: 3px solid #150e20; border-radius: 9px;
@@ -2004,14 +2008,15 @@ button.card:disabled { cursor: default; opacity: .92; }
     object-fit: contain;
 }
 
-/* 3. Bảng Chơi Chung Đầy Đủ của Phe Quạ (Corvid Conspiracy Full Board — Hình mẫu 3) */
+/* 3. Bảng Chơi Chung Đầy Đủ của Phe Quạ (Corvid Conspiracy Full Board — Hình mẫu 3):
+   Chừa khoảng đệm 2 bên đủ rộng (86px) và tỷ lệ khung khớp với viền hoa tím bên trong board_bg.png */
 .corvid-board-modal {
-    position: relative; width: min(1090px, 96vw); max-height: 92vh; overflow-y: auto;
+    position: relative; width: min(1100px, 96vw); max-height: 92vh; overflow-y: auto;
     background-color: #4f3d63;
     background-image: radial-gradient(ellipse at 50% 15%, rgba(128, 102, 162, .38), rgba(49, 37, 64, .96) 75%);
     background-size: cover; background-position: center;
     border: 4px solid #140d1c; border-radius: 14px;
-    padding: 20px 62px 18px;
+    padding: 34px 86px 42px;
     box-shadow: 0 28px 70px rgba(0,0,0,.82);
     color: #f4eeff;
 }
