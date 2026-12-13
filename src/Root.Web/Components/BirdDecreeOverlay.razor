@@ -24,6 +24,9 @@
                             disabled="@(!canDropHere)"
                             title="@(canDropHere ? $"Bấm để đưa lá bài đang chọn vào cột {column}" : "Hãy chọn 1 lá bài ở quạt bài bên dưới trước")"
                             @onclick="() => AddSelectedTo(column)">
+                        <img class="bdo-box-frame" src="@FactionTheme.Bird.DecreeBoxFrame" alt=""
+                             onload="if(window.__fitDecreeBoxFrame){window.__fitDecreeBoxFrame(this);}else{this.style.display='';this.dataset.artOk='1';}"
+                             onerror="delete this.dataset.artOk;this.style.display='none';if(this.parentElement)this.parentElement.classList.remove('has-custom-frame');" />
                         <span class="bdo-corner tl"></span>
                         <span class="bdo-corner tr"></span>
                         <span class="bdo-corner bl"></span>

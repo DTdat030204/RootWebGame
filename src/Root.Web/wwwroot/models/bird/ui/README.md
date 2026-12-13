@@ -36,6 +36,8 @@ Khi chọn 1 trong 4 vị Vua (`builder`, `charismatic`, `commander`, `despot`),
 | `models/bird/ui/suit_mouse.png` | Icon tròn thẻ bài chất **Mouse (Chuột)** riêng khi nằm trong cột Decree của Chim |
 | `models/bird/ui/suit_bird.png` | Icon tròn thẻ bài chất **Bird (Chim)** riêng khi nằm trong cột Decree của Chim |
 | `models/bird/ui/suit_slash.png` | *(Tuỳ chọn)* Nét gạch chéo trắng đè lên icon chất bài đã thực hiện xong (nếu chưa có ảnh, CSS tự vẽ vạch chéo trắng) |
+| `models/bird/ui/full_decree_bg.png` | Khung nền xanh dương lớn của bảng **Decree mở rộng** giữa màn hình ở pha Birdsong |
+| `models/bird/ui/decree_box_frame.png` | **Khung viền trắng nền trong suốt** của 4 ô lớn trong bảng Decree mở rộng (chỉ cần chép file viền trắng PNG vào, code sẽ tự cắt lề trong suốt thừa và khớp phần nền xanh đậm bên trong vừa khít lòng viền trắng) |
 
 ---
 

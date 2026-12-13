@@ -77,6 +77,7 @@
         for (let i = 0; i < el.children.length; i++) {
             const child = el.children[i];
             if (child.tagName === 'IMG' && child.dataset && child.dataset.artOk === '1') {
+                if (child.classList.contains('bdo-box-frame')) continue;
                 const prev = child.previousElementSibling;
                 const cls = (prev && prev.tagName === 'SPAN') ? 'has-art' : 'has-deco-art';
                 if (!el.classList.contains(cls)) el.classList.add(cls);
@@ -114,6 +115,82 @@
             attributeFilter: ['style', 'class']
         });
     }
+
+    // Tự đo phần viền vẽ thực tế của ảnh PNG nền trong suốt (vd: models/bird/ui/decree_box_frame.png)
+    // để khớp nền xanh đậm bên trong vừa khít đúng lòng khung trắng dù ảnh PNG có chừa lề trong suốt rộng hay sát mép.
+    const trimBoxCache = new Map(); // src -> { topPct, rightPct, bottomPct, leftPct, trimmedDataUrl }
+
+    function measureAndFitFrameImg(img) {
+        if (!img || !img.complete || img.naturalWidth <= 0) return;
+        const box = img.closest('.bdo-box');
+        if (!box) return;
+        const src = img.getAttribute('src') || img.currentSrc;
+        if (!src) return;
+
+        if (trimBoxCache.has(src)) {
+            applyTrimmedFrame(img, box, trimBoxCache.get(src));
+            return;
+        }
+
+        try {
+            const w = img.naturalWidth, h = img.naturalHeight;
+            const scale = Math.min(1, 512 / Math.max(w, h));
+            const sw = Math.max(1, Math.round(w * scale));
+            const sh = Math.max(1, Math.round(h * scale));
+            const cv = document.createElement('canvas');
+            cv.width = sw;
+            cv.height = sh;
+            const ctx = cv.getContext('2d', { willReadFrequently: true });
+            ctx.drawImage(img, 0, 0, sw, sh);
+            const data = ctx.getImageData(0, 0, sw, sh).data;
+
+            let minX = sw, minY = sh, maxX = -1, maxY = -1;
+            for (let y = 0; y < sh; y++) {
+                const row = y * sw * 4;
+                for (let x = 0; x < sw; x++) {
+                    if (data[row + x * 4 + 3] > 20) {
+                        if (x < minX) minX = x;
+                        if (x > maxX) maxX = x;
+                        if (y < minY) minY = y;
+                        if (y > maxY) maxY = y;
+                    }
+                }
+            }
+
+            if (maxX <= minX || maxY <= minY) return;
+
+            // Cắt bỏ lề trong suốt bên ngoài khung trắng để khung trắng luôn ôm vừa khít đúng kích thước ô .bdo-box
+            const cropX = Math.floor(minX / scale);
+            const cropY = Math.floor(minY / scale);
+            const cropW = Math.max(1, Math.ceil((maxX - minX + 1) / scale));
+            const cropH = Math.max(1, Math.ceil((maxY - minY + 1) / scale));
+            const out = document.createElement('canvas');
+            out.width = cropW;
+            out.height = cropH;
+            out.getContext('2d').drawImage(img, cropX, cropY, cropW, cropH, 0, 0, cropW, cropH);
+
+            const info = { trimmedDataUrl: out.toDataURL('image/png') };
+            trimBoxCache.set(src, info);
+            applyTrimmedFrame(img, box, info);
+        } catch {
+            // Giữ nguyên ảnh gốc nếu không đọc được canvas
+        }
+    }
+
+    function applyTrimmedFrame(img, box, info) {
+        if (info && info.trimmedDataUrl && img.dataset.trimmedApplied !== '1') {
+            img.dataset.trimmedApplied = '1';
+            img.src = info.trimmedDataUrl;
+        }
+        box.classList.add('has-custom-frame');
+    }
+
+    window.__fitDecreeBoxFrame = function (img) {
+        if (!img) return;
+        img.style.display = '';
+        img.dataset.artOk = '1';
+        measureAndFitFrameImg(img);
+    };
 
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', start, { once: true });

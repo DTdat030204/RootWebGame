@@ -145,6 +145,8 @@ public static class FactionTheme
         public const string ParchmentColBg = "models/bird/ui/parchment_col_bg.png";
         public const string FullDecreeBg = "models/bird/ui/full_decree_bg.png";
         public const string DecreeScroll = "models/bird/ui/decree_scroll.png";
+        /// <summary>Viền trắng (nền trong suốt) của 4 ô lớn trong bảng Decree đầy đủ.</summary>
+        public const string DecreeBoxFrame = "models/bird/ui/decree_box_frame.png";
 
         // Các asset chi tiết trong bảng lớn Eyrie Dynasties (Hình 2)
         public const string BoardBg = "models/bird/ui/board_bg.png";

@@ -1,15 +1,6 @@
 @* Khung Decree thu nhỏ của Tộc Chim ở góc phải dưới (Hình mẫu 1 & 5):
    4 con dấu tròn trên 4 ô chữ nhật màu da + các icon chất bài xếp đè lên nhau (gạch chéo trắng khi đã đi xong) + 1 ô vuông lớn *@
 <div class="bird-tray-wrap">
-    @* Nút mở lại bảng Decree đầy đủ khi đang ở pha Birdsong mà người chơi thu nhỏ xuống xem bản đồ *@
-    @if (CanControl && IsMyTurn && Phase == TurnPhase.Birdsong)
-    {
-        <div class="bird-top-mini-tools">
-            <button class="bird-mini-tool-btn" title="Mở rộng bảng Decree đầy đủ giữa màn hình" @onclick="OnExpandFullDecree">
-                📜 Mở Decree
-            </button>
-        </div>
-    }
 
     @* Khung phụ chỉnh số quân khi đang giải quyết cột Move và đã chọn bãi xuất phát *@
     @if (CanControl && IsMyTurn && Phase == TurnPhase.Daylight && !Eyrie.DecreeCompleted && Eyrie.CursorColumn == DecreeColumn.Move &&
@@ -51,7 +42,9 @@
     <div class="tray-stage">
         <PhaseSunBehind CurrentPhase="Engine.CurrentPhase" />
 
-        <div class="bird-decree-tray leader-@FactionTheme.Bird.LeaderSlug(Eyrie.ActiveLeader) @(!CanControl || !IsMyTurn ? "locked" : "")"
+        <div class="bird-decree-tray leader-@FactionTheme.Bird.LeaderSlug(Eyrie.ActiveLeader) @(!CanControl || !IsMyTurn ? "locked" : "") @(CanExpand ? "expandable" : "")"
+             title="@(CanExpand ? "Bấm vào khung để mở bảng Decree đầy đủ" : null)"
+             @onclick="OnTrayClicked"
              style="background-image:url('@FactionTheme.Bird.MiniDecreeBgFor(Eyrie.ActiveLeader)')"
              data-bg-fallback="@FactionTheme.Bird.MiniDecreeBg">
 
@@ -65,7 +58,7 @@
                 bool canDropInMini = CanControl && IsMyTurn && Phase == TurnPhase.Birdsong && CanAddSelectedToBirdsong;
 
                 <div class="bdt-col @(isActiveCol ? "active-col" : "") @(canDropInMini ? "droppable" : "")"
-                     title="@ColumnTooltip(column, cards.Count, canDropInMini)"
+                     title="@ColumnTooltip(column, cards.Count, canDropInMini, CanExpand)"
                      @onclick="() => OnColumnClicked(column)">
 
                     <div class="bdt-seal" style="background-image:url('@FactionTheme.Bird.SealBg')">
@@ -99,7 +92,8 @@
         <button class="bird-big-slot @(IsCancelState ? "cancel-mode" : "end-mode")"
                 disabled="@(!CanClickBigSlot)"
                 title="@BigSlotTooltip"
-                @onclick="OnBigSlotClicked">
+                @onclick="OnBigSlotClicked"
+                @onclick:stopPropagation="true">
             <PhaseAdvanceSlotContent IsCancel="IsCancelState" CurrentPhase="Engine.CurrentPhase" />
         </button>
     </div>
@@ -175,11 +169,23 @@
         }
     }
 
-    private static string ColumnTooltip(DecreeColumn col, int count, bool canDrop) =>
-        canDrop ? $"Bấm để thêm lá bài đang chọn vào cột {col}" : $"Cột {col} ({count} thẻ)";
+    private static string ColumnTooltip(DecreeColumn col, int count, bool canDrop, bool canExpand) =>
+        canDrop ? $"Bấm để thêm lá bài đang chọn vào cột {col}"
+        : canExpand ? $"Bấm vào khung để mở bảng Decree đầy đủ ({col}: {count} thẻ)"
+        : $"Cột {col} ({count} thẻ)";
 
     private Task SetCount(int val, int max) =>
         MoveCountChanged.InvokeAsync(Math.Clamp(val, 1, Math.Max(1, max)));
+
+    private bool CanExpand =>
+        CanControl && IsMyTurn && Phase == TurnPhase.Birdsong && !Eyrie.NeedsLeaderSelection;
+
+    private Task OnTrayClicked()
+    {
+        // Nếu đang cầm 1 lá bài thì click cột sẽ thêm bài vào Decree, không mở bảng
+        if (!CanExpand || CanAddSelectedToBirdsong) return Task.CompletedTask;
+        return OnExpandFullDecree.InvokeAsync();
+    }
 
     private async Task OnColumnClicked(DecreeColumn col)
     {
