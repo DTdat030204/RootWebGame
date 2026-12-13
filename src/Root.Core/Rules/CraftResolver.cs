@@ -70,7 +70,9 @@ public static class CraftResolver
             else
             {
                 fs.Items.Add(item);
-                pointsScored = faction == FactionId.EyrieDynasty ? Math.Min(1, card.CraftPoints) : card.CraftPoints;
+                pointsScored = faction == FactionId.EyrieDynasty && state.Eyrie.ActiveLeader != EyrieLeader.Builder
+                    ? Math.Min(1, card.CraftPoints)
+                    : card.CraftPoints;
                 fs.VictoryPoints += pointsScored;
                 engine.AddLog($"{faction}: chế tạo {item} từ lá {card.Name} (+{pointsScored} VP).");
             }

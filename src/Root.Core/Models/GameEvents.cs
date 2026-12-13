@@ -61,6 +61,8 @@ public sealed record PriceOfFailureEvent(MinisterId DismissedMinister, MinisterR
 
 public sealed record MoodSelectedEvent(MoodType Mood) : GameEvent;
 
+public sealed record EyrieLeaderSelectedEvent(EyrieLeader Leader) : GameEvent;
+
 public sealed record WarlordAnointedEvent(int ClearingId) : GameEvent;
 
 public sealed record MobRazedEvent(

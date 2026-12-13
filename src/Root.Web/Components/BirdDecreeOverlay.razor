@@ -2,8 +2,12 @@
 <div class="bird-decree-overlay">
     <div class="bdo-banner">Decree</div>
 
-    <div class="bdo-frame" style="background-image:url('@FactionTheme.Bird.FullDecreeBg')">
-        <img class="bdo-scroll-deco" src="@FactionTheme.Bird.DecreeScroll" alt="" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
+    <div class="bdo-frame leader-@FactionTheme.Bird.LeaderSlug(Eyrie.ActiveLeader)"
+         style="background-image:url('@FactionTheme.Bird.FullDecreeBgFor(Eyrie.ActiveLeader)')"
+         data-bg-fallback="@FactionTheme.Bird.FullDecreeBg">
+        <img class="bdo-scroll-deco" src="@FactionTheme.Bird.DecreeQuill" alt=""
+             onload="@FactionTheme.HideFallbackOnLoad"
+             onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.Bird.DecreeScroll)" />
 
         <div class="bdo-columns">
             @foreach (var col in Enum.GetValues<DecreeColumn>())
@@ -29,7 +33,7 @@
                             @foreach (var item in grouped)
                             {
                                 <div class="bdo-suit-row">
-                                    <SuitBadge Suit="item.Suit" Size="lg" Title="@($"{column}: {item.Suit} ×{item.Count}")" />
+                                    <SuitBadge Suit="item.Suit" Size="lg" BirdStyle="true" Title="@($"{column}: {item.Suit} ×{item.Count}")" />
                                     <span class="bdo-mult">x@(item.Count)</span>
                                 </div>
                             }

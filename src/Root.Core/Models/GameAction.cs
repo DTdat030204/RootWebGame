@@ -16,6 +16,7 @@ namespace Root.Core.Models;
 [JsonDerivedType(typeof(CraftAction), "craft")]
 [JsonDerivedType(typeof(UseCraftedCardAction), "useCraftedCard")]
 [JsonDerivedType(typeof(AddToDecreeAction), "addToDecree")]
+[JsonDerivedType(typeof(SelectEyrieLeaderAction), "selectEyrieLeader")]
 [JsonDerivedType(typeof(DigAction), "dig")]
 [JsonDerivedType(typeof(SwayMinisterAction), "swayMinister")]
 [JsonDerivedType(typeof(UseMinisterAction), "useMinister")]
@@ -108,6 +109,9 @@ public sealed record UseCraftedCardAction(
 
 /// <summary>Chim (Birdsong): đặt 1 lá bài từ tay vào 1 cột Decree.</summary>
 public sealed record AddToDecreeAction(FactionId Faction, int CardId, DecreeColumn Column) : GameAction(Faction);
+
+/// <summary>Chim: chọn 1 trong 4 vị Vua (Builder, Charismatic, Commander, Despot) lên cầm quyền đầu ván hoặc sau Turmoil.</summary>
+public sealed record SelectEyrieLeaderAction(FactionId Faction, EyrieLeader Leader) : GameAction(Faction);
 
 /// <summary>Chuột Chũi: bỏ 1 lá bài khớp chất để đào Tunnel lên bãi trống và đưa tối đa 4 quân từ Burrow trồi lên.</summary>
 public sealed record DigAction(

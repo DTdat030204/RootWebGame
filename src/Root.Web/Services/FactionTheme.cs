@@ -50,6 +50,7 @@ public static class FactionTheme
         public const string ScoreTileBg = "models/common/ui/score_tile_bg.png";
         public const string ScoreLaurel = "models/common/ui/score_laurel.png";
         public const string ScoreCurrentFrame = "models/common/ui/score_current_frame.png";
+        public const string ScoreBonusCard = "models/common/ui/score_bonus_card.png";
         public const string BannerScrollBg = "models/common/ui/banner_scroll_bg.png";
         public const string TooltipParchmentBg = "models/common/ui/tooltip_parchment_bg.png";
 
@@ -117,13 +118,27 @@ public static class FactionTheme
 
     // =========================================================================
     // 3. TÀI NGUYÊN RIÊNG CỦA TỘC CHIM (wwwroot/models/bird/ui/)
+    //    Hỗ trợ đầy đủ 4 vị Vua cầm quyền: builder, charismatic, commander, despot
     // =========================================================================
     public static class Bird
     {
         public const string LeftPanelBg = "models/bird/ui/left_panel_bg.png";
         public const string Portrait = "models/bird/ui/bird_portrait.png";
         public const string IconWarrior = "models/bird/ui/icon_warrior.png";
+        public const string ScoreTileBg = "models/bird/ui/score_tile_bg.png";
+
+        // 4 con dấu tròn riêng của Tộc Chim trên 4 cột Decree (không lấy của chung nữa)
+        public const string ActRecruit = "models/bird/ui/act_recruit.png";
+        public const string ActMove = "models/bird/ui/act_move.png";
+        public const string ActBattle = "models/bird/ui/act_battle.png";
         public const string ActBuildRoost = "models/bird/ui/act_build_roost.png";
+
+        // 4 icon chất bài tròn riêng của Tộc Chim khi đưa thẻ bài vào cột Decree
+        public const string SuitFox = "models/bird/ui/suit_fox.png";
+        public const string SuitRabbit = "models/bird/ui/suit_rabbit.png";
+        public const string SuitMouse = "models/bird/ui/suit_mouse.png";
+        public const string SuitBird = "models/bird/ui/suit_bird.png";
+        public const string SuitSlash = "models/bird/ui/suit_slash.png";
 
         public const string MiniDecreeBg = "models/bird/ui/mini_decree_bg.png";
         public const string SealBg = "models/bird/ui/seal_bg.png";
@@ -131,18 +146,72 @@ public static class FactionTheme
         public const string FullDecreeBg = "models/bird/ui/full_decree_bg.png";
         public const string DecreeScroll = "models/bird/ui/decree_scroll.png";
 
+        // Các asset chi tiết trong bảng lớn Eyrie Dynasties (Hình 2)
         public const string BoardBg = "models/bird/ui/board_bg.png";
+        public const string LeaderBannerBg = "models/bird/ui/leader_banner_bg.png";
+        public const string DecreeParchmentBg = "models/bird/ui/decree_parchment_bg.png";
+        public const string DecreeQuill = "models/bird/ui/decree_quill.png";
+        public const string CraftedSlotBg = "models/bird/ui/crafted_slot_bg.png";
+        public const string StatPlaqueBg = "models/bird/ui/stat_plaque_bg.png";
         public const string RoostArt = "models/bird/ui/roost.png";
         public const string TraitLords = "models/bird/ui/trait_lords.png";
         public const string TraitDisdain = "models/bird/ui/trait_disdain.png";
 
+        // 4 chân dung Vua Chim
+        public const string LeaderBuilder = "models/bird/ui/leader_builder.png";
+        public const string LeaderCharismatic = "models/bird/ui/leader_charismatic.png";
+        public const string LeaderCommander = "models/bird/ui/leader_commander.png";
+        public const string LeaderDespot = "models/bird/ui/leader_despot.png";
+
+        public static string LeaderSlug(EyrieLeader leader) => leader switch
+        {
+            EyrieLeader.Builder => "builder",
+            EyrieLeader.Charismatic => "charismatic",
+            EyrieLeader.Commander => "commander",
+            EyrieLeader.Despot => "despot",
+            _ => "builder"
+        };
+
+        public static string LeaderPortraitUrl(EyrieLeader leader) =>
+            $"models/bird/ui/leader_{LeaderSlug(leader)}.png";
+
+        public static string LeaderPortraitOnError() =>
+            $"if(!this.dataset.triedBirdBase){{this.dataset.triedBirdBase='1';this.src='{Portrait}';}}else{{this.onerror=null;this.src='models/bird/Eyrie_meeple.png';this.classList.add('fallback');}}";
+
+        public static string LeftPanelBgFor(EyrieLeader leader) =>
+            $"models/bird/ui/left_panel_bg_{LeaderSlug(leader)}.png";
+
+        public static string MiniDecreeBgFor(EyrieLeader leader) =>
+            $"models/bird/ui/mini_decree_bg_{LeaderSlug(leader)}.png";
+
+        public static string FullDecreeBgFor(EyrieLeader leader) =>
+            $"models/bird/ui/full_decree_bg_{LeaderSlug(leader)}.png";
+
+        public static string BoardBgFor(EyrieLeader leader) =>
+            $"models/bird/ui/board_bg_{LeaderSlug(leader)}.png";
+
         public static string ColumnIconUrl(DecreeColumn col) => col switch
         {
-            DecreeColumn.Recruit => IconWarrior,        // Đầu chim dùng chung với số quân
-            DecreeColumn.Move => Common.ActMove,        // Chiếc ủng dùng chung với Mèo
-            DecreeColumn.Battle => Common.ActBattle,    // Thanh kiếm dùng chung
-            DecreeColumn.Build => ActBuildRoost,        // Chiếc búa với cành cây xây tổ
+            DecreeColumn.Recruit => ActRecruit,         // Đầu chim riêng của cột Recruit (tự fallback về icon_warrior.png nếu chưa tạo act_recruit.png)
+            DecreeColumn.Move => ActMove,               // Chiếc ủng riêng của Tộc Chim
+            DecreeColumn.Battle => ActBattle,           // Hai thanh kiếm chéo riêng của Tộc Chim
+            DecreeColumn.Build => ActBuildRoost,        // Chiếc búa với cành cây xây tổ riêng của Tộc Chim
             _ => IconWarrior
+        };
+
+        public static string ColumnIconOnError(DecreeColumn col) => col switch
+        {
+            DecreeColumn.Recruit => FallbackToCommonOrHide(IconWarrior),
+            _ => HideImgOnError
+        };
+
+        public static string SuitIconUrl(Suit suit) => suit switch
+        {
+            Suit.Fox => SuitFox,
+            Suit.Rabbit => SuitRabbit,
+            Suit.Mouse => SuitMouse,
+            Suit.Bird => SuitBird,
+            _ => SuitBird
         };
 
         public static string ColumnFallbackEmoji(DecreeColumn col) => col switch
@@ -260,6 +329,16 @@ public static class FactionTheme
         _ => $"models/{Folder(f)}/ui/portrait.png"
     };
 
+    public static string PortraitUrl(GameState? state, FactionId f) =>
+        f == FactionId.EyrieDynasty && state is not null
+            ? Bird.LeaderPortraitUrl(state.Eyrie.ActiveLeader)
+            : PortraitUrl(f);
+
+    public static string PortraitUrl(FactionState fs) =>
+        fs is EyrieState ey
+            ? Bird.LeaderPortraitUrl(ey.ActiveLeader)
+            : PortraitUrl(fs.Id);
+
     public static string PanelUrl(FactionId f) => $"models/{Folder(f)}/ui/left_panel_bg.png";
     public static string TrayUrl(FactionId f) => $"models/{Folder(f)}/ui/action_tray_bg.png";
     public static string BoardUrl(FactionId f) => $"models/{Folder(f)}/ui/board_bg.png";
@@ -326,6 +405,16 @@ public static class FactionTheme
     public static string PortraitOnError(FactionId f) =>
         $"this.onerror=null;this.src='{FallbackPortraitUrl(f)}';this.classList.add('fallback');";
 
+    public static string PortraitOnError(GameState? state, FactionId f) =>
+        f == FactionId.EyrieDynasty
+            ? Bird.LeaderPortraitOnError()
+            : PortraitOnError(f);
+
+    public static string PortraitOnError(FactionState fs) =>
+        fs is EyrieState
+            ? Bird.LeaderPortraitOnError()
+            : PortraitOnError(fs.Id);
+
     public static string ItemIconUrl(ItemType item) => $"models/common/ui/item_{item}.png";
     public static string CardBackUrl => Common.CardBack;
 
@@ -387,20 +476,47 @@ public static class FactionTheme
         public static string DiceFaceUrl(int value) =>
             $"models/combat/dice_{Math.Clamp(value, 0, 3)}.png";
 
-        /// <summary>Khung nền theme bảng VS của từng phe (vd: models/combat/theme_bird.png, theme_corvid.png...).</summary>
+        /// <summary>Khung nền theme bảng VS của từng phe (vd: models/combat/theme_bird.png hoặc theme_bird_despot.png).</summary>
         public static string FactionBannerThemeUrl(FactionId f) =>
             $"models/combat/theme_{Folder(f)}.png";
 
-        /// <summary>Khung nền ô tổng điểm sát thương theo từng phe (tuỳ chọn, vd: models/combat/score_bg_bird.png).</summary>
+        public static string FactionBannerThemeUrl(GameState? state, FactionId f) =>
+            f == FactionId.EyrieDynasty && state is not null
+                ? $"models/combat/theme_bird_{Bird.LeaderSlug(state.Eyrie.ActiveLeader)}.png"
+                : FactionBannerThemeUrl(f);
+
+        /// <summary>Khung nền ô tổng điểm sát thương theo từng phe (tuỳ chọn, vd: models/combat/score_bg_bird.png hoặc score_bg_bird_despot.png).</summary>
         public static string FactionScoreThemeUrl(FactionId f) =>
             $"models/combat/score_bg_{Folder(f)}.png";
 
-        /// <summary>Ảnh nhân vật trong màn hình VS (ưu tiên models/combat/portrait_&lt;phe&gt;.png, tự lùi về chân dung phe sẵn có).</summary>
+        public static string FactionScoreThemeUrl(GameState? state, FactionId f) =>
+            f == FactionId.EyrieDynasty && state is not null
+                ? $"models/combat/score_bg_bird_{Bird.LeaderSlug(state.Eyrie.ActiveLeader)}.png"
+                : FactionScoreThemeUrl(f);
+
+        /// <summary>Ảnh nhân vật trong màn hình VS (ưu tiên models/combat/portrait_&lt;phe&gt;.png hoặc portrait_bird_&lt;leader&gt;.png, tự lùi về chân dung phe/Vua sẵn có).</summary>
         public static string CombatPortraitUrl(FactionId f) =>
             $"models/combat/portrait_{Folder(f)}.png";
 
+        public static string CombatPortraitUrl(GameState? state, FactionId f) =>
+            f == FactionId.EyrieDynasty && state is not null
+                ? $"models/combat/portrait_bird_{Bird.LeaderSlug(state.Eyrie.ActiveLeader)}.png"
+                : CombatPortraitUrl(f);
+
         public static string CombatPortraitOnError(FactionId f) =>
             $"if(!this.dataset.triedMain){{this.dataset.triedMain='1';this.src='{PortraitUrl(f)}';}}else{{this.onerror=null;this.src='{FallbackPortraitUrl(f)}';this.classList.add('fallback');}}";
+
+        public static string CombatPortraitOnError(GameState? state, FactionId f)
+        {
+            if (f != FactionId.EyrieDynasty || state is null)
+                return CombatPortraitOnError(f);
+
+            string leaderUi = Bird.LeaderPortraitUrl(state.Eyrie.ActiveLeader);
+            return $"if(!this.dataset.triedCombatGen){{this.dataset.triedCombatGen='1';this.src='models/combat/portrait_bird.png';}}" +
+                   $"else if(!this.dataset.triedLeaderUi){{this.dataset.triedLeaderUi='1';this.src='{leaderUi}';}}" +
+                   $"else if(!this.dataset.triedBirdUi){{this.dataset.triedBirdUi='1';this.src='{Bird.Portrait}';}}" +
+                   $"else{{this.onerror=null;this.src='{FallbackPortraitUrl(f)}';this.classList.add('fallback');}}";
+        }
 
         /// <summary>Bảng màu trầm kiểu Root Digital cho nền banner &amp; ô điểm từng phe khi chưa chép ảnh theme_&lt;phe&gt;.png.</summary>
         public static string MutedBannerColor(FactionId f) => f switch

@@ -30,12 +30,14 @@
         @* 1. Hàng trên: Khung nhân vật Phe Công — VS — Khung nhân vật Phe Thủ *@
         <div class="cbt-top-row">
             <div class="cbt-banner attacker"
-                 style="--cbt-fc:@FactionTheme.Combat.MutedBannerColor(Combat.Attacker); background-image:url('@FactionTheme.Combat.FactionBannerThemeUrl(Combat.Attacker)')"
+                 style="--cbt-fc:@FactionTheme.Combat.MutedBannerColor(Combat.Attacker); background-image:url('@FactionTheme.Combat.FactionBannerThemeUrl(Engine.State, Combat.Attacker)')"
+                 data-bg-fallback="@FactionTheme.Combat.FactionBannerThemeUrl(Combat.Attacker)"
                  title="Phe Tấn công: @ActionBar.ShortName(Combat.Attacker) (@Combat.AttackerWarriorsAtRoll quân tham chiến)">
-                <img class="cbt-portrait"
-                     src="@FactionTheme.Combat.CombatPortraitUrl(Combat.Attacker)"
+                <img @key="@($"atk:{Combat.Attacker}:{Engine.State.Eyrie.ActiveLeader}")"
+                     class="cbt-portrait"
+                     src="@FactionTheme.Combat.CombatPortraitUrl(Engine.State, Combat.Attacker)"
                      alt="@Combat.Attacker"
-                     onerror="@FactionTheme.Combat.CombatPortraitOnError(Combat.Attacker)" />
+                     onerror="@FactionTheme.Combat.CombatPortraitOnError(Engine.State, Combat.Attacker)" />
                 <span class="cbt-warrior-pill" title="Số quân lính của phe Công trên bãi #@Combat.ClearingId">
                     @FactionTheme.WarriorFallbackEmoji(Combat.Attacker) @Combat.AttackerWarriorsAtRoll
                 </span>
@@ -49,12 +51,14 @@
             </div>
 
             <div class="cbt-banner defender"
-                 style="--cbt-fc:@FactionTheme.Combat.MutedBannerColor(Combat.Defender); background-image:url('@FactionTheme.Combat.FactionBannerThemeUrl(Combat.Defender)')"
+                 style="--cbt-fc:@FactionTheme.Combat.MutedBannerColor(Combat.Defender); background-image:url('@FactionTheme.Combat.FactionBannerThemeUrl(Engine.State, Combat.Defender)')"
+                 data-bg-fallback="@FactionTheme.Combat.FactionBannerThemeUrl(Combat.Defender)"
                  title="Phe Phòng thủ: @ActionBar.ShortName(Combat.Defender) (@Combat.DefenderWarriorsAtRoll quân phòng thủ)">
-                <img class="cbt-portrait flip-x"
-                     src="@FactionTheme.Combat.CombatPortraitUrl(Combat.Defender)"
+                <img @key="@($"def:{Combat.Defender}:{Engine.State.Eyrie.ActiveLeader}")"
+                     class="cbt-portrait flip-x"
+                     src="@FactionTheme.Combat.CombatPortraitUrl(Engine.State, Combat.Defender)"
                      alt="@Combat.Defender"
-                     onerror="@FactionTheme.Combat.CombatPortraitOnError(Combat.Defender)" />
+                     onerror="@FactionTheme.Combat.CombatPortraitOnError(Engine.State, Combat.Defender)" />
                 <span class="cbt-warrior-pill" title="Số quân lính của phe Thủ trên bãi #@Combat.ClearingId">
                     @FactionTheme.WarriorFallbackEmoji(Combat.Defender) @Combat.DefenderWarriorsAtRoll
                 </span>
@@ -135,7 +139,8 @@
             @* Khung trung tâm chia đôi bởi Thanh Gươm: Tổng sát thương cuối cùng *@
             <div class="cbt-score-board" style="background-image:url('@FactionTheme.Combat.ScoreTotalFrame')">
                 <div class="cbt-score-half left"
-                     style="--cbt-fc:@FactionTheme.Combat.MutedBannerColor(Combat.Attacker); background-image:url('@FactionTheme.Combat.FactionScoreThemeUrl(Combat.Attacker)')"
+                     style="--cbt-fc:@FactionTheme.Combat.MutedBannerColor(Combat.Attacker); background-image:url('@FactionTheme.Combat.FactionScoreThemeUrl(Engine.State, Combat.Attacker)')"
+                     data-bg-fallback="@FactionTheme.Combat.FactionScoreThemeUrl(Combat.Attacker)"
                      title="Tổng sát thương cuối cùng phe Công gây ra">
                     <span>@(Combat.DiceRolled ? LiveFinalOnDefender.ToString() : "—")</span>
                 </div>
@@ -148,7 +153,8 @@
                 </div>
 
                 <div class="cbt-score-half right"
-                     style="--cbt-fc:@FactionTheme.Combat.MutedBannerColor(Combat.Defender); background-image:url('@FactionTheme.Combat.FactionScoreThemeUrl(Combat.Defender)')"
+                     style="--cbt-fc:@FactionTheme.Combat.MutedBannerColor(Combat.Defender); background-image:url('@FactionTheme.Combat.FactionScoreThemeUrl(Engine.State, Combat.Defender)')"
+                     data-bg-fallback="@FactionTheme.Combat.FactionScoreThemeUrl(Combat.Defender)"
                      title="Tổng sát thương xúc xắc phe Thủ gây trả lại@(Combat.AmbushHitsOnAttacker > 0 ? $" (chưa tính +{Combat.AmbushHitsOnAttacker} Hit Ambush đầu trận)" : "")">
                     <span>@(Combat.DiceRolled ? LiveFinalOnAttacker.ToString() : "—")</span>
                 </div>

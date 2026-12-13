@@ -1,0 +1,69 @@
+@* Màn hình chọn 1 trong 4 vị Vua Tộc Chim (Builder, Charismatic, Commander, Despot)
+   khi bắt đầu trận hoặc ngay sau khi Vỡ trận (Turmoil) *@
+<div class="board-modal-backdrop eyrie-leader-backdrop">
+    <section class="eyrie-leader-modal"
+             style="background-image:url('@FactionTheme.Bird.BoardBg')"
+             @onclick:stopPropagation="true">
+        <header class="elm-header">
+            <div class="elm-badge">🦅 Eyrie Dynasties</div>
+            <h2>Chọn Vị Vua Cầm Quyền</h2>
+            <p>Mỗi vị Vua khởi đầu với 2 Cố vấn Trung thành (Loyal Viziers) và đổi diện mạo giao diện &amp; Combat theo vị Vua đó.</p>
+        </header>
+
+        <div class="elm-grid">
+            @foreach (var info in EyrieDynastyLogic.Leaders)
+            {
+                var leader = info.Leader;
+                bool isUsed = Eyrie.UsedLeaders.Count < EyrieDynastyLogic.Leaders.Count &&
+                              Eyrie.UsedLeaders.Contains(leader);
+
+                <button type="button"
+                        class="elm-card leader-@FactionTheme.Bird.LeaderSlug(leader) @(isUsed ? "deposed" : "")"
+                        disabled="@(isUsed || !CanControl)"
+                        title="@($"{info.Name}: {info.VietnameseRuleText}")"
+                        @onclick="() => Select(leader)">
+                    <div class="elm-portrait-box">
+                        <img src="@FactionTheme.Bird.LeaderPortraitUrl(leader)"
+                             alt="@info.Name"
+                             onerror="@FactionTheme.Bird.LeaderPortraitOnError()" />
+                        @if (isUsed)
+                        {
+                            <span class="elm-deposed-tag">Đã thoái vị</span>
+                        }
+                    </div>
+
+                    <div class="elm-name">@info.Name</div>
+                    <div class="elm-rule-en">@info.EnglishRuleText</div>
+                    <div class="elm-rule-vi">@info.VietnameseRuleText</div>
+
+                    <div class="elm-viziers">
+                        <span class="elm-viz-label">2 Loyal Viziers:</span>
+                        <div class="elm-viz-seals">
+                            @foreach (var col in new[] { info.VizierColumn1, info.VizierColumn2 })
+                            {
+                                <span class="elm-viz-chip" title="1 lá Bird tại cột @col">
+                                    <span class="bdt-seal mini" style="background-image:url('@FactionTheme.Bird.SealBg')">
+                                        <span class="bdt-seal-fb">@FactionTheme.Bird.ColumnFallbackEmoji(col)</span>
+                                        <img src="@FactionTheme.Bird.ColumnIconUrl(col)" alt="@col"
+                                             onload="@FactionTheme.HideFallbackOnLoad"
+                                             onerror="@FactionTheme.Bird.ColumnIconOnError(col)" />
+                                    </span>
+                                    <b>@col</b>
+                                </span>
+                            }
+                        </div>
+                    </div>
+                </button>
+            }
+        </div>
+    </section>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public EyrieState Eyrie { get; set; } = default!;
+    [Parameter] public bool CanControl { get; set; } = true;
+    [Parameter] public EventCallback<EyrieLeader> OnSelectLeader { get; set; }
+
+    private Task Select(EyrieLeader leader) =>
+        CanControl ? OnSelectLeader.InvokeAsync(leader) : Task.CompletedTask;
+}

@@ -329,7 +329,16 @@ public static class BattleResolver
         Action<GameEvent>? emit)
     {
         var defState = state.Factions[session.Defender];
-        int ambushScored = ApplyHits(state, c, session.Attacker, 2, isDefender: false, emit);
+        int ambushPiecePoints = ApplyHits(state, c, session.Attacker, 2, isDefender: false, emit);
+        int ambushScored = ambushPiecePoints;
+        if (session.Defender == FactionId.EyrieDynasty &&
+            state.Eyrie.ActiveLeader == EyrieLeader.Despot &&
+            ambushPiecePoints > 0)
+        {
+            ambushScored += 1;
+            session.Modifiers.Add(new CombatModifierTag("Despot", "Despot (+1 VP phá công trình/token)", 0, false));
+            state.Log.Add("🦅 Despot: Chim phá công trình/token địch bằng Ambush ⇒ +1 VP thưởng!");
+        }
         defState.VictoryPoints += ambushScored;
         session.AmbushHitsOnAttacker = 2;
         session.AmbushDefenderVpScored = ambushScored;
@@ -569,8 +578,29 @@ public static class BattleResolver
         int hitsOnDefender = Math.Max(0, rawHitsOnDefender - defMod.HitsIgnored);
         int hitsOnAttacker = Math.Max(0, rawHitsOnAttacker - atkMod.HitsIgnored);
 
-        int attackerScored = ApplyHits(state, c, session.Defender, hitsOnDefender, isDefender: true, emit);
-        int defenderScoredFromRoll = ApplyHits(state, c, session.Attacker, hitsOnAttacker, isDefender: false, emit) + brutalGiftVp;
+        int attackerPiecePoints = ApplyHits(state, c, session.Defender, hitsOnDefender, isDefender: true, emit);
+        int defenderPiecePoints = ApplyHits(state, c, session.Attacker, hitsOnAttacker, isDefender: false, emit);
+
+        int attackerScored = attackerPiecePoints;
+        if (session.Attacker == FactionId.EyrieDynasty &&
+            state.Eyrie.ActiveLeader == EyrieLeader.Despot &&
+            attackerPiecePoints > 0)
+        {
+            attackerScored += 1;
+            session.Modifiers.Add(new CombatModifierTag("Despot", "Despot (+1 VP phá công trình/token)", 0, true));
+            state.Log.Add("🦅 Despot: Chim phá công trình/token địch trong trận ⇒ +1 VP thưởng!");
+        }
+
+        int defenderScoredFromRoll = defenderPiecePoints + brutalGiftVp;
+        if (session.Defender == FactionId.EyrieDynasty &&
+            state.Eyrie.ActiveLeader == EyrieLeader.Despot &&
+            defenderPiecePoints > 0 &&
+            session.AmbushDefenderVpScored == 0)
+        {
+            defenderScoredFromRoll += 1;
+            session.Modifiers.Add(new CombatModifierTag("Despot", "Despot (+1 VP phá công trình/token)", 0, false));
+            state.Log.Add("🦅 Despot: Chim phá công trình/token địch khi phòng thủ ⇒ +1 VP thưởng!");
+        }
 
         atkState.VictoryPoints += attackerScored;
         defState.VictoryPoints += defenderScoredFromRoll;

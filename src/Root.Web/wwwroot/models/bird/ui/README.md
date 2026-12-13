@@ -1,29 +1,62 @@
 # Tài nguyên giao diện 2D riêng của Tộc Chim (`wwwroot/models/bird/ui/`)
 
-Toàn bộ giao diện riêng của **Eyrie Dynasties (Tộc Chim)** trỏ trực tiếp về thư mục `models/bird/ui/` này.
-*(Lưu ý: 4 icon tròn chất bài `suit_*.png`, icon số bài `icon_cards.png`, vòng nguyệt quế `laurel_vp.png`, chiếc ủng `act_move.png` và thanh kiếm `act_battle.png` đã được đặt ở thư mục dùng chung `models/common/ui/` để bạn chỉ cần thêm 1 lần cho cả game!)*
+Toàn bộ giao diện của **Eyrie Dynasties (Tộc Chim)** hỗ trợ đầy đủ **4 vị Vua cầm quyền** (`builder`, `charismatic`, `commander`, `despot`), 4 con dấu tròn riêng cho 4 cột Sắc lệnh, 4 icon tròn chất bài riêng trong Sắc lệnh, và nền ô điểm xanh navy tách riêng khỏi phe Mèo.
 
-## 1. Khung góc trái dưới & Biểu tượng đặc trưng của Chim
-| Tên file trong `models/bird/ui/` | Ý nghĩa / Vị trí sử dụng |
-|---|---|
-| `left_panel_bg.png` | Khung nền xanh lam viền đen ở góc trái dưới |
-| `bird_portrait.png` | Hình nhân vật thủ lĩnh Tộc Chim (bấm vào mở Bảng phe đầy đủ; chưa có sẽ lấy tạm `models/bird/Eyrie_meeple.png`) |
-| `icon_warrior.png` | Icon **đầu chim xanh** — **dùng chung** cho cả 3 nơi: dòng số quân góc trái dưới, con dấu cột 1 (`Recruit`) của Decree thu nhỏ & huy hiệu quân dự bị trong Bảng phe Chim |
-| `act_build_roost.png` | Icon **chiếc búa với cành cây** — con dấu cột 4 (`Build` xây thêm tổ) trên Decree thu nhỏ & Bảng phe Chim |
+---
 
-## 2. Bảng Sắc lệnh Decree (Bản thu nhỏ góc phải dưới & Bản đầy đủ pha Birdsong)
-| Tên file trong `models/bird/ui/` | Ý nghĩa / Vị trí sử dụng |
-|---|---|
-| `mini_decree_bg.png` | Khung nền xanh của khay Decree thu nhỏ ở góc phải dưới |
-| `seal_bg.png` | Nền con dấu sáp tròn màu xanh đậm dưới 4 icon cột Decree (tự vẽ con dấu xanh nếu chưa có ảnh) |
-| `parchment_col_bg.png` | Nền ô chữ nhật đứng màu da dưới mỗi con dấu cột Decree thu nhỏ |
-| `full_decree_bg.png` | Khung nền xanh hoa văn lớn của bảng **Decree đầy đủ** giữa màn hình ở đầu lượt (Birdsong) |
-| `decree_scroll.png` | Hình cuộn giấy & lông vũ trang trí ở góc trái dưới bảng Decree |
+## 1. Bốn vị Vua Tộc Chim & Đổi giao diện động theo Vua đang cầm quyền
+Khi chọn 1 trong 4 vị Vua (`builder`, `charismatic`, `commander`, `despot`), toàn bộ chân dung và các khung nền đều tự động đổi theo tên Vua (nếu bạn chỉ tạo 1 khung nền chung `left_panel_bg.png` / `board_bg.png` + 4 ảnh chân dung Vua, game sẽ tự động lùi về khung nền chung của Chim rất mượt):
 
-## 3. Bảng trò chơi Eyrie Dynasties đầy đủ (Khi bấm vào hình Tộc Chim góc trái dưới)
-| Tên file trong `models/bird/ui/` | Ý nghĩa / Vị trí sử dụng |
+| Đường dẫn trong `wwwroot/` | Ý nghĩa / Vị trí sử dụng |
 |---|---|
-| `board_bg.png` | Hình nền lớn màu xanh đậm của Bảng phe **Eyrie Dynasties** |
-| `roost.png` | Hình 2D tổ chim trên cây cạnh tiêu đề **Roosts** |
-| `trait_lords.png` | Icon tròn của kỹ năng **Lords of the Forest** |
-| `trait_disdain.png` | Icon tròn của kỹ năng **Disdain for Trade** |
+| `models/bird/ui/leader_builder.png` | Chân dung Vua **Builder** (cũng hiện ở góc trái dưới, góc trái trên, màn hình chọn Vua & Bảng lớn Hình 2) |
+| `models/bird/ui/leader_charismatic.png` | Chân dung Vua **Charismatic** |
+| `models/bird/ui/leader_commander.png` | Chân dung Vua **Commander** |
+| `models/bird/ui/leader_despot.png` | Chân dung Vua **Despot** (con chim kền kền cam trong Hình 2) |
+| `models/bird/ui/bird_portrait.png` | *(Dự phòng chung)* Chân dung mặc định nếu 1 trong 4 file `leader_*.png` chưa được chép vào |
+| `models/bird/ui/left_panel_bg_<leader>.png` | *(Tuỳ chọn 4 bản)* Khung góc trái dưới theo từng Vua (`left_panel_bg_builder.png`, `left_panel_bg_charismatic.png`, `left_panel_bg_commander.png`, `left_panel_bg_despot.png`); nếu chưa có sẽ tự dùng `models/bird/ui/left_panel_bg.png` |
+| `models/bird/ui/mini_decree_bg_<leader>.png` | *(Tuỳ chọn 4 bản)* Khung nền khay Decree thu nhỏ góc phải dưới theo từng Vua; tự lùi về `models/bird/ui/mini_decree_bg.png` |
+| `models/bird/ui/full_decree_bg_<leader>.png` | *(Tuỳ chọn 4 bản)* Khung nền bảng Decree mở rộng pha Birdsong theo từng Vua; tự lùi về `models/bird/ui/full_decree_bg.png` |
+| `models/bird/ui/board_bg_<leader>.png` | *(Tuỳ chọn 4 bản)* Nền bảng lớn **Eyrie Dynasties** theo từng Vua; tự lùi về `models/bird/ui/board_bg.png` |
+
+---
+
+## 2. Khay Sắc lệnh Decree thu nhỏ góc phải dưới (Hình 1) — Con dấu & 4 Chất bài riêng của Chim
+| Đường dẫn trong `wwwroot/` | Ý nghĩa / Vị trí sử dụng |
+|---|---|
+| `models/bird/ui/mini_decree_bg.png` | Khung nền xanh chung của khay Decree thu nhỏ góc phải dưới |
+| `models/bird/ui/seal_bg.png` | Nền con dấu sáp tròn màu xanh đậm phía sau 4 biểu tượng cột Decree |
+| `models/bird/ui/act_recruit.png` | Icon tròn cột 1 (**Recruit** — đầu chim xanh; tự lùi về `models/bird/ui/icon_warrior.png` nếu chưa tạo riêng) |
+| `models/bird/ui/act_move.png` | Icon tròn cột 2 (**Move** — chiếc ủng riêng của Tộc Chim, không dùng chung nữa) |
+| `models/bird/ui/act_battle.png` | Icon tròn cột 3 (**Battle** — hai thanh kiếm bắt chéo riêng của Tộc Chim, không dùng chung nữa) |
+| `models/bird/ui/act_build_roost.png` | Icon tròn cột 4 (**Build** — chiếc búa và cành lá xây tổ Roost) |
+| `models/bird/ui/parchment_col_bg.png` | Nền dải giấy da rách đứng của từng cột dưới 4 con dấu tròn |
+| `models/bird/ui/suit_fox.png` | Icon tròn thẻ bài chất **Fox (Cáo)** riêng khi nằm trong cột Decree của Chim |
+| `models/bird/ui/suit_rabbit.png` | Icon tròn thẻ bài chất **Rabbit (Thỏ)** riêng khi nằm trong cột Decree của Chim |
+| `models/bird/ui/suit_mouse.png` | Icon tròn thẻ bài chất **Mouse (Chuột)** riêng khi nằm trong cột Decree của Chim |
+| `models/bird/ui/suit_bird.png` | Icon tròn thẻ bài chất **Bird (Chim)** riêng khi nằm trong cột Decree của Chim |
+| `models/bird/ui/suit_slash.png` | *(Tuỳ chọn)* Nét gạch chéo trắng đè lên icon chất bài đã thực hiện xong (nếu chưa có ảnh, CSS tự vẽ vạch chéo trắng) |
+
+---
+
+## 3. Đầy đủ các Asset trong Bảng lớn `Eyrie Dynasties` (Hình 2) & Dãy ô điểm `Roosts` (Hình 3)
+*(Ngoại trừ thẻ bài nằm bên trong ô `Crafted Cards` theo yêu cầu)*
+
+| Đường dẫn trong `wwwroot/` | Ý nghĩa / Vị trí trong Hình 2 & Hình 3 |
+|---|---|
+| `models/bird/ui/board_bg.png` | Nền bảng lớn màu xanh chàm hoa văn của **Eyrie Dynasties** (hoặc `board_bg_<leader>.png` riêng từng Vua) |
+| `models/bird/ui/leader_despot.png` *(và 3 Vua kia)* | Hình nhân vật vị Vua đứng ở góc trái trên bảng |
+| `models/bird/ui/leader_banner_bg.png` | Dải băng giấy da ngang dưới tiêu đề hiển thị kỹ năng của Vua đang cầm quyền |
+| `models/bird/ui/trait_lords.png` | Icon tròn vương miện trên cỏ của kỹ năng **Lords of the Forest** |
+| `models/bird/ui/trait_disdain.png` | Icon tròn tổ chim tiền vàng của kỹ năng **Disdain for Trade** |
+| `models/bird/ui/decree_parchment_bg.png` | Tấm cuộn giấy da lớn 4 cột bên dưới chữ **Decree** (cột trái bảng) |
+| `models/bird/ui/decree_quill.png` | Hình **lọ mực đen & bút lông vũ tím** đặt ở góc trái dưới cuộn giấy Decree |
+| `models/bird/ui/roost.png` | Hình ngôi nhà tổ chim trên thân cây bên trái tiêu đề **Roosts** |
+| `models/bird/ui/score_tile_bg.png` | **Nền ô vuông điểm màu xanh đen riêng của Tộc Chim** cho 7 ô Roosts (`0, 1, 2, 3, 4, 4, 5` — Hình 3, tách hẳn khỏi ô màu cam `models/cat/ui/score_tile_bg.png` của Mèo) |
+| `models/common/ui/score_laurel.png` | *(Dùng chung)* Vòng nguyệt quế xanh lá bao quanh con số điểm trong mỗi ô vuông |
+| `models/common/ui/score_current_frame.png` | *(Dùng chung)* Khung viền trắng vẽ tay bọc quanh các ô Roost đã mở trên bản đồ (`0, 1, 2, 3`...) |
+| `models/common/ui/score_bonus_card.png` | *(Dùng chung)* Icon lá bài 4 màu nghiêng nhỏ ở góc phải dưới của ô điểm thứ 3 (`2`) và ô thứ 6 (`4`) thưởng rút thêm bài |
+| `models/bird/ui/crafted_slot_bg.png` | Khung khay ngang màu xanh sẫm bên dưới **Crafted Items** và **Crafted Cards** |
+| `models/common/ui/icon_cards.png` | *(Dùng chung)* Icon tròn các lá bài 4 màu (góc phải dưới bảng & góc trái dưới màn hình) |
+| `models/bird/ui/icon_warrior.png` | Icon đầu chim xanh dương (huy hiệu quân dự bị góc phải dưới bảng & góc trái dưới màn hình) |
+| `models/bird/ui/stat_plaque_bg.png` | Bảng số màu xanh đen nằm bên phải icon bài và icon quân dự bị |

@@ -9,7 +9,10 @@
                 title="Bấm để xem bảng phe @TopBanner.FactionName(f) (@SeatLabel(f))"
                 @onclick="() => OnOpenBoard.InvokeAsync(faction)">
             <div class="opp-portrait">
-                <img src="@FactionTheme.PortraitUrl(f)" alt="@f" onerror="@FactionTheme.PortraitOnError(f)" />
+                <img @key="@($"{f}:{(fs is EyrieState eyOpp ? eyOpp.ActiveLeader.ToString() : "")}")"
+                     src="@FactionTheme.PortraitUrl(Engine.State, f)"
+                     alt="@f"
+                     onerror="@FactionTheme.PortraitOnError(Engine.State, f)" />
                 <span class="vp-badge" style="background-image:url('@FactionTheme.Common.LaurelVp')"
                       title="@fs.VictoryPoints điểm chiến thắng">@fs.VictoryPoints</span>
                 @if (isTurn)
@@ -111,7 +114,7 @@
                                     {
                                         var d = e.Decree[col][i];
                                         bool done = isTurn && EyrieDynastyLogic.IsCardResolved(e, Engine.CurrentPhase, col, i);
-                                        <SuitBadge Suit="d.Card.Suit" Size="xs" CrossedOut="done" />
+                                        <SuitBadge Suit="d.Card.Suit" Size="xs" BirdStyle="true" CrossedOut="done" />
                                     }
                                 </div>
                             </div>

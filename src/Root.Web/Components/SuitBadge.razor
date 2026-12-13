@@ -1,11 +1,23 @@
-@* Icon tròn đồng bộ toàn game cho 4 loại chất bài cơ bản (Fox, Rabbit, Mouse, Bird) từ models/common/ui/suit_*.png *@
-<span class="suit-circle suit-@Suit size-@Size @(CrossedOut ? "crossed" : "") @(Highlight ? "current-step" : "")"
+@* Icon tròn cho 4 loại chất bài cơ bản (Fox, Rabbit, Mouse, Bird):
+   - Mặc định dùng chung toàn game: models/common/ui/suit_*.png
+   - Khi BirdStyle="true" (trong Sắc lệnh Decree của Tộc Chim): dùng bản riêng models/bird/ui/suit_*.png (tự fallback sang common nếu chưa có) *@
+<span class="suit-circle suit-@Suit size-@Size @(BirdStyle ? "bird-suit" : "") @(CrossedOut ? "crossed" : "") @(Highlight ? "current-step" : "")"
       title="@(Title ?? Suit.ToString())">
     <span class="sc-fb">@FallbackGlyph(Suit)</span>
-    <img src="@FactionTheme.Common.SuitIconUrl(Suit)" alt="@Suit" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
+    <img src="@PrimaryUrl"
+         alt="@Suit"
+         onload="@FactionTheme.HideFallbackOnLoad"
+         onerror="@OnErrorScript" />
     @if (CrossedOut)
     {
-        <span class="sc-slash" aria-hidden="true"></span>
+        <span class="sc-slash" aria-hidden="true">
+            @if (BirdStyle)
+            {
+                <img class="sc-slash-img" src="@FactionTheme.Bird.SuitSlash" alt=""
+                     onload="this.parentElement.classList.add('has-slash-art')"
+                     onerror="this.style.display='none'" />
+            }
+        </span>
     }
 </span>
 
@@ -14,7 +26,16 @@
     [Parameter] public string Size { get; set; } = "md";
     [Parameter] public bool CrossedOut { get; set; }
     [Parameter] public bool Highlight { get; set; }
+    [Parameter] public bool BirdStyle { get; set; }
     [Parameter] public string? Title { get; set; }
+
+    private string PrimaryUrl =>
+        BirdStyle ? FactionTheme.Bird.SuitIconUrl(Suit) : FactionTheme.Common.SuitIconUrl(Suit);
+
+    private string OnErrorScript =>
+        BirdStyle
+            ? FactionTheme.FallbackToCommonOrHide(FactionTheme.Common.SuitIconUrl(Suit))
+            : FactionTheme.HideImgOnError;
 
     private static string FallbackGlyph(Suit s) => s switch
     {

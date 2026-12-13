@@ -11,13 +11,13 @@ Hệ thống tự động tra cứu theo mã thư mục phe (`cat`, `bird`, `duc
 | Tên file trong `models/combat/` | Ý nghĩa / Vị trí hiển thị |
 |---|---|
 | `theme_cat.png` | Nền khung banner & màu phe **Mèo (Marquise de Cat)** trong màn hình VS |
-| `theme_bird.png` | Nền khung banner & màu phe **Chim (Eyrie Dynasties)** |
+| `theme_bird.png` *(hoặc `theme_bird_builder.png`, `theme_bird_charismatic.png`, `theme_bird_commander.png`, `theme_bird_despot.png`)* | Nền khung banner phe **Chim (Eyrie Dynasties)** — tự đổi theo vị Vua đang cầm quyền và tự lùi về `theme_bird.png` nếu chưa tách 4 khung |
 | `theme_duchy.png` | Nền khung banner & màu phe **Chuột Chũi (Underground Duchy)** |
 | `theme_hundreds.png` | Nền khung banner & màu phe **Chuột Lửa (Lord of the Hundreds)** |
 | `theme_corvid.png` | Nền khung banner & màu phe **Tộc Quạ (Corvid Conspiracy)** |
 | `theme_lizard.png` | Nền khung banner & màu phe **Tộc Thằn Lằn (Lizard Cult)** |
-| `portrait_<phe>.png` | *(Tuỳ chọn)* Hình nhân vật cắt ngang ngực cho khung VS (vd: `portrait_bird.png`, `portrait_corvid.png`). Nếu chưa thêm, game tự lấy chân dung phe hiện có. |
-| `score_bg_<phe>.png` | *(Tuỳ chọn)* Nền nửa ô tổng sát thương bên dưới theo màu từng phe (vd: `score_bg_bird.png`). |
+| `portrait_<phe>.png` *(riêng Chim hỗ trợ `portrait_bird_<leader>.png` cho 4 Vua)* | *(Tuỳ chọn)* Hình nhân vật cắt ngang ngực cho khung VS (vd: `portrait_bird_despot.png`, `portrait_corvid.png`). Nếu chưa thêm, game tự lấy `models/bird/ui/leader_<leader>.png` / chân dung phe hiện có. |
+| `score_bg_<phe>.png` *(riêng Chim hỗ trợ `score_bg_bird_<leader>.png`)* | *(Tuỳ chọn)* Nền nửa ô tổng sát thương bên dưới theo màu từng phe / từng Vua Chim. |
 
 ---
 

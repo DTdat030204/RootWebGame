@@ -4,13 +4,21 @@ using Root.Core.Rules;
 
 namespace Root.Core.Factions;
 
+public sealed record EyrieLeaderInfo(
+    EyrieLeader Leader,
+    string Name,
+    string EnglishRuleText,
+    string VietnameseRuleText,
+    DecreeColumn VizierColumn1,
+    DecreeColumn VizierColumn2);
+
 /// <summary>
-/// Luật phe Chim (Eyrie Dynasties), bản rút gọn:
+/// Luật phe Chim (Eyrie Dynasties) với đầy đủ 4 vị Vua (Builder, Charismatic, Commander, Despot):
 /// <list type="bullet">
-/// <item>Birdsong: thêm 1–2 lá vào Decree (tối đa 1 lá Bird). Nếu không còn Roost → dựng Roost + 3 quân.</item>
+/// <item>Birdsong: nếu chưa có Vua cầm quyền thì chọn 1 trong 4 Vua (nhận 2 Loyal Vizier tương ứng); thêm 1–2 lá vào Decree (tối đa 1 lá Bird). Nếu không còn Roost → dựng Roost + 3 quân.</item>
 /// <item>Daylight: giải quyết Decree theo thứ tự Recruit → Move → Battle → Build; mỗi lá yêu cầu
-/// bãi trống cùng chất (Bird = wild). Kết thúc Daylight khi Decree chưa xong ⇒ Turmoil.</item>
-/// <item>Evening: ghi điểm theo số Roost trên bàn, rút 1 lá.</item>
+/// bãi trống cùng chất (Bird = wild). Kết thúc Daylight khi Decree chưa xong ⇒ Turmoil &amp; thoái vị Vua.</item>
+/// <item>Evening: ghi điểm theo số Roost trên bàn, rút bài.</item>
 /// </list>
 /// </summary>
 public sealed class EyrieDynastyLogic : IFactionLogic
@@ -20,16 +28,96 @@ public sealed class EyrieDynastyLogic : IFactionLogic
     /// <summary>Điểm Evening theo số Roost trên bàn (index = số Roost − 1).</summary>
     public static readonly int[] RoostVictoryPoints = { 0, 1, 2, 3, 4, 4, 5 };
 
+    public static readonly IReadOnlyList<EyrieLeaderInfo> Leaders = new[]
+    {
+        new EyrieLeaderInfo(
+            EyrieLeader.Builder,
+            "Builder",
+            "Whenever you craft, you ignore your Disdain for Trade.",
+            "Khi chế tạo vật phẩm (Crafted Items), bỏ qua Disdain for Trade và ghi trọn vẹn điểm VP trên lá bài.",
+            DecreeColumn.Recruit,
+            DecreeColumn.Move),
+        new EyrieLeaderInfo(
+            EyrieLeader.Charismatic,
+            "Charismatic",
+            "Whenever you take a recruit action, you must place two warriors instead of one.",
+            "Mỗi lần giải quyết 1 lá ở cột Recruit, bạn đặt 2 quân Chim thay vì 1 quân.",
+            DecreeColumn.Recruit,
+            DecreeColumn.Battle),
+        new EyrieLeaderInfo(
+            EyrieLeader.Commander,
+            "Commander",
+            "In battle as attacker, you deal an extra hit.",
+            "Khi làm phe Tấn công (Attacker) trong giao tranh, bạn gây thêm +1 sát thương.",
+            DecreeColumn.Move,
+            DecreeColumn.Battle),
+        new EyrieLeaderInfo(
+            EyrieLeader.Despot,
+            "Despot",
+            "If you remove at least one enemy building or token in battle, score one point.",
+            "Nếu bạn phá huỷ ít nhất 1 công trình hoặc token đối phương trong giao tranh, ghi thêm +1 điểm VP.",
+            DecreeColumn.Move,
+            DecreeColumn.Build)
+    };
+
+    public static EyrieLeaderInfo GetLeaderInfo(EyrieLeader leader) =>
+        Leaders[(int)leader];
+
+    public static void ApplyLeaderAndViziers(EyrieState eyrie, EyrieLeader leader, bool recordUsed = true)
+    {
+        foreach (var col in eyrie.Decree.Values)
+            col.RemoveAll(d => d.IsVizier);
+
+        var info = GetLeaderInfo(leader);
+        eyrie.ActiveLeader = leader;
+        eyrie.NeedsLeaderSelection = false;
+        if (recordUsed)
+        {
+            if (eyrie.UsedLeaders.Count >= Leaders.Count)
+                eyrie.UsedLeaders.Clear();
+            eyrie.UsedLeaders.Add(leader);
+        }
+
+        eyrie.Decree[info.VizierColumn1].Insert(0, new DecreeCard(new Card(-1, Suit.Bird, "Loyal Vizier"), IsVizier: true));
+        eyrie.Decree[info.VizierColumn2].Insert(0, new DecreeCard(new Card(-2, Suit.Bird, "Loyal Vizier"), IsVizier: true));
+    }
+
+    public static ActionResult TrySelectLeader(GameEngine engine, SelectEyrieLeaderAction action)
+    {
+        if (action.Faction != FactionId.EyrieDynasty)
+            return ActionResult.Fail("Chỉ Tộc Chim mới có hệ thống chọn Vua.");
+
+        var eyrie = engine.State.Eyrie;
+        if (!eyrie.NeedsLeaderSelection)
+            return ActionResult.Fail("Tộc Chim hiện đã có Vua đang cầm quyền.");
+
+        if (eyrie.UsedLeaders.Count >= Leaders.Count)
+            eyrie.UsedLeaders.Clear();
+
+        if (eyrie.UsedLeaders.Contains(action.Leader))
+            return ActionResult.Fail($"Vị Vua {GetLeaderInfo(action.Leader).Name} đã thoái vị trong chu kỳ này — hãy chọn một vị Vua khác.");
+
+        var info = GetLeaderInfo(action.Leader);
+        ApplyLeaderAndViziers(eyrie, action.Leader, recordUsed: true);
+        engine.AddLog($"🦅 Tộc Chim tôn [{info.Name}] lên cầm quyền (2 Loyal Vizier tại {info.VizierColumn1} & {info.VizierColumn2}).");
+        engine.PublishEvent(new EyrieLeaderSelectedEvent(action.Leader));
+        return ActionResult.Ok();
+    }
+
     public FactionId Id => FactionId.EyrieDynasty;
 
     public FactionState CreateState()
     {
         var s = new EyrieState { WarriorSupply = StartingWarriors };
         // Leader mặc định (Builder): 2 Loyal Vizier ở cột Recruit và Move.
-        s.Decree[DecreeColumn.Recruit].Add(new DecreeCard(new Card(-1, Suit.Bird, "Loyal Vizier"), IsVizier: true));
-        s.Decree[DecreeColumn.Move].Add(new DecreeCard(new Card(-2, Suit.Bird, "Loyal Vizier"), IsVizier: true));
+        ApplyLeaderAndViziers(s, EyrieLeader.Builder, recordUsed: false);
         return s;
     }
+
+    public BattleModifiers GetBattleModifiers(GameState state, int clearingId, bool isAttacker) =>
+        isAttacker && state.Eyrie.ActiveLeader == EyrieLeader.Commander
+            ? new BattleModifiers(BonusHitsDealt: 1, BonusLabel: "Commander")
+            : default;
 
     public bool OnBirdsong(GameEngine engine)
     {
@@ -66,6 +154,8 @@ public sealed class EyrieDynastyLogic : IFactionLogic
         switch (engine.State.CurrentPhase)
         {
             case TurnPhase.Birdsong:
+                if (eyrie.NeedsLeaderSelection)
+                    return ActionResult.Fail("Hãy chọn 1 trong 4 vị Vua Tộc Chim lên cầm quyền trước.");
                 if (eyrie.CardsAddedThisTurn == 0 && eyrie.Hand.Count > 0)
                     return ActionResult.Fail("Phải thêm ít nhất 1 lá vào Decree.");
                 if (eyrie.RoostsPlaced == 0) PlaceNewRoost(engine);
@@ -98,6 +188,8 @@ public sealed class EyrieDynastyLogic : IFactionLogic
     private ActionResult AddToDecree(GameEngine engine, AddToDecreeAction a)
     {
         var eyrie = engine.State.Eyrie;
+        if (eyrie.NeedsLeaderSelection)
+            return ActionResult.Fail("Hãy chọn 1 trong 4 vị Vua Tộc Chim lên cầm quyền trước khi thêm bài vào Decree.");
         var card = eyrie.Hand.FirstOrDefault(c => c.Id == a.CardId);
         if (card is null) return ActionResult.Fail("Lá bài không có trên tay.");
         if (eyrie.CardsAddedThisTurn >= 2) return ActionResult.Fail("Mỗi lượt chỉ thêm tối đa 2 lá vào Decree.");
@@ -181,8 +273,10 @@ public sealed class EyrieDynastyLogic : IFactionLogic
         if (!card.Matches(c.Suit)) return SuitMismatch(card, c);
         if (eyrie.WarriorSupply == 0) return ActionResult.Fail("Hết quân trong kho.");
 
-        c.Warriors[Id]++;
-        eyrie.WarriorSupply--;
+        int perRecruit = eyrie.ActiveLeader == EyrieLeader.Charismatic ? 2 : 1;
+        int placed = Math.Min(perRecruit, eyrie.WarriorSupply);
+        c.Warriors[Id] += placed;
+        eyrie.WarriorSupply -= placed;
         return ActionResult.Ok();
     }
 
@@ -256,7 +350,22 @@ public sealed class EyrieDynastyLogic : IFactionLogic
             column.RemoveAll(d => !d.IsVizier);
         }
         eyrie.DecreeCompleted = true;
-        engine.AddLog($"Chim: TURMOIL! Mất {loss} VP, Decree bị xoá (giữ lại Vizier).");
+
+        if (engine.State.ManualPhaseFlow)
+        {
+            var deposed = eyrie.ActiveLeader;
+            eyrie.UsedLeaders.Add(deposed);
+            if (eyrie.UsedLeaders.Count >= Leaders.Count)
+                eyrie.UsedLeaders.Clear();
+            foreach (var column in eyrie.Decree.Values)
+                column.Clear();
+            eyrie.NeedsLeaderSelection = true;
+            engine.AddLog($"Chim: TURMOIL! Mất {loss} VP, Vua [{GetLeaderInfo(deposed).Name}] thoái vị — hãy tôn Vua mới lên cầm quyền!");
+        }
+        else
+        {
+            engine.AddLog($"Chim: TURMOIL! Mất {loss} VP, Decree bị xoá (giữ lại Vizier).");
+        }
     }
 
     // ---------------------------------------------------------------- UI / Board Query Helpers

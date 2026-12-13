@@ -258,6 +258,17 @@ public class GameEngine
         if (action is RespondCombatAction)
             return ActionResult.Fail("Hiện không có trận giao tranh nào đang chờ phản ứng.");
 
+        if (action is SelectEyrieLeaderAction selectLeader)
+        {
+            if (selectLeader.Faction != FactionId.EyrieDynasty)
+                return ActionResult.Fail("Chỉ Tộc Chim mới có thể chọn Vua cầm quyền.");
+            if (!State.CanPlayerControlFaction(playerId, FactionId.EyrieDynasty))
+                return ActionResult.Fail($"Bạn không có quyền điều khiển phe {FactionId.EyrieDynasty} (thuộc {State.GetSeatDisplayLabel(State.GetControllingPlayer(FactionId.EyrieDynasty))}).");
+            if (!State.Eyrie.NeedsLeaderSelection)
+                return ActionResult.Fail("Tộc Chim hiện không cần chọn Vua mới.");
+            return ActionResult.Ok();
+        }
+
         if (!State.CanPlayerControlFaction(playerId, action.Faction))
             return ActionResult.Fail($"Bạn không có quyền điều khiển phe {action.Faction} (thuộc {State.GetSeatDisplayLabel(State.GetControllingPlayer(action.Faction))}).");
         if (action.Faction != State.CurrentTurn)
@@ -318,6 +329,17 @@ public class GameEngine
         }
         if (action is RespondCombatAction)
             return ActionResult.Fail("Hiện không có trận giao tranh nào đang chờ phản ứng.");
+
+        if (action is SelectEyrieLeaderAction selLeader)
+        {
+            var leaderRes = EyrieDynastyLogic.TrySelectLeader(this, selLeader);
+            if (leaderRes.Success)
+            {
+                PublishEvent(new ActionAppliedEvent(action.Faction, action));
+                StateChanged?.Invoke();
+            }
+            return leaderRes;
+        }
 
         if (action.Faction != State.CurrentTurn) return ActionResult.Fail("Chưa tới lượt của phe này.");
         if (!_factions.TryGetValue(action.Faction, out var logic))

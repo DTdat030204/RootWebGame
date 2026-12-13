@@ -42,10 +42,30 @@
         el.dataset.bgArtUrl = url;
         probeImage(url).then(exists => {
             if (el.dataset.bgArtUrl !== url) return;
-            el.dataset.bgArtOk = exists ? '1' : '0';
-            if (el.classList.contains('has-bg-art') !== exists) {
-                el.classList.toggle('has-bg-art', exists);
+            if (exists) {
+                el.dataset.bgArtOk = '1';
+                if (!el.classList.contains('has-bg-art')) el.classList.add('has-bg-art');
+                return;
             }
+            const fb = el.dataset.bgFallback ? el.dataset.bgFallback.trim() : '';
+            if (fb && fb !== url) {
+                probeImage(fb).then(fbExists => {
+                    if (el.dataset.bgArtUrl !== url) return;
+                    if (fbExists) {
+                        const fbValue = "url('" + fb + "')";
+                        el.dataset.bgArtUrl = fb;
+                        el.dataset.bgArtOk = '1';
+                        el.style.backgroundImage = fbValue;
+                        if (!el.classList.contains('has-bg-art')) el.classList.add('has-bg-art');
+                    } else {
+                        el.dataset.bgArtOk = '0';
+                        if (el.classList.contains('has-bg-art')) el.classList.remove('has-bg-art');
+                    }
+                });
+                return;
+            }
+            el.dataset.bgArtOk = '0';
+            if (el.classList.contains('has-bg-art')) el.classList.remove('has-bg-art');
         });
     }
 

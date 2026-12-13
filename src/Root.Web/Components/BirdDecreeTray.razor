@@ -51,8 +51,9 @@
     <div class="tray-stage">
         <PhaseSunBehind CurrentPhase="Engine.CurrentPhase" />
 
-        <div class="bird-decree-tray @(!CanControl || !IsMyTurn ? "locked" : "")"
-             style="background-image:url('@FactionTheme.Bird.MiniDecreeBg')">
+        <div class="bird-decree-tray leader-@FactionTheme.Bird.LeaderSlug(Eyrie.ActiveLeader) @(!CanControl || !IsMyTurn ? "locked" : "")"
+             style="background-image:url('@FactionTheme.Bird.MiniDecreeBgFor(Eyrie.ActiveLeader)')"
+             data-bg-fallback="@FactionTheme.Bird.MiniDecreeBg">
 
         @* 4 cột Sắc lệnh: con dấu tròn xanh ở trên + ô chữ nhật màu da chứa các icon chất bài xếp chồng ở dưới *@
         <div class="bdt-cols">
@@ -69,7 +70,9 @@
 
                     <div class="bdt-seal" style="background-image:url('@FactionTheme.Bird.SealBg')">
                         <span class="bdt-seal-fb">@FactionTheme.Bird.ColumnFallbackEmoji(column)</span>
-                        <img src="@FactionTheme.Bird.ColumnIconUrl(column)" alt="@column" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
+                        <img src="@FactionTheme.Bird.ColumnIconUrl(column)" alt="@column"
+                             onload="@FactionTheme.HideFallbackOnLoad"
+                             onerror="@FactionTheme.Bird.ColumnIconOnError(column)" />
                     </div>
 
                     <div class="bdt-parchment" style="background-image:url('@FactionTheme.Bird.ParchmentColBg')">
@@ -81,6 +84,7 @@
                                 bool isCurrent = isActiveCol && i == Eyrie.CursorIndex;
                                 <SuitBadge Suit="dc.Card.Suit"
                                            Size="sm"
+                                           BirdStyle="true"
                                            CrossedOut="done"
                                            Highlight="isCurrent"
                                            Title="@($"{column}: {dc.Card.Name} ({dc.Card.Suit}){(done ? " — Đã thực hiện" : "")}")" />
@@ -148,7 +152,7 @@
         {
             if (!CanControl || !IsMyTurn) return false;
             if (IsCancelState) return true;
-            if (Phase == TurnPhase.Birdsong) return Eyrie.CardsAddedThisTurn >= 1 || Eyrie.Hand.Count == 0;
+            if (Phase == TurnPhase.Birdsong) return !Eyrie.NeedsLeaderSelection && (Eyrie.CardsAddedThisTurn >= 1 || Eyrie.Hand.Count == 0);
             return Phase is TurnPhase.Daylight or TurnPhase.Evening;
         }
     }

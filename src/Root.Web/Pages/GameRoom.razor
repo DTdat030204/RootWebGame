@@ -100,6 +100,7 @@
                     bool showFullBirdDecree = Engine.MatchPhase == MatchPhase.InProgress &&
                                               Engine.CurrentTurn == FactionId.EyrieDynasty &&
                                               Engine.CurrentPhase == TurnPhase.Birdsong &&
+                                              !Engine.State.Eyrie.NeedsLeaderSelection &&
                                               Session.CanLocalPlayerControl(FactionId.EyrieDynasty) &&
                                               !_birdDecreeCollapsed;
 
@@ -187,6 +188,14 @@
                                OnDismiss="() => _dismissedCombatId = activeCombat.BattleId" />
             }
 
+            @* Màn hình chọn 1 trong 4 vị Vua Tộc Chim (khi bắt đầu trận hoặc ngay sau khi Vỡ trận Turmoil) *@
+            @if (ShowEyrieLeaderPicker)
+            {
+                <EyrieLeaderPickerModal Eyrie="Engine.State.Eyrie"
+                                        CanControl="@Session.CanLocalPlayerControl(FactionId.EyrieDynasty)"
+                                        OnSelectLeader="SelectEyrieLeader" />
+            }
+
             @* Hộp thoại cảnh báo Price of Failure! khi Chuột Chũi mất công trình và bị bãi nhiệm Bộ trưởng *@
             @if (Engine.State.TurnOrder.Contains(FactionId.UndergroundDuchy) &&
                  Engine.State.Duchy.PriceOfFailureCount > _seenPriceOfFailureCount &&
@@ -207,6 +216,7 @@
                                      Engine.CurrentPhase == TurnPhase.Daylight &&
                                      Session.CanLocalPlayerControl(bf);
                 <FactionBoardModal State="boardState"
+                                   GameState="Engine.State"
                                    Factions="Engine.State.TurnOrder"
                                    SeatLabel="@Engine.State.GetSeatDisplayLabel(pNum)"
                                    IsOwnedByLocal="@Session.CanLocalPlayerControl(bf)"
@@ -218,6 +228,7 @@
                                    OnCraftCard="CraftCard"
                                    OnUseCraftedCard="UseCraftedCard"
                                    OnInspectCard="@(args => OpenCardInspector(args.Card, boardState, args.IsCraftedOnBoard, args.IsCraftedOnBoard ? "Kỹ năng đã chế tạo" : "Lá bài trên tay"))"
+                                   OnRequestLeaderSelection="CloseBoard"
                                    FactionChanged="OpenBoard"
                                    OnClose="CloseBoard">
                     <FactionHud State="boardState"
@@ -1260,6 +1271,23 @@
         }
     }
 
+    private bool ShowEyrieLeaderPicker =>
+        Engine is not null &&
+        Engine.MatchPhase == MatchPhase.InProgress &&
+        !Engine.State.IsGameOver &&
+        ActiveCombat is null &&
+        Engine.State.TurnOrder.Contains(FactionId.EyrieDynasty) &&
+        Engine.State.Eyrie.NeedsLeaderSelection &&
+        Session.CanLocalPlayerControl(FactionId.EyrieDynasty);
+
+    private void SelectEyrieLeader(EyrieLeader leader)
+    {
+        if (Session.Apply(new SelectEyrieLeaderAction(FactionId.EyrieDynasty, leader)))
+        {
+            _birdDecreeCollapsed = false;
+        }
+    }
+
     private void RespondToCombat(RespondCombatAction reply) =>
         Session.Apply(reply);
 
@@ -1316,7 +1344,9 @@
 
             if (Engine.CurrentTurn == FactionId.EyrieDynasty && Engine.CurrentPhase == TurnPhase.Birdsong)
             {
-                return $"Birdsong: Chọn 1–2 lá bài đưa vào Sắc lệnh Decree (đã thêm {Engine.State.Eyrie.CardsAddedThisTurn}/2).";
+                if (Engine.State.Eyrie.NeedsLeaderSelection)
+                    return "Tộc Chim: Hãy chọn 1 trong 4 vị Vua (Builder, Charismatic, Commander, Despot) lên cầm quyền!";
+                return $"Birdsong ({EyrieDynastyLogic.GetLeaderInfo(Engine.State.Eyrie.ActiveLeader).Name}): Chọn 1–2 lá bài đưa vào Sắc lệnh Decree (đã thêm {Engine.State.Eyrie.CardsAddedThisTurn}/2).";
             }
             if (Engine.CurrentTurn == FactionId.EyrieDynasty && Engine.CurrentPhase == TurnPhase.Daylight)
             {

@@ -46,6 +46,15 @@ public enum ItemType
 /// <summary>4 cột của Decree (Sắc lệnh) phe Chim, giải quyết từ trái sang phải.</summary>
 public enum DecreeColumn { Recruit, Move, Battle, Build }
 
+/// <summary>4 vị Vua cầm quyền (Leaders) của Vương triều Chim (Eyrie Dynasties).</summary>
+public enum EyrieLeader
+{
+    Builder = 0,
+    Charismatic = 1,
+    Commander = 2,
+    Despot = 3
+}
+
 /// <summary>3 cấp bậc Hội đồng Bộ trưởng (Underground Duchy). Giá trị số = số lá bài cần lộ để Sway.</summary>
 public enum MinisterRank
 {

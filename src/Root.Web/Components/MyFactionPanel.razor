@@ -58,13 +58,18 @@
     }
     else if (State is EyrieState eyrie)
     {
-        <div class="bird-left-card @(IsTurn ? "is-turn" : "")"
-             style="background-image:url('@FactionTheme.Bird.LeftPanelBg')">
+        var leaderInfo = EyrieDynastyLogic.GetLeaderInfo(eyrie.ActiveLeader);
+        <div class="bird-left-card leader-@FactionTheme.Bird.LeaderSlug(eyrie.ActiveLeader) @(IsTurn ? "is-turn" : "")"
+             style="background-image:url('@FactionTheme.Bird.LeftPanelBgFor(eyrie.ActiveLeader)')"
+             data-bg-fallback="@FactionTheme.Bird.LeftPanelBg">
             <button class="cat-hero-btn"
-                    title="Bấm vào hình Tộc Chim để mở Bảng trò chơi Eyrie Dynasties"
+                    title="Bấm vào hình Vua @leaderInfo.Name để mở Bảng trò chơi Eyrie Dynasties"
                     @onclick="OnOpenBoard">
-                <img class="cat-hero-img" src="@FactionTheme.Bird.Portrait" alt="Eyrie Dynasties"
-                     onerror="@FactionTheme.PortraitOnError(FactionId.EyrieDynasty)" />
+                <img @key="eyrie.ActiveLeader"
+                     class="cat-hero-img"
+                     src="@FactionTheme.Bird.LeaderPortraitUrl(eyrie.ActiveLeader)"
+                     alt="@leaderInfo.Name"
+                     onerror="@FactionTheme.Bird.LeaderPortraitOnError()" />
                 <div class="cat-laurel-vp" style="background-image:url('@FactionTheme.Common.LaurelVp')"
                      title="Điểm chiến thắng: @eyrie.VictoryPoints / @GameState.VictoryPointsToWin">
                     <span>@eyrie.VictoryPoints</span>

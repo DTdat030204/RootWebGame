@@ -55,6 +55,15 @@ public sealed class EyrieState : FactionState
     public Dictionary<DecreeColumn, List<DecreeCard>> Decree { get; } =
         Enum.GetValues<DecreeColumn>().ToDictionary(c => c, _ => new List<DecreeCard>());
 
+    /// <summary>Vị Vua Chim đang cầm quyền hiện tại (quyết định 2 Vizier, kỹ năng nội tại và giao diện/chân dung Tộc Chim).</summary>
+    public EyrieLeader ActiveLeader { get; set; } = EyrieLeader.Builder;
+
+    /// <summary>Các vị Vua đã từng cầm quyền trước đó (khi cả 4 đều đã dùng qua Turmoil thì làm mới lại).</summary>
+    public HashSet<EyrieLeader> UsedLeaders { get; } = new();
+
+    /// <summary>Đánh dấu Tộc Chim đang cần người chơi chọn Vua mới (đầu ván hoặc ngay sau khi Vỡ trận Turmoil).</summary>
+    public bool NeedsLeaderSelection { get; set; }
+
     public int RoostsPlaced { get; set; }
 
     // --- Birdsong ---

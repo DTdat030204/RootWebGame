@@ -265,6 +265,14 @@ public static class FactionSetupRules
         corner.Warriors[FactionId.EyrieDynasty] += warriors;
         eyrie.WarriorSupply -= warriors;
 
+        eyrie.UsedLeaders.Clear();
+        if (state.ManualPhaseFlow)
+        {
+            foreach (var col in eyrie.Decree.Values)
+                col.Clear();
+            eyrie.NeedsLeaderSelection = true;
+        }
+
         state.Log.Add($"Setup Chim: dựng 1 Roost + {warriors} quân tại góc {cornerId}.");
     }
 

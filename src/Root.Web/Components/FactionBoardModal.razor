@@ -84,7 +84,7 @@
                                                 <img class="sq-tile-bg"
                                                      src="@FactionTheme.ScoreTileBgUrl(FactionId.MarquiseCat)" alt=""
                                                      onload="@FactionTheme.HideFallbackOnLoad"
-                                                     onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.Common.ScoreTileBg)" />
+                                                     onerror="@FactionTheme.HideImgOnError" />
                                                 <img class="sq-laurel"
                                                      src="@FactionTheme.ScoreLaurelUrl(FactionId.MarquiseCat)" alt=""
                                                      onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.Common.ScoreLaurel)" />
@@ -97,7 +97,12 @@
                                                 <span class="cbm-sq-num">@track.Vp[i]</span>
                                                 @if (hasBonusCard)
                                                 {
-                                                    <span class="cbm-sq-card" title="Rút thêm +1 lá bài ở pha Evening">🃏</span>
+                                                    <span class="cbm-sq-card" title="Rút thêm +1 lá bài ở pha Evening">
+                                                        <span>🃏</span>
+                                                        <img src="@FactionTheme.Common.ScoreBonusCard" alt="+1 Card"
+                                                             onload="@FactionTheme.HideFallbackOnLoad"
+                                                             onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.Common.IconCards)" />
+                                                    </span>
                                                 }
                                             </div>
 
@@ -180,7 +185,7 @@
                         var target = f;
                         <button class="bm-dot @(f == Faction ? "active" : "")" title="Xem bảng @TopBanner.FactionName(f)"
                                 @onclick="() => FactionChanged.InvokeAsync(target)">
-                            <img src="@FactionTheme.PortraitUrl(f)" alt="@f" onerror="@FactionTheme.PortraitOnError(f)" />
+                            <img src="@FactionTheme.PortraitUrl(GameState, f)" alt="@f" onerror="@FactionTheme.PortraitOnError(GameState, f)" />
                         </button>
                     }
                 </div>
@@ -189,9 +194,11 @@
     }
     else if (State is EyrieState eyrie)
     {
-        @* Bảng chơi đầy đủ của Tộc Chim (Eyrie Dynasties — đúng y bố cục Hình mẫu 4) *@
-        <section class="bird-board-modal"
-                 style="background-image:url('@FactionTheme.Bird.BoardBg')"
+        var leaderInfo = EyrieDynastyLogic.GetLeaderInfo(eyrie.ActiveLeader);
+        @* Bảng chơi đầy đủ của Tộc Chim (Eyrie Dynasties — Hình 2 & Hình 3, tự đổi theo Vua đang cầm quyền) *@
+        <section class="bird-board-modal leader-@FactionTheme.Bird.LeaderSlug(eyrie.ActiveLeader)"
+                 style="background-image:url('@FactionTheme.Bird.BoardBgFor(eyrie.ActiveLeader)')"
+                 data-bg-fallback="@FactionTheme.Bird.BoardBg"
                  @onclick:stopPropagation="true">
             <button class="bm-close" title="Đóng bảng phe" @onclick="OnClose">✕</button>
 
@@ -201,21 +208,31 @@
                 <button class="bm-arrow right" title="Xem bảng phe kế tiếp" @onclick="() => Cycle(1)">▶</button>
             }
 
-            @* Header: Hình nhân vật Tộc Chim bên trái + Eyrie Dynasties + Dải giấy da Leader + 2 kỹ năng Lords of the Forest & Disdain for Trade *@
+            @* Header: Chân dung Vua đang cầm quyền bên trái + Eyrie Dynasties + Dải giấy da kỹ năng Vua + 2 kỹ năng Lords of the Forest & Disdain for Trade *@
             <header class="ebm-header">
                 <div class="cbm-hero">
-                    <img src="@FactionTheme.Bird.Portrait" alt="Eyrie Dynasties"
-                         onerror="@FactionTheme.PortraitOnError(FactionId.EyrieDynasty)" />
+                    <img @key="eyrie.ActiveLeader"
+                         src="@FactionTheme.Bird.LeaderPortraitUrl(eyrie.ActiveLeader)"
+                         alt="@leaderInfo.Name"
+                         onerror="@FactionTheme.Bird.LeaderPortraitOnError()" />
                 </div>
 
                 <div class="cbm-heading">
                     <div class="cbm-title-line">
                         <h2>Eyrie Dynasties</h2>
                         <span class="ebm-vp-pill">@eyrie.VictoryPoints / @GameState.VictoryPointsToWin VP · @SeatLabel</span>
+                        @if (IsOwnedByLocal && eyrie.NeedsLeaderSelection)
+                        {
+                            <button type="button" class="btn tiny primary" @onclick="OnRequestLeaderSelection">
+                                👑 Chọn Vua mới
+                            </button>
+                        }
                     </div>
 
-                    <div class="ebm-leader-banner">
-                        <strong>Loyal Viziers:</strong> Khởi đầu với 2 Cố vấn trung thành tại cột Recruit &amp; Move — thực thi đủ Sắc lệnh mỗi lượt nếu không sẽ rơi vào vỡ trận (Turmoil).
+                    <div class="ebm-leader-banner"
+                         style="background-image:url('@FactionTheme.Bird.LeaderBannerBg')"
+                         title="@($"{leaderInfo.Name}: {leaderInfo.VietnameseRuleText} (2 Loyal Viziers: {leaderInfo.VizierColumn1} & {leaderInfo.VizierColumn2})")">
+                        <strong>_@(leaderInfo.Name):</strong> @leaderInfo.EnglishRuleText
                     </div>
 
                     <div class="cbm-traits">
@@ -227,7 +244,7 @@
                                 </span>
                                 <strong>Lords of the Forest</strong>
                             </div>
-                            <p>Bạn kiểm soát (Rule) mọi bãi trống nơi bạn có tổng quân và công trình bằng (hoà) đối thủ cao nhất.</p>
+                            <p>You rule any clearings where you are tied in presence.</p>
                         </div>
 
                         <div class="cbm-trait">
@@ -238,7 +255,7 @@
                                 </span>
                                 <strong>Disdain for Trade</strong>
                             </div>
-                            <p>Vương triều Chim đặt danh dự lãnh thổ lên trên thương mại khi chế tạo vật phẩm.</p>
+                            <p>When crafting items, you score only one victory point@(eyrie.ActiveLeader == EyrieLeader.Builder ? " (Builder đang bỏ qua hạn chế này)." : ".")</p>
                         </div>
                     </div>
                 </div>
@@ -246,16 +263,20 @@
 
             <div class="ebm-divider-h"></div>
 
-            @* Thân bảng chia 2 nửa: Trái là cuộn giấy Decree 4 cột (gạch chéo trắng bước đã đi), Phải là dãy 7 ô Roosts + Crafted + 2 huy hiệu Bài & Quân *@
+            @* Thân bảng chia 2 nửa: Trái là cuộn giấy Decree 4 cột (con dấu & chất bài riêng của Chim + gạch chéo trắng), Phải là dãy 7 ô Roosts nền xanh + Crafted + 2 huy hiệu Bài & Quân *@
             <div class="ebm-body">
                 @* Cột trái: Cuộn giấy da Decree *@
                 <div class="ebm-decree-area">
                     <h3 class="ebm-sec-title">Decree</h3>
 
                     <div class="ebm-scroll-wrap">
-                        <img class="ebm-quill-deco" src="@FactionTheme.Bird.DecreeScroll" alt="" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
+                        <img class="ebm-quill-deco"
+                             src="@FactionTheme.Bird.DecreeQuill" alt=""
+                             onload="@FactionTheme.HideFallbackOnLoad"
+                             onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.Bird.DecreeScroll)" />
 
-                        <div class="ebm-parchment-scroll">
+                        <div class="ebm-parchment-scroll"
+                             style="background-image:url('@FactionTheme.Bird.DecreeParchmentBg')">
                             @foreach (var col in Enum.GetValues<DecreeColumn>())
                             {
                                 var cards = eyrie.Decree[col];
@@ -265,7 +286,9 @@
                                 <div class="ebm-scroll-col @(activeCol ? "active" : "")">
                                     <div class="bdt-seal" style="background-image:url('@FactionTheme.Bird.SealBg')" title="@col">
                                         <span class="bdt-seal-fb">@FactionTheme.Bird.ColumnFallbackEmoji(col)</span>
-                                        <img src="@FactionTheme.Bird.ColumnIconUrl(col)" alt="@col" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
+                                        <img src="@FactionTheme.Bird.ColumnIconUrl(col)" alt="@col"
+                                             onload="@FactionTheme.HideFallbackOnLoad"
+                                             onerror="@FactionTheme.Bird.ColumnIconOnError(col)" />
                                     </div>
 
                                     <div class="ebm-scroll-suits">
@@ -276,6 +299,7 @@
                                             bool current = activeCol && i == eyrie.CursorIndex;
                                             <SuitBadge Suit="dc.Card.Suit"
                                                        Size="md"
+                                                       BirdStyle="true"
                                                        CrossedOut="done"
                                                        Highlight="current"
                                                        Title="@($"{col}: {dc.Card.Name} ({dc.Card.Suit}){(done ? " — Đã thực hiện" : "")}")" />
@@ -289,7 +313,7 @@
 
                 <div class="ebm-divider-v"></div>
 
-                @* Cột phải: Roosts (7 ô) ở trên + Crafted Items / Cards & 2 huy hiệu Bài / Quân ở dưới *@
+                @* Cột phải: Roosts (7 ô nền xanh riêng của Chim — Hình 3) ở trên + Crafted Items / Cards & 2 huy hiệu Bài / Quân ở dưới *@
                 <div class="ebm-right-area">
                     <div class="ebm-roosts-block">
                         <div class="ebm-roosts-head">
@@ -311,15 +335,17 @@
                                 bool hasBonusCard = i == 2 || i == 5;
 
                                 <div class="ebm-roost-sq @(isBuilt ? "built" : "locked") @(isCurrentScore ? "current-score" : "")"
-                                     title="@(isBuilt ? $"Tổ #{i + 1}: đang trên bản đồ ({EyrieVpTrack[i]} VP mỗi Evening)" : $"Tổ #{i + 1}: đặt lên bàn để đạt {EyrieVpTrack[i]} VP mỗi Evening")">
+                                     title="@(isBuilt ? $"Tổ #{i + 1}: đã đặt trên bản đồ ({EyrieVpTrack[i]} VP)" : $"Tổ #{i + 1}: đặt lên bàn để mở mức {EyrieVpTrack[i]} VP mỗi Evening")">
+                                    @* Nền ô điểm chia riêng theo từng phe (models/bird/ui/score_tile_bg.png), KHÔNG fallback sang màu cam của Mèo *@
                                     <img class="sq-tile-bg"
                                          src="@FactionTheme.ScoreTileBgUrl(FactionId.EyrieDynasty)" alt=""
                                          onload="@FactionTheme.HideFallbackOnLoad"
-                                         onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.Common.ScoreTileBg)" />
+                                         onerror="@FactionTheme.HideImgOnError" />
                                     <img class="sq-laurel"
                                          src="@FactionTheme.ScoreLaurelUrl(FactionId.EyrieDynasty)" alt=""
                                          onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.Common.ScoreLaurel)" />
-                                    @if (isCurrentScore)
+                                    @* Đúng y Hình 2 & Hình 3: tất cả các ô Roost đã mở (isBuilt, ví dụ 0, 1, 2, 3) đều bọc khung viền trắng score_current_frame.png *@
+                                    @if (isBuilt)
                                     {
                                         <img class="sq-current-frame"
                                              src="@FactionTheme.ScoreCurrentFrameUrl(FactionId.EyrieDynasty)" alt=""
@@ -328,7 +354,12 @@
                                     <span class="cbm-sq-num">@EyrieVpTrack[i]</span>
                                     @if (hasBonusCard)
                                     {
-                                        <span class="cbm-sq-card" title="Rút thêm +1 lá bài ở pha Evening">🃏</span>
+                                        <span class="cbm-sq-card" title="Rút thêm +1 lá bài ở pha Evening">
+                                            <span>🃏</span>
+                                            <img src="@FactionTheme.Common.ScoreBonusCard" alt="+1 Card"
+                                                 onload="@FactionTheme.HideFallbackOnLoad"
+                                                 onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.Common.IconCards)" />
+                                        </span>
                                     }
                                 </div>
                             }
@@ -341,7 +372,7 @@
                         <div class="ebm-crafted-col">
                             <div class="cbm-slot-group">
                                 <div class="cbm-slot-label">Crafted Items</div>
-                                <div class="ebm-navy-bar">
+                                <div class="ebm-navy-bar" style="background-image:url('@FactionTheme.Bird.CraftedSlotBg')">
                                     @if (eyrie.Items.Count == 0)
                                     {
                                         <span class="cbm-bar-empty">—</span>
@@ -361,7 +392,7 @@
 
                             <div class="cbm-slot-group">
                                 <div class="cbm-slot-label">Crafted Cards</div>
-                                <div class="ebm-navy-bar">
+                                <div class="ebm-navy-bar" style="background-image:url('@FactionTheme.Bird.CraftedSlotBg')">
                                     @RenderCraftedCardsBarContent()
                                 </div>
                             </div>
@@ -373,7 +404,7 @@
                                     <span>🃏</span>
                                     <img src="@FactionTheme.Common.IconCards" alt="" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
                                 </span>
-                                <span class="cbm-badge-plaque navy">@eyrie.Hand.Count</span>
+                                <span class="cbm-badge-plaque navy" style="background-image:url('@FactionTheme.Bird.StatPlaqueBg')">@eyrie.Hand.Count</span>
                             </div>
 
                             <div class="cbm-badge" title="Số quân Chim còn trong kho dự bị">
@@ -381,7 +412,7 @@
                                     <span>🦅</span>
                                     <img src="@FactionTheme.Bird.IconWarrior" alt="" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
                                 </span>
-                                <span class="cbm-badge-plaque navy">@eyrie.WarriorSupply</span>
+                                <span class="cbm-badge-plaque navy" style="background-image:url('@FactionTheme.Bird.StatPlaqueBg')">@eyrie.WarriorSupply</span>
                             </div>
                         </div>
                     </div>
@@ -396,7 +427,7 @@
                         var target = f;
                         <button class="bm-dot @(f == Faction ? "active" : "")" title="Xem bảng @TopBanner.FactionName(f)"
                                 @onclick="() => FactionChanged.InvokeAsync(target)">
-                            <img src="@FactionTheme.PortraitUrl(f)" alt="@f" onerror="@FactionTheme.PortraitOnError(f)" />
+                            <img src="@FactionTheme.PortraitUrl(GameState, f)" alt="@f" onerror="@FactionTheme.PortraitOnError(GameState, f)" />
                         </button>
                     }
                 </div>
@@ -606,7 +637,7 @@
                         var target = f;
                         <button class="bm-dot @(f == Faction ? "active" : "")" title="Xem bảng @TopBanner.FactionName(f)"
                                 @onclick="() => FactionChanged.InvokeAsync(target)">
-                            <img src="@FactionTheme.PortraitUrl(f)" alt="@f" onerror="@FactionTheme.PortraitOnError(f)" />
+                            <img src="@FactionTheme.PortraitUrl(GameState, f)" alt="@f" onerror="@FactionTheme.PortraitOnError(GameState, f)" />
                         </button>
                     }
                 </div>
@@ -765,7 +796,7 @@
                         var target = f;
                         <button class="bm-dot @(f == Faction ? "active" : "")" title="Xem bảng @TopBanner.FactionName(f)"
                                 @onclick="() => FactionChanged.InvokeAsync(target)">
-                            <img src="@FactionTheme.PortraitUrl(f)" alt="@f" onerror="@FactionTheme.PortraitOnError(f)" />
+                            <img src="@FactionTheme.PortraitUrl(GameState, f)" alt="@f" onerror="@FactionTheme.PortraitOnError(GameState, f)" />
                         </button>
                     }
                 </div>
@@ -897,7 +928,7 @@
                         var target = f;
                         <button class="bm-dot @(f == Faction ? "active" : "")" title="Xem bảng @TopBanner.FactionName(f)"
                                 @onclick="() => FactionChanged.InvokeAsync(target)">
-                            <img src="@FactionTheme.PortraitUrl(f)" alt="@f" onerror="@FactionTheme.PortraitOnError(f)" />
+                            <img src="@FactionTheme.PortraitUrl(GameState, f)" alt="@f" onerror="@FactionTheme.PortraitOnError(GameState, f)" />
                         </button>
                     }
                 </div>
@@ -931,6 +962,7 @@
     private static readonly string[] LizardGardenLabels = { "—", "+2 VP", "+2/🃏", "+3 VP", "+4 VP" };
 
     [Parameter, EditorRequired] public FactionState State { get; set; } = default!;
+    [Parameter] public GameState? GameState { get; set; }
     [Parameter, EditorRequired] public IReadOnlyList<FactionId> Factions { get; set; } = Array.Empty<FactionId>();
     [Parameter] public string SeatLabel { get; set; } = "";
     [Parameter] public bool IsOwnedByLocal { get; set; }
@@ -942,6 +974,7 @@
     [Parameter] public EventCallback<int> OnCraftCard { get; set; }
     [Parameter] public EventCallback<int> OnUseCraftedCard { get; set; }
     [Parameter] public EventCallback<(Card Card, bool IsCraftedOnBoard)> OnInspectCard { get; set; }
+    [Parameter] public EventCallback OnRequestLeaderSelection { get; set; }
     [Parameter] public EventCallback<FactionId> FactionChanged { get; set; }
     [Parameter] public EventCallback OnClose { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
