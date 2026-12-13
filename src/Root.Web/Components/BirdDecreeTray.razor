@@ -52,7 +52,8 @@
         @* Mặt trời / Trăng xoay nằm ĐẰNG SAU (z-index: 0) bị khung xanh của Chim đè lên *@
         <div class="tray-phase-behind" title="Pha hiện tại: @Engine.CurrentPhase">
             <div class="bird-sun-rays">
-                <img src="@FactionTheme.PhaseSunIconUrl(FactionId.EyrieDynasty, Engine.CurrentPhase)" alt=""
+                <img @key="@($"sun-{Engine.CurrentPhase}")"
+                     src="@FactionTheme.PhaseSunIconUrl(FactionId.EyrieDynasty, Engine.CurrentPhase)" alt=""
                      onload="@FactionTheme.HideFallbackOnLoad"
                      onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.PhaseSunCommonUrl(Engine.CurrentPhase))" />
             </div>
@@ -113,7 +114,8 @@
             else
             {
                 <span class="cbs-skip-icon">@FactionTheme.PhaseAdvanceEmoji(Engine.CurrentPhase)<span class="arr">➡</span></span>
-                <img src="@FactionTheme.PhaseAdvanceIconUrl(FactionId.EyrieDynasty, Engine.CurrentPhase)"
+                <img @key="@($"adv-{Engine.CurrentPhase}")"
+                     src="@FactionTheme.PhaseAdvanceIconUrl(FactionId.EyrieDynasty, Engine.CurrentPhase)"
                      alt="@FactionTheme.PhaseAdvanceAlt(Engine.CurrentPhase)"
                      onload="@FactionTheme.HideFallbackOnLoad"
                      onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.PhaseAdvanceCommonUrl(Engine.CurrentPhase))" />

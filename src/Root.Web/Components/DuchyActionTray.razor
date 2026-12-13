@@ -130,7 +130,8 @@
     <div class="tray-stage">
         <div class="tray-phase-behind" title="Pha hiện tại: @Engine.CurrentPhase">
             <div class="cat-sun-rays">
-                <img src="@FactionTheme.PhaseSunIconUrl(FactionId.UndergroundDuchy, Engine.CurrentPhase)" alt=""
+                <img @key="@($"sun-{Engine.CurrentPhase}")"
+                     src="@FactionTheme.PhaseSunIconUrl(FactionId.UndergroundDuchy, Engine.CurrentPhase)" alt=""
                      onload="@FactionTheme.HideFallbackOnLoad"
                      onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.PhaseSunCommonUrl(Engine.CurrentPhase))" />
             </div>
@@ -211,7 +212,8 @@
             else
             {
                 <span class="cbs-skip-icon">@FactionTheme.PhaseAdvanceEmoji(Engine.CurrentPhase)<span class="arr">➡</span></span>
-                <img src="@FactionTheme.PhaseAdvanceIconUrl(FactionId.UndergroundDuchy, Engine.CurrentPhase)"
+                <img @key="@($"adv-{Engine.CurrentPhase}")"
+                     src="@FactionTheme.PhaseAdvanceIconUrl(FactionId.UndergroundDuchy, Engine.CurrentPhase)"
                      alt="@FactionTheme.PhaseAdvanceAlt(Engine.CurrentPhase)"
                      onload="@FactionTheme.HideFallbackOnLoad"
                      onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.PhaseAdvanceCommonUrl(Engine.CurrentPhase))" />

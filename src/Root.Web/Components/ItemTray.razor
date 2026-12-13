@@ -4,7 +4,8 @@
     <div class="tray-stage">
         <div class="tray-phase-behind" title="Pha hiện tại: @CurrentPhase">
             <div class="cat-sun-rays">
-                <img src="@FactionTheme.PhaseSunIconUrl(Faction, CurrentPhase)" alt=""
+                <img @key="@($"sun-{CurrentPhase}")"
+                     src="@FactionTheme.PhaseSunIconUrl(Faction, CurrentPhase)" alt=""
                      onload="@FactionTheme.HideFallbackOnLoad"
                      onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.PhaseSunCommonUrl(CurrentPhase))" />
             </div>
