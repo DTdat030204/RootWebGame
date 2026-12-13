@@ -127,14 +127,7 @@
 
     @* Stage bọc riêng: Mặt trời / Trăng 3 pha xoay tròn nằm ĐẰNG SAU khung hành động bên phải *@
     <div class="tray-stage">
-        <div class="tray-phase-behind" title="Pha hiện tại: @Engine.CurrentPhase">
-            <div class="cat-sun-rays">
-                <img @key="@($"sun-{Engine.CurrentPhase}")"
-                     src="@FactionTheme.PhaseSunIconUrl(FactionId.MarquiseCat, Engine.CurrentPhase)" alt=""
-                     onload="@FactionTheme.HideFallbackOnLoad"
-                     onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.PhaseSunCommonUrl(Engine.CurrentPhase))" />
-            </div>
-        </div>
+        <PhaseSunBehind CurrentPhase="Engine.CurrentPhase" />
 
         @* Khung chính 7 ô: 6 ô nhỏ bên trái + 1 ô lớn bên phải *@
         <div class="cat-action-tray @(!CanAct ? "locked" : "")"
@@ -211,22 +204,7 @@
                 disabled="@(!CanAdvance)"
                 title="@(IsCancelState ? "Hủy hành động đang chọn" : FactionTheme.PhaseAdvanceAlt(Engine.CurrentPhase))"
                 @onclick="OnBigSlotClicked">
-            @if (IsCancelState)
-            {
-                <span class="cbs-cancel-x">✕</span>
-                <img src="@FactionTheme.CancelIconUrl(FactionId.MarquiseCat)" alt="Cancel"
-                     onload="@FactionTheme.HideFallbackOnLoad"
-                     onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.Common.ActCancel)" />
-            }
-            else
-            {
-                <span class="cbs-skip-icon">@FactionTheme.PhaseAdvanceEmoji(Engine.CurrentPhase)<span class="arr">➡</span></span>
-                <img @key="@($"adv-{Engine.CurrentPhase}")"
-                     src="@FactionTheme.PhaseAdvanceIconUrl(FactionId.MarquiseCat, Engine.CurrentPhase)"
-                     alt="@FactionTheme.PhaseAdvanceAlt(Engine.CurrentPhase)"
-                     onload="@FactionTheme.HideFallbackOnLoad"
-                     onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.PhaseAdvanceCommonUrl(Engine.CurrentPhase))" />
-            }
+            <PhaseAdvanceSlotContent IsCancel="IsCancelState" CurrentPhase="Engine.CurrentPhase" />
         </button>
     </div>
     </div>

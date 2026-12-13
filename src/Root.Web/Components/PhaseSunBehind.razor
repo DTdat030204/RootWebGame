@@ -1,0 +1,22 @@
+@* Biểu tượng Mặt trời / Mặt trăng 3 pha DÙNG CHUNG cho toàn bộ các phe (wwwroot/models/common/ui/phase_*.png).
+   Tải sẵn cả 3 pha 1 lần duy nhất và chuyển hiển thị bằng CSS để đổi pha tức thì 0ms, không chớp hay mất hình. *@
+<div class="tray-phase-behind" title="Pha hiện tại: @CurrentPhase">
+    <div class="cat-sun-rays common-phase-sun">
+        <img class="phase-sun-img @(CurrentPhase == TurnPhase.Birdsong ? "is-active-phase" : "is-hidden-phase")"
+             src="@FactionTheme.Common.PhaseBirdsong" alt="Birdsong"
+             onload="this.dataset.artOk='1';"
+             onerror="this.dataset.artErr='1';" />
+        <img class="phase-sun-img @(CurrentPhase == TurnPhase.Daylight ? "is-active-phase" : "is-hidden-phase")"
+             src="@FactionTheme.Common.PhaseDaylight" alt="Daylight"
+             onload="this.dataset.artOk='1';"
+             onerror="this.dataset.artErr='1';" />
+        <img class="phase-sun-img @(CurrentPhase == TurnPhase.Evening ? "is-active-phase" : "is-hidden-phase")"
+             src="@FactionTheme.Common.PhaseEvening" alt="Evening"
+             onload="this.dataset.artOk='1';"
+             onerror="this.dataset.artErr='1';" />
+    </div>
+</div>
+
+@code {
+    [Parameter] public TurnPhase CurrentPhase { get; set; } = TurnPhase.Daylight;
+}

@@ -322,7 +322,13 @@ export async function initBoard(host, map, dotnetRef) {
         const id = pick(e, raycaster, pointer);
         if (id !== null) {
             focusClearing(id);
-            ctx.dotnetRef.invokeMethodAsync('OnClearingClicked', id);
+            const dotnet = ctx.dotnetRef;
+            // Đợi sự kiện click/tap hoàn tất rồi mới mở modal C# để tránh touchpad click đóng nhầm modal vừa mở
+            setTimeout(() => {
+                if (ctx && ctx.dotnetRef === dotnet) {
+                    dotnet.invokeMethodAsync('OnClearingClicked', id);
+                }
+            }, 0);
         } else {
             // Click vào khoảng rừng trống bên ngoài ô → thu mượt camera về góc nhìn toàn cảnh
             resetCameraOverview();

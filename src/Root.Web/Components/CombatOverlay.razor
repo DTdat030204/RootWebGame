@@ -6,6 +6,7 @@
    - Cửa sổ phản ứng trực tiếp cho lá bài Ambush!, Phản phục kích, Brutal Tactics, Armorers và Sappers *@
 
 <div class="combat-backdrop @(IsPending ? "is-pending" : "is-resolved")"
+     @onpointerdown="ArmBackdropClose"
      @onclick="HandleBackdropClick"
      @onclick:stopPropagation="true">
 
@@ -315,6 +316,8 @@
     private bool _pickBrutal;
     private bool _pickArmorers;
     private bool _pickSappers;
+    private long _openedOrResolvedAtMs;
+    private bool _backdropArmed;
 
     private bool IsPending => Combat.Stage != CombatStage.Resolved;
 
@@ -329,6 +332,8 @@
             _pickArmorers = false;
             _pickSappers = false;
             _trackedStage = Combat.Stage;
+            _openedOrResolvedAtMs = Environment.TickCount64;
+            _backdropArmed = false;
         }
 
         _trackedBattleId = Combat.BattleId;
@@ -419,9 +424,18 @@
             DiscardArmorers: _pickArmorers,
             DiscardSappers: _pickSappers));
 
+    private void ArmBackdropClose()
+    {
+        if (!IsPending && Environment.TickCount64 - _openedOrResolvedAtMs >= 750)
+            _backdropArmed = true;
+    }
+
     private async Task HandleBackdropClick()
     {
-        if (!IsPending)
+        if (!IsPending && _backdropArmed && Environment.TickCount64 - _openedOrResolvedAtMs >= 750)
+        {
+            _backdropArmed = false;
             await OnDismiss.InvokeAsync();
+        }
     }
 }

@@ -1,0 +1,31 @@
+@* Nội dung ô nút vuông lớn chuyển pha / hủy hành động DÙNG CHUNG cho toàn bộ các phe (wwwroot/models/common/ui/act_*.png).
+   Giữ luôn cả 4 thẻ <img> trong DOM và bật/tắt bằng class CSS để không bao giờ bị mất trạng thái ảnh khi đổi pha hay bấm Hủy. *@
+<span class="cbs-cancel-x" style="@(IsCancel ? "" : "display:none")">✕</span>
+<span class="cbs-skip-icon" style="@(!IsCancel ? "" : "display:none")">
+    @FactionTheme.PhaseAdvanceEmoji(CurrentPhase)<span class="arr">➡</span>
+</span>
+
+<img class="pas-img @(IsCancel ? "is-active-phase" : "is-hidden-phase")"
+     src="@FactionTheme.Common.ActCancel" alt="Hủy"
+     onload="this.dataset.artOk='1';"
+     onerror="this.dataset.artErr='1';" />
+
+<img class="pas-img @(!IsCancel && CurrentPhase == TurnPhase.Birdsong ? "is-active-phase" : "is-hidden-phase")"
+     src="@FactionTheme.Common.ActToDaylight" alt="Sang Daylight"
+     onload="this.dataset.artOk='1';"
+     onerror="this.dataset.artErr='1';" />
+
+<img class="pas-img @(!IsCancel && CurrentPhase == TurnPhase.Daylight ? "is-active-phase" : "is-hidden-phase")"
+     src="@FactionTheme.Common.ActToEvening" alt="Sang Evening"
+     onload="this.dataset.artOk='1';"
+     onerror="this.dataset.artErr='1';" />
+
+<img class="pas-img @(!IsCancel && CurrentPhase == TurnPhase.Evening ? "is-active-phase" : "is-hidden-phase")"
+     src="@FactionTheme.Common.ActEndTurn" alt="Kết thúc lượt"
+     onload="this.dataset.artOk='1';"
+     onerror="this.dataset.artErr='1';" />
+
+@code {
+    [Parameter] public bool IsCancel { get; set; }
+    [Parameter] public TurnPhase CurrentPhase { get; set; }
+}

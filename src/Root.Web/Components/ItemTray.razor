@@ -2,14 +2,7 @@
    cũng có đủ biểu tượng Mặt trời / Mặt trăng 3 pha xoay tròn nằm ĐẰNG SAU khung và ô đếm Action vuông bên trái *@
 <div class="item-tray-wrap">
     <div class="tray-stage">
-        <div class="tray-phase-behind" title="Pha hiện tại: @CurrentPhase">
-            <div class="cat-sun-rays">
-                <img @key="@($"sun-{CurrentPhase}")"
-                     src="@FactionTheme.PhaseSunIconUrl(Faction, CurrentPhase)" alt=""
-                     onload="@FactionTheme.HideFallbackOnLoad"
-                     onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.PhaseSunCommonUrl(CurrentPhase))" />
-            </div>
-        </div>
+        <PhaseSunBehind CurrentPhase="CurrentPhase" />
 
         <div class="item-tray faction-@Faction" style="background-image:url('@FactionTheme.TrayUrl(Faction)')">
             @if (ActionsRemaining is int rem)

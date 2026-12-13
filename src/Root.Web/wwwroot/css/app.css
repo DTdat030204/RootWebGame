@@ -2883,10 +2883,41 @@ button.card:disabled { cursor: default; opacity: .92; }
 .corvid-gear-bg.has-deco-art,
 .cat-sun-rays:has(> img[data-art-ok="1"]),
 .bird-sun-rays:has(> img[data-art-ok="1"]),
-.corvid-gear-bg:has(> img[data-art-ok="1"]) {
+.corvid-gear-bg:has(> img[data-art-ok="1"]),
+.common-phase-sun:has(> img.is-active-phase[data-art-ok="1"]) {
     background: transparent !important;
     border-color: transparent !important;
     box-shadow: none !important;
+}
+
+/* Ẩn/hiện tức thì các ảnh pha dùng chung (phase_birdsong/daylight/evening & act_to_daylight/evening/end_turn/cancel) */
+img.is-hidden-phase,
+img.is-active-phase[data-art-err="1"] {
+    display: none !important;
+}
+
+*:has(> img.pas-img.is-active-phase[data-art-ok="1"]),
+*:has(> img.pas-img.is-active-phase[data-art-ok="1"]):hover:not(:disabled),
+*:has(> img.pas-img.is-active-phase[data-art-ok="1"]):disabled,
+*:has(> img.pas-img.is-active-phase[data-art-ok="1"]).cancel-mode,
+*:has(> img.pas-img.is-active-phase[data-art-ok="1"]).end-mode {
+    background-color: transparent !important;
+    background-image: none !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    overflow: visible !important;
+}
+*:has(> img.pas-img.is-active-phase[data-art-ok="1"]) > .cbs-skip-icon,
+*:has(> img.pas-img.is-active-phase[data-art-ok="1"]) > .cbs-cancel-x {
+    display: none !important;
+}
+*:has(> img.pas-img.is-active-phase[data-art-ok="1"]) > img.pas-img.is-active-phase[data-art-ok="1"] {
+    position: absolute;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: contain !important;
 }
 
 .has-bg-art {

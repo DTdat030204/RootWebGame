@@ -268,26 +268,16 @@ public static class FactionTheme
     public static string ScoreTileBgUrl(FactionId f) => $"models/{Folder(f)}/ui/score_tile_bg.png";
     public static string ScoreLaurelUrl(FactionId f) => $"models/{Folder(f)}/ui/score_laurel.png";
     public static string ScoreCurrentFrameUrl(FactionId f) => $"models/{Folder(f)}/ui/score_current_frame.png";
-    public static string SunIconUrl(FactionId f) => $"models/{Folder(f)}/ui/daylight_sun.png";
-    public static string PhaseSunIconUrl(FactionId f, TurnPhase phase) => phase switch
-    {
-        TurnPhase.Birdsong => $"models/{Folder(f)}/ui/phase_birdsong.png",
-        TurnPhase.Evening => $"models/{Folder(f)}/ui/phase_evening.png",
-        _ => $"models/{Folder(f)}/ui/phase_daylight.png"
-    };
+    public static string SunIconUrl(FactionId _) => Common.DaylightSun;
+    public static string PhaseSunIconUrl(FactionId _, TurnPhase phase) => PhaseSunCommonUrl(phase);
     public static string PhaseSunCommonUrl(TurnPhase phase) => phase switch
     {
         TurnPhase.Birdsong => Common.PhaseBirdsong,
         TurnPhase.Evening => Common.PhaseEvening,
         _ => Common.PhaseDaylight
     };
-    public static string CancelIconUrl(FactionId f) => $"models/{Folder(f)}/ui/act_cancel.png";
-    public static string PhaseAdvanceIconUrl(FactionId f, TurnPhase phase) => phase switch
-    {
-        TurnPhase.Birdsong => $"models/{Folder(f)}/ui/act_to_daylight.png",
-        TurnPhase.Daylight => $"models/{Folder(f)}/ui/act_to_evening.png",
-        _ => $"models/{Folder(f)}/ui/act_end_turn.png"
-    };
+    public static string CancelIconUrl(FactionId _) => Common.ActCancel;
+    public static string PhaseAdvanceIconUrl(FactionId _, TurnPhase phase) => PhaseAdvanceCommonUrl(phase);
 
     public static string PhaseAdvanceCommonUrl(TurnPhase phase) => phase switch
     {
