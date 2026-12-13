@@ -54,12 +54,24 @@
                     <button class="btn active-outline" @onclick="Session.CopyRoomLinkAsync">
                         📋 Copy Link mời bạn
                     </button>
+                    @if (!Session.IsRoomHost)
+                    {
+                        <button class="btn" title="Xin đồng bộ lại toàn bộ trạng thái phòng từ Chủ phòng"
+                                @onclick="Session.ForceResync">
+                            🔄 Đồng bộ lại
+                        </button>
+                    }
                     <button class="btn ghost" @onclick="Session.LeaveOnlineRoomAsync">
                         🚪 Rời phòng
                     </button>
                 </div>
             }
         </div>
+
+        @if (Session.IsOnlineRoom && !Session.IsRoomSynced)
+        {
+            <div class="lobby-status">⏳ Đang kết nối &amp; đồng bộ danh sách ghế/phe từ Chủ phòng…</div>
+        }
 
         @if (!string.IsNullOrEmpty(Session.StatusMessage))
         {
@@ -107,7 +119,7 @@
                 var playerSlots = Setup.Slots.Where(s => s.PlayerNumber == playerNum).OrderBy(s => s.FactionSlotOfPlayer).ToList();
                 bool hasOwner = State.SeatOwners.TryGetValue(playerNum, out var ownerId);
                 bool isMySeat = hasOwner && ownerId == Session.LocalPlayerId;
-                bool canEditBox = !Session.IsOnlineRoom || isMySeat || (!hasOwner && Session.IsRoomHost);
+                bool canEditBox = Session.IsRoomSynced && (!Session.IsOnlineRoom || isMySeat || (!hasOwner && Session.IsRoomHost));
 
                 <div class="player-box @(isMySeat ? "my-seat" : "")">
                     <div class="player-box-header">
@@ -160,9 +172,13 @@
                                     var faction = f;
                                     bool isSelected = currentSlot.Faction == faction;
                                     var takenBy = Setup.Slots.FirstOrDefault(s => s.SlotIndex != currentSlot.SlotIndex && s.Faction == faction);
+                                    bool takenByOtherPlayer = Session.IsOnlineRoom &&
+                                                              takenBy is not null &&
+                                                              State.SeatOwners.TryGetValue(takenBy.PlayerNumber, out var takenOwner) &&
+                                                              takenOwner != Session.LocalPlayerId;
                                     <button class="faction-tile faction-@faction @(isSelected ? "selected" : "") @(takenBy is not null ? "taken" : "")"
-                                            disabled="@(!canEditBox)"
-                                            title="@FactionSummary(faction)"
+                                            disabled="@(!canEditBox || takenByOtherPlayer)"
+                                            title="@(takenByOtherPlayer ? $"Phe này đã được Người chơi {takenBy!.PlayerNumber} chọn" : FactionSummary(faction))"
                                             @onclick="() => OnAssignSlot.InvokeAsync((currentSlot.SlotIndex, faction))">
                                         <img src="@FactionTheme.PortraitUrl(faction)" alt="@faction"
                                              onerror="@FactionTheme.PortraitOnError(faction)" />

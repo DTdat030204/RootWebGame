@@ -17,12 +17,14 @@ public sealed class GameSession : IDisposable
     private readonly HttpClient _http;
     private readonly WebRoomTransport _transport;
     private GameEngine? _localEngine;
+    private CancellationTokenSource? _heartbeatCts;
 
     public MapDefinition? MapDefinition { get; private set; }
     public RoomPeerSession? RoomSession { get; private set; }
     public GameEngine? Engine => RoomSession?.Engine ?? _localEngine;
 
     public bool IsOnlineRoom => RoomSession is not null;
+    public bool IsRoomSynced => RoomSession?.IsSynced ?? true;
     public bool IsConnectingRoom { get; private set; }
     public string? RoomCode => RoomSession?.RoomCode;
     public bool IsRoomHost => RoomSession?.IsHost ?? true;
@@ -127,6 +129,7 @@ public sealed class GameSession : IDisposable
 
             RoomSession.StateSynced += OnRoomStateSynced;
             RoomSession.ActionRejected += OnRoomActionRejected;
+            StartHeartbeatLoop();
             StatusMessage = isHost
                 ? $"Đã mở phòng #{code}. Hãy gửi link cho bạn bè cùng vào!"
                 : $"Đã tham gia phòng #{code}.";
@@ -213,6 +216,45 @@ public sealed class GameSession : IDisposable
         NotifyChanged();
     }
 
+    public void ForceResync()
+    {
+        if (RoomSession is null) return;
+        _transport.EnsureGuestConnected();
+        RoomSession.RequestJoinAndSync();
+    }
+
+    private void StartHeartbeatLoop()
+    {
+        _heartbeatCts?.Cancel();
+        _heartbeatCts?.Dispose();
+        _heartbeatCts = new CancellationTokenSource();
+        var token = _heartbeatCts.Token;
+        _ = RunHeartbeatLoopAsync(token);
+    }
+
+    private async Task RunHeartbeatLoopAsync(CancellationToken token)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(2));
+        try
+        {
+            while (await timer.WaitForNextTickAsync(token))
+            {
+                var session = RoomSession;
+                if (session is null) break;
+                if (session.IsHost)
+                {
+                    session.BroadcastHeartbeat();
+                }
+                else
+                {
+                    _transport.EnsureGuestConnected();
+                    session.CheckHostLiveness(TimeSpan.FromSeconds(4));
+                }
+            }
+        }
+        catch (OperationCanceledException) { }
+    }
+
     private void ResetLocalLobbyInternal(int playerCount, int factionsPerPlayer)
     {
         if (MapDefinition is null) return;
@@ -224,6 +266,10 @@ public sealed class GameSession : IDisposable
 
     private void DetachCurrentEngines()
     {
+        _heartbeatCts?.Cancel();
+        _heartbeatCts?.Dispose();
+        _heartbeatCts = null;
+
         if (_localEngine is not null)
         {
             _localEngine.DomainEventPublished -= OnDomainEvent;

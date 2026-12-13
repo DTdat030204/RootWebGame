@@ -21,10 +21,14 @@ const state = {
     dotnetRef: null,
     bc: null,
     peer: null,
+    PeerCtor: null,
+    hostPeerId: null,
     hostConn: null,
     guestConns: new Set(),
     pendingToHost: [],
     joinRetryTimer: null,
+    reconnectTimer: null,
+    isConnectingGuest: false,
     receivedFromHost: false,
     msgSeq: 0,
     seenIds: new Set(),
@@ -118,7 +122,7 @@ async function loadPeerJs() {
     try {
         const mod = await Promise.race([
             import(PEER_CDN),
-            new Promise((_, reject) => setTimeout(() => reject(new Error("peerjs-timeout")), 4500))
+            new Promise((_, reject) => setTimeout(() => reject(new Error("peerjs-timeout")), 8000))
         ]);
         PeerCtor = mod.Peer || mod.default;
         return PeerCtor;
@@ -159,7 +163,7 @@ function handleIncomingEnvelope(env, sourceConn = null) {
     if (!env || env._rootWire !== 1 || !env.payload) return;
     if (env.from === state.playerId) return;
 
-    if (sourceConn && env.from) {
+    if (state.isHost && sourceConn && env.from) {
         sourceConn._playerId = env.from;
         state.guestConns.add(sourceConn);
     }
@@ -227,58 +231,124 @@ function bindBroadcastChannel(bc) {
     };
 }
 
+function attachGuestConnection(guestPeer, hostPeerId, onConnected) {
+    if (!guestPeer || guestPeer.destroyed || state.isHost) return;
+    if (state.hostConn && state.hostConn.open) return;
+
+    const conn = guestPeer.connect(hostPeerId, {
+        reliable: true,
+        metadata: { playerId: state.playerId }
+    });
+    state.hostConn = conn;
+
+    conn.on("open", () => {
+        while (state.pendingToHost.length > 0) {
+            try { conn.send(state.pendingToHost.shift()); } catch {}
+        }
+        notifyPeerCount();
+        if (state.dotnetRef) {
+            state.dotnetRef.invokeMethodAsync("OnTransportReconnected").catch(() => {});
+        }
+        if (onConnected) onConnected();
+    });
+
+    conn.on("data", data => handleIncomingEnvelope(data, conn));
+    conn.on("close", () => {
+        if (state.hostConn === conn) state.hostConn = null;
+        notifyPeerCount();
+        scheduleGuestReconnect();
+    });
+    conn.on("error", () => {
+        if (state.hostConn === conn) state.hostConn = null;
+        notifyPeerCount();
+        scheduleGuestReconnect();
+        if (onConnected) onConnected();
+    });
+}
+
+function scheduleGuestReconnect() {
+    if (state.isHost || !state.roomCode || state.reconnectTimer) return;
+    if (state.localPeers.size > 0) return; // Đã có kết nối nội bộ qua BroadcastChannel cùng trình duyệt
+    state.reconnectTimer = setTimeout(async () => {
+        state.reconnectTimer = null;
+        if (state.isHost || !state.roomCode) return;
+        if (state.hostConn && state.hostConn.open) return;
+
+        const Peer = state.PeerCtor || await loadPeerJs();
+        if (!Peer || state.isHost || !state.roomCode) return;
+
+        const hostPeerId = state.hostPeerId || (PEER_PREFIX + state.roomCode);
+        if (state.peer && !state.peer.destroyed && state.peer.open) {
+            attachGuestConnection(state.peer, hostPeerId);
+        } else {
+            await connectWebRtcAsGuest(Peer, hostPeerId);
+        }
+    }, 2000);
+}
+
 function connectWebRtcAsGuest(Peer, hostPeerId) {
+    if (state.isConnectingGuest) return Promise.resolve(false);
+    state.isConnectingGuest = true;
+    state.hostPeerId = hostPeerId;
+
     return new Promise(resolve => {
         let resolved = false;
         const finish = () => {
+            state.isConnectingGuest = false;
             if (!resolved) {
                 resolved = true;
                 resolve(false);
             }
         };
 
+        if (state.peer) {
+            try { state.peer.destroy(); } catch {}
+            state.peer = null;
+        }
+
         const guestPeer = new Peer(undefined, { config: { iceServers: ICE_SERVERS } });
         state.peer = guestPeer;
 
         guestPeer.on("open", () => {
-            const conn = guestPeer.connect(hostPeerId, {
-                reliable: true,
-                metadata: { playerId: state.playerId }
-            });
-            state.hostConn = conn;
-
-            conn.on("open", () => {
-                while (state.pendingToHost.length > 0) {
-                    conn.send(state.pendingToHost.shift());
-                }
-                notifyPeerCount();
-                if (resolved && state.dotnetRef) {
-                    state.dotnetRef.invokeMethodAsync("OnTransportReconnected").catch(() => {});
-                }
-                finish();
-            });
-
-            conn.on("data", data => handleIncomingEnvelope(data, conn));
-            conn.on("close", () => notifyPeerCount());
-            conn.on("error", () => finish());
+            attachGuestConnection(guestPeer, hostPeerId, finish);
         });
 
-        guestPeer.on("error", () => finish());
-        setTimeout(finish, 4500);
+        guestPeer.on("disconnected", () => {
+            try { guestPeer.reconnect(); } catch {}
+        });
+
+        guestPeer.on("error", () => {
+            scheduleGuestReconnect();
+            finish();
+        });
+        setTimeout(() => {
+            if (!resolved) {
+                scheduleGuestReconnect();
+                finish();
+            }
+        }, 8500);
     });
 }
 
-function tryClaimOrJoinWebRtc(Peer, code) {
+function tryClaimOrJoinWebRtc(Peer, code, forceCreate) {
     const hostPeerId = PEER_PREFIX + code;
+    state.hostPeerId = hostPeerId;
     return new Promise(resolve => {
         let settled = false;
         const candidate = new Peer(hostPeerId, { config: { iceServers: ICE_SERVERS } });
 
         candidate.on("open", () => {
-            if (settled) return;
+            if (settled) {
+                try { candidate.destroy(); } catch {}
+                return;
+            }
             settled = true;
             state.peer = candidate;
             state.isHost = true;
+
+            candidate.on("disconnected", () => {
+                try { candidate.reconnect(); } catch {}
+            });
 
             candidate.on("connection", conn => {
                 conn._playerId = (conn.metadata && conn.metadata.playerId) || null;
@@ -318,18 +388,25 @@ function tryClaimOrJoinWebRtc(Peer, code) {
                 settled = true;
                 try { candidate.destroy(); } catch {}
                 // Fallback sang BroadcastChannel nội bộ nếu không kết nối được signaling ngoài
-                state.isHost = true;
-                resolve(true);
+                state.isHost = !!forceCreate;
+                if (!state.isHost) {
+                    scheduleGuestReconnect();
+                }
+                resolve(state.isHost);
             }
         });
 
         setTimeout(() => {
             if (!settled) {
                 settled = true;
-                state.isHost = true;
-                resolve(true);
+                try { candidate.destroy(); } catch {}
+                state.isHost = !!forceCreate;
+                if (!state.isHost) {
+                    scheduleGuestReconnect();
+                }
+                resolve(state.isHost);
             }
-        }, 4500);
+        }, 8500);
     });
 }
 
@@ -366,11 +443,13 @@ export async function connectRoom(roomCode, playerId, forceCreate, dotnetRef) {
 
     // 2. Kết nối qua WebRTC P2P (PeerJS) để hỗ trợ nhiều người chơi khác thiết bị / khác mạng
     const Peer = await loadPeerJs();
-    let isHost = true;
+    state.PeerCtor = Peer;
+    let isHost = !!forceCreate;
     if (Peer) {
-        isHost = await tryClaimOrJoinWebRtc(Peer, code);
+        isHost = await tryClaimOrJoinWebRtc(Peer, code, forceCreate);
     } else {
         state.isHost = true;
+        isHost = true;
     }
 
     if (state.bc) {
@@ -455,11 +534,25 @@ export function sendToPlayer(targetPlayerId, json) {
     }
 }
 
+export function ensureGuestConnected() {
+    if (state.isHost || !state.roomCode) return;
+    if (state.localPeers.size > 0) return;
+    if (!state.hostConn || !state.hostConn.open) {
+        scheduleGuestReconnect();
+    }
+}
+
 export function disconnectRoom() {
     if (state.joinRetryTimer) {
         clearInterval(state.joinRetryTimer);
         state.joinRetryTimer = null;
     }
+    if (state.reconnectTimer) {
+        clearTimeout(state.reconnectTimer);
+        state.reconnectTimer = null;
+    }
+    state.isConnectingGuest = false;
+    state.hostPeerId = null;
     state.receivedFromHost = false;
     if (state.bc) {
         try { state.bc.close(); } catch {}

@@ -74,6 +74,9 @@ public sealed class WebRoomTransport(IJSRuntime js) : IRoomTransport, IAsyncDisp
         await _module.InvokeVoidAsync("disconnectRoom");
     }
 
+    public void EnsureGuestConnected() =>
+        FireJs("ensureGuestConnected");
+
     // ------------------------------------------------------------------ IRoomTransport
 
     public void SendToHost(RoomWireMessage message) =>

@@ -23,6 +23,11 @@ public sealed class RoomPeerSession : IDisposable
     private int _initialFactionsPerPlayer;
     private int _appliedSequence;
     private ActionResult? _lastRemoteResponse;
+    private DateTime _lastHostMessageUtc = DateTime.UtcNow;
+    private DateTime _lastSyncRequestUtc = DateTime.MinValue;
+
+    /// <summary>Khoảng thời gian tối thiểu giữa 2 lần xin đồng bộ do heartbeat / watchdog (tránh spam Host).</summary>
+    public static readonly TimeSpan SyncRequestCooldown = TimeSpan.FromMilliseconds(1500);
 
     public string RoomCode { get; }
     public string PlayerId { get; }
@@ -80,14 +85,84 @@ public sealed class RoomPeerSession : IDisposable
         }
     }
 
+    /// <summary>
+    /// Xin Host gửi lại toàn bộ Snapshot. Khi chưa đồng bộ lần nào gửi "join" (Host tự cấp ghế trống),
+    /// khi đã đồng bộ rồi chỉ gửi "sync" (không tự nhận lại ghế mà người chơi đã chủ động nhường).
+    /// </summary>
     public void RequestJoinAndSync()
     {
         if (IsHost) return;
+        _lastSyncRequestUtc = DateTime.UtcNow;
         _transport.SendToHost(new RoomWireMessage(
-            Kind: "join",
+            Kind: IsSynced ? "sync" : "join",
             RoomCode: RoomCode,
             SenderPlayerId: PlayerId,
-            SenderName: DisplayName));
+            SenderName: DisplayName,
+            MatchGeneration: _matchGeneration,
+            Sequence: _appliedSequence));
+    }
+
+    private void RequestSyncThrottled()
+    {
+        if (DateTime.UtcNow - _lastSyncRequestUtc < SyncRequestCooldown) return;
+        RequestJoinAndSync();
+    }
+
+    /// <summary>
+    /// Host gọi định kỳ (vd 2 giây/lần): phát nhịp tim chứa MatchGeneration + Sequence + mã băm trạng thái
+    /// để mọi máy khách tự phát hiện bị lệch / mất gói tin và xin đồng bộ lại ngay cả khi không có hành động mới.
+    /// </summary>
+    public void BroadcastHeartbeat()
+    {
+        if (!IsHost) return;
+        _transport.BroadcastFromHost(new RoomWireMessage(
+            Kind: "heartbeat",
+            RoomCode: RoomCode,
+            SenderPlayerId: PlayerId,
+            MatchGeneration: _matchGeneration,
+            Sequence: _appliedSequence,
+            StateHash: ComputeSyncHash(Engine)));
+    }
+
+    /// <summary>
+    /// Máy khách gọi định kỳ: nếu quá lâu không nhận được gói nào từ Host (mất kết nối tạm thời, tab bị treo...)
+    /// hoặc vẫn chưa nhận được Snapshot gốc thì chủ động xin đồng bộ lại.
+    /// </summary>
+    public void CheckHostLiveness(TimeSpan silenceThreshold)
+    {
+        if (IsHost) return;
+        if (!IsSynced || DateTime.UtcNow - _lastHostMessageUtc > silenceThreshold)
+            RequestSyncThrottled();
+    }
+
+    /// <summary>
+    /// Mã băm đồng bộ bao gồm cả trạng thái Lobby (ghế, phá đã chọn, số người) lẫn bộ bài,
+    /// để phát hiện lệch ngay cả ở màn hình chọn phe (nơi bộ bài chưa thay đổi).
+    /// </summary>
+    public static int ComputeSyncHash(GameEngine engine)
+    {
+        var s = engine.State;
+        var h = new HashCode();
+        h.Add(s.ComputeCardSyncHash());
+        h.Add((int)s.MatchPhase);
+        h.Add(s.Setup.PlayerCount);
+        h.Add(s.Setup.FactionsPerPlayer);
+        foreach (var slot in s.Setup.Slots.OrderBy(x => x.SlotIndex))
+        {
+            h.Add(slot.SlotIndex);
+            h.Add(slot.PlayerNumber);
+            h.Add(slot.Faction.HasValue ? (int)slot.Faction.Value : -1);
+        }
+        foreach (var kv in s.SeatOwners.OrderBy(x => x.Key))
+        {
+            h.Add(kv.Key);
+            h.Add(kv.Value, StringComparer.Ordinal);
+        }
+        h.Add(s.Setup.CurrentSetupIndex);
+        h.Add((int)s.CurrentTurn);
+        h.Add((int)s.CurrentPhase);
+        h.Add(s.RoundNumber);
+        return h.ToHashCode();
     }
 
     /// <summary>
@@ -189,6 +264,7 @@ public sealed class RoomPeerSession : IDisposable
             return;
 
         _knownPlayers.Add(msg.SenderPlayerId);
+        if (!IsHost) _lastHostMessageUtc = DateTime.UtcNow;
 
         if (IsHost)
         {
@@ -225,6 +301,11 @@ public sealed class RoomPeerSession : IDisposable
                 StateSynced?.Invoke();
                 break;
 
+            case "sync":
+                // Khách đã đồng bộ trước đó nhưng phát hiện lệch nhịp → chỉ gửi lại Snapshot, không tự cấp ghế
+                _transport.SendToPlayer(msg.SenderPlayerId, BuildSnapshotMessage());
+                break;
+
             case "submit":
                 if (msg.Action is null) return;
                 if (msg.MatchGeneration != _matchGeneration)
@@ -255,6 +336,16 @@ public sealed class RoomPeerSession : IDisposable
             case "snapshot":
                 if (msg.Snapshot is null) return;
                 ApplySnapshot(msg.Snapshot);
+                break;
+
+            case "heartbeat":
+                if (!IsSynced ||
+                    msg.MatchGeneration != _matchGeneration ||
+                    msg.Sequence != _appliedSequence ||
+                    (msg.StateHash.HasValue && msg.StateHash.Value != ComputeSyncHash(Engine)))
+                {
+                    RequestSyncThrottled();
+                }
                 break;
 
             case "committed":
@@ -361,6 +452,11 @@ public sealed class RoomPeerSession : IDisposable
 
     private void ApplySnapshot(RoomSnapshotDto snap)
     {
+        int snapLastSeq = snap.Actions.Count == 0 ? 0 : snap.Actions.Max(a => a.Sequence);
+        // Bỏ qua Snapshot cũ đến trễ (vd: trả lời cho yêu cầu đồng bộ trước đó) để không làm trạng thái bị lùi lại
+        if (IsSynced && snap.MatchGeneration == _matchGeneration && snapLastSeq < _appliedSequence)
+            return;
+
         _matchGeneration = snap.MatchGeneration;
         _roomSeed = snap.RoomSeed;
         _initialPlayers = snap.InitialPlayerCount;

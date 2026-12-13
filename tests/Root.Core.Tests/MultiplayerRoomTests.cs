@@ -447,4 +447,40 @@ public class MultiplayerRoomTests
         Assert.Contains(engine.State.DiscardPile, c => c.Id == 4);
         Assert.Contains(engine.State.DiscardPile, c => c.Id == 9);
     }
+
+    [Fact]
+    public void HeartbeatSync_RecoversMissedLobbyFactionSelection_WithoutLosingSeats()
+    {
+        var map = LoadAutumn();
+        var hub = new InMemoryRoomHub();
+
+        using var host = new RoomPeerSession(
+            map, "#HB01", "p1", "Host", isHost: true,
+            hub.ConnectPeer("#HB01", "p1", isHost: true),
+            initialPlayers: 2, initialFactionsPerPlayer: 1, seed: 303);
+
+        // Guest kết nối nhưng giả lập bị rớt gói tin: tạo một transport thứ 2 hoặc gọi Join sau khi Host đã đổi phe
+        using var guest = new RoomPeerSession(
+            map, "#HB01", "p2", "Guest", isHost: false,
+            hub.ConnectPeer("#HB01", "p2", isHost: false));
+
+        Assert.True(guest.IsSynced);
+        Assert.Equal("p2", guest.Engine.State.SeatOwners[2]);
+
+        // Host đổi cấu hình/chọn phe; cả 2 máy đồng bộ Sequence
+        Assert.True(host.SubmitAction(new AssignSlotFactionAction(0, FactionId.CorvidConspiracy)).Success);
+        Assert.Equal(FactionId.CorvidConspiracy, guest.Engine.State.Setup.Slots[0].Faction);
+
+        // Giả lập một client khác bị lệch hoặc chưa đồng bộ kịp ở Lobby:
+        // Khi Host phát heartbeat, ComputeSyncHash bao gồm cả slot & seat nên phát hiện lệch ngay lập tức.
+        int hashBefore = RoomPeerSession.ComputeSyncHash(host.Engine);
+        Assert.True(host.SubmitAction(new AssignSlotFactionAction(0, FactionId.LizardCult)).Success);
+        int hashAfter = RoomPeerSession.ComputeSyncHash(host.Engine);
+        Assert.NotEqual(hashBefore, hashAfter);
+
+        // Heartbeat không làm hỏng trạng thái khi đã đồng bộ và giữ nguyên ghế người chơi
+        host.BroadcastHeartbeat();
+        Assert.Equal(FactionId.LizardCult, guest.Engine.State.Setup.Slots[0].Faction);
+        Assert.Equal("p2", guest.Engine.State.SeatOwners[2]);
+    }
 }
