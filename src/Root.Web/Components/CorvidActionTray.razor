@@ -14,55 +14,23 @@
         </div>
     }
 
-    @* 1. Khung chọn loại Plot khi bấm vào ô Đặt Plot *@
+    @* 1. Khi chọn Đặt Plot: người chơi bấm vào bãi trống sáng xanh trên bản đồ để mở bảng chọn Plot tiếng Việt (Hình 1) *@
     @if (CanAct && Mode == InteractionMode.PlacePlot)
     {
         <div class="corvid-subpanel">
-            <div class="csp-hint">🎭 Chọn loại Plot muốn úp (hy sinh <b>@PlotWarriorCost</b> quân Quạ tại bãi sáng xanh):</div>
-            <div class="corvid-plot-picker">
-                @foreach (var pt in PlotDisplayOrder)
-                {
-                    var type = pt;
-                    int rem = Corvid.PlotSupply[type];
-                    bool selected = SelectedPlotType == type;
-                    <button class="cpp-item @(selected ? "selected" : "")"
-                            disabled="@(rem <= 0)"
-                            title="@type (còn @rem trong kho)"
-                            @onclick="() => SelectedPlotTypeChanged.InvokeAsync(type)">
-                        <span class="corvid-plot-disc">
-                            <span>@FactionTheme.Corvid.PlotFallbackEmoji(type)</span>
-                            <img src="@FactionTheme.Corvid.PlotIconUrl(type)" alt="@type" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
-                        </span>
-                        <span class="cpp-name">@type</span>
-                        <span class="cpp-rem">×@rem</span>
-                    </button>
-                }
-            </div>
+            <div class="csp-hint">🎭 Bấm vào bãi trống có ít nhất <b>@PlotWarriorCost</b> quân Quạ (đang sáng xanh) để mở bảng đặt Âm mưu!</div>
         </div>
     }
 
-    @* 2. Khung chọn số quân khi bấm Move (Nimble) *@
+    @* 2. Khi chọn Move (Nimble): chọn bãi đi và bãi đến để mở khung chọn số quân chung (Hình 11) *@
     @if (CanAct && Mode == InteractionMode.Move)
     {
         <div class="corvid-subpanel">
-            @if (SelectedClearingId is int fromId && Engine.Board.TryGet(fromId, out var fromClearing) && fromClearing.Warriors[FactionId.CorvidConspiracy] > 0)
-            {
-                int maxW = fromClearing.Warriors[FactionId.CorvidConspiracy];
-                <div class="csp-row">
-                    <span>🪽 Số quân Quạ đi từ Bãi #@fromId:</span>
-                    <div class="csp-stepper">
-                        <button class="btn tiny" disabled="@(MoveCount <= 1)" @onclick="() => SetCount(MoveCount - 1, maxW)">−</button>
-                        <b>@Math.Min(MoveCount, maxW)</b>
-                        <button class="btn tiny" disabled="@(MoveCount >= maxW)" @onclick="() => SetCount(MoveCount + 1, maxW)">+</button>
-                        <button class="btn tiny" @onclick="() => SetCount(maxW, maxW)">Tất cả (@maxW)</button>
-                    </div>
-                </div>
-                <div class="csp-hint">👉 Bấm bãi kề đang sáng xanh để di chuyển (Nimble: không cần Rule).</div>
-            }
-            else
-            {
-                <div class="csp-hint">👉 Bấm chọn bãi xuất phát có quân Quạ (đang sáng xanh).</div>
-            }
+            <div class="csp-hint">
+                @(SelectedClearingId is int fromId
+                    ? $"🪽 Đang đi từ Bãi #{fromId} — bấm bãi kề đang sáng xanh để chọn số quân di chuyển."
+                    : "🪽 Bấm chọn bãi xuất phát có quân Quạ (đang sáng xanh).")
+            </div>
         </div>
     }
 
@@ -99,34 +67,6 @@
     {
         <div class="corvid-subpanel">
             <div class="csp-hint">💥 Bấm vào bãi có Plot úp mặt &amp; quân Quạ (đang sáng xanh) để lật ngửa và ghi điểm!</div>
-        </div>
-    }
-    @if (CanAct && Mode == InteractionMode.Recruit)
-    {
-        <div class="corvid-subpanel">
-            <div class="csp-hint">🐦‍⬛ Chọn 1 lá bài ở quạt bài (hoặc bấm trực tiếp bên dưới) để đặt 1 quân Quạ ở mọi bãi cùng chất:</div>
-            <div class="csp-cards">
-                @foreach (var card in Corvid.Hand)
-                {
-                    var c = card;
-                    if (c.Suit == Suit.Bird)
-                    {
-                        @foreach (var targetSuit in new[] { Suit.Fox, Suit.Rabbit, Suit.Mouse })
-                        {
-                            var s = targetSuit;
-                            <button class="btn tiny primary" @onclick="() => RecruitWithBirdSuit(c.Id, s)">
-                                🐦 @c.Name → @s
-                            </button>
-                        }
-                    }
-                    else
-                    {
-                        <button class="btn tiny primary" @onclick="() => RecruitWithCard(c.Id)">
-                            @FactionHud.SuitIcon(c.Suit) @c.Name (mọi bãi @c.Suit)
-                        </button>
-                    }
-                }
-            </div>
         </div>
     }
 
@@ -190,8 +130,8 @@
             <div class="corvid-mid-col">
                 <button class="corvid-act-slot @(Mode == InteractionMode.Recruit ? "active" : "")"
                         disabled="@(!CanAct || !CanRecruitByCard)"
-                        title="Recruit (Tuyển quân Quạ): Bỏ 1 lá bài trên tay để đặt 1 quân Quạ vào mọi bãi cùng chất (1 lần/lượt, miễn phí Action)"
-                        @onclick="() => ToggleMode(InteractionMode.Recruit)">
+                        title="Recruit (Tuyển quân Quạ): Chọn 1 lá bài trên tay để bỏ và đặt 1 quân Quạ vào mọi bãi cùng chất (1 lần/lượt, miễn phí Action)"
+                        @onclick="OnPromptRecruitCard">
                     <span class="cas-fb">🐦‍⬛</span>
                     <img src="@FactionTheme.Corvid.ActCorvid" alt="Recruit"
                          onload="@FactionTheme.HideFallbackOnLoad"
@@ -239,7 +179,7 @@
     [Parameter] public FactionId TargetDefender { get; set; }
     [Parameter] public EventCallback<FactionId> TargetDefenderChanged { get; set; }
     [Parameter] public EventCallback OnExert { get; set; }
-    [Parameter] public EventCallback<(int CardId, int? ClearingId)> OnRecruitCard { get; set; }
+    [Parameter] public EventCallback OnPromptRecruitCard { get; set; }
     [Parameter] public EventCallback OnEndTurn { get; set; }
 
     private CorvidState Corvid => Engine.State.Corvid;
@@ -298,26 +238,10 @@
         await ModeChanged.InvokeAsync(InteractionMode.PlacePlot);
     }
 
-    private Task SetCount(int val, int max) =>
-        MoveCountChanged.InvokeAsync(Math.Clamp(val, 1, Math.Max(1, max)));
-
     private async Task ExecuteExert()
     {
         await ModeChanged.InvokeAsync(InteractionMode.None);
         await OnExert.InvokeAsync();
-    }
-
-    private async Task RecruitWithCard(int cardId)
-    {
-        await ModeChanged.InvokeAsync(InteractionMode.None);
-        await OnRecruitCard.InvokeAsync((cardId, null));
-    }
-
-    private async Task RecruitWithBirdSuit(int cardId, Suit targetSuit)
-    {
-        int? sampleClearing = Engine.Board.Clearings.FirstOrDefault(c => c.Suit == targetSuit)?.Id;
-        await ModeChanged.InvokeAsync(InteractionMode.None);
-        await OnRecruitCard.InvokeAsync((cardId, sampleClearing));
     }
 
     private async Task OnBigSlotClicked()

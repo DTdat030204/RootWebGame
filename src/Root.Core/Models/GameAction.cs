@@ -42,6 +42,7 @@ namespace Root.Core.Models;
 [JsonDerivedType(typeof(PlaceStartingPiecesAction), "placeStartingPieces")]
 [JsonDerivedType(typeof(AutoCompleteRemainingSetupAction), "autoCompleteSetup")]
 [JsonDerivedType(typeof(RespondCombatAction), "respondCombat")]
+[JsonDerivedType(typeof(DiscardExcessCardAction), "discardExcessCard")]
 public abstract record GameAction(FactionId Faction);
 
 public sealed record MoveAction(
@@ -72,7 +73,14 @@ public sealed record RespondCombatAction(
     bool DiscardArmorers = false,
     bool DiscardSappers = false) : GameAction(Faction);
 
-public sealed record BuildAction(FactionId Faction, int ClearingId, BuildingType Building) : GameAction(Faction);
+public sealed record BuildAction(
+    FactionId Faction,
+    int ClearingId,
+    BuildingType Building,
+    int? CardId = null) : GameAction(Faction);
+
+/// <summary>Người chơi chủ động chọn lá bài muốn bỏ khi cuối lượt (Evening) cầm nhiều hơn 5 lá bài.</summary>
+public sealed record DiscardExcessCardAction(FactionId Faction, int CardId) : GameAction(Faction);
 
 /// <summary>
 /// Tuyển quân theo từng phe:

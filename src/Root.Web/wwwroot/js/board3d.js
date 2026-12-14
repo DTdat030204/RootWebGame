@@ -120,6 +120,22 @@ const MAP_UI_URLS = {
     Ruin: 'models/common/ui/ruin_icon.png'
 };
 
+// Link ảnh 2D Plot token của Tộc Quạ trên bản đồ:
+// - Ngửa mặt: plot_bomb.png, plot_extortion.png, plot_raid.png, plot_snare.png
+// - Úp mặt dưới góc nhìn Quạ (Hình 2): icon thật của Plot + dấu '?' trắng viền đen
+// - Úp mặt dưới góc nhìn phe khác (Hình 5): plot_hidden_feather.png (tự fallback sang plot_back.png / plot-back.png)
+const PLOT_2D_URLS = {
+    Bomb: ['models/corvid/ui/plot_bomb.png'],
+    Extortion: ['models/corvid/ui/plot_extortion.png'],
+    Raid: ['models/corvid/ui/plot_raid.png'],
+    Snare: ['models/corvid/ui/plot_snare.png'],
+    HiddenFeather: [
+        'models/corvid/ui/plot_hidden_feather.png',
+        'models/corvid/ui/plot_back.png',
+        'models/corvid/ui/plot-back.png'
+    ]
+};
+
 // Cấu hình ánh sáng & khí quyển 3 buổi rõ rệt trên bản đồ 3D:
 //   - Birdsong (Bình minh): nắng sớm cam hồng chiếu xiên thấp từ hướng Đông, bóng đổ dài, sương mù sớm & tia nắng bình minh
 //   - Daylight (Ban ngày):  nắng thu trong trẻo từ đỉnh đầu, sương tan, bóng đổ ngắn rõ nét
@@ -275,6 +291,8 @@ export async function initBoard(host, map, dotnetRef) {
         factionTemplates: new Map(),
         buildingTemplates: new Map(),
         tokenTemplates: new Map(),
+        plotImages: new Map(),
+        plotSpriteCache: new Map(),
         suitMaterials: new Map(),
         ruinMaterial: null,
         disposers: []
@@ -285,6 +303,7 @@ export async function initBoard(host, map, dotnetRef) {
         loadImageMeepleTemplates(),
         loadBuildingAndTokenTemplates(),
         loadMapUiTextures(),
+        loadPlot2dImages(),
         tryLoadGlbModels()
     ]);
 
@@ -1461,22 +1480,15 @@ function placePieces(c, cs) {
         c.pieces.add(crate);
     }
 
-    // Plot token (úp hoặc ngửa) của Tộc Quạ
+    // Plot token 2D của Tộc Quạ:
+    // - Đã lật ngửa (isRevealed): vòng tròn tím viền đen với icon Plot (Bomb / Extortion / Raid / Snare)
+    // - Chưa lật, góc nhìn Tộc Quạ (isKnownToViewer — Hình 2): icon thật của Plot + viền đen lượn + dấu '?' trắng viền đen góc dưới phải
+    // - Chưa lật, góc nhìn phe khác (!isKnownToViewer — Hình 5): vòng tròn tím viền đen + lông vũ (plot_hidden_feather.png / plot-back.png)
     if (cs.plots && cs.plots.length > 0) {
         const p = cs.plots[0];
-        const plotGroup = new THREE.Group();
-        const disc = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.24, 0.24, 0.09, 20),
-            new THREE.MeshStandardMaterial({ color: p.isRevealed ? 0x8e44ad : 0x3b2354, roughness: 0.5 }));
-        disc.position.y = 0.05;
-        disc.castShadow = true;
-        const plotIcons = { Bomb: '💣', Snare: '🪤', Extortion: '💰', Raid: '⚔' };
-        const iconText = p.isRevealed ? (plotIcons[p.type] ?? '!') : '❓';
-        const icon = makeLabel(iconText, p.isRevealed ? 0x6b469c : 0x2c1a40, 0.42);
-        icon.position.y = 0.42;
-        plotGroup.add(disc, icon);
-        plotGroup.position.copy(c.pos).add(new THREE.Vector3(0, baseY, 0.58));
-        c.pieces.add(plotGroup);
+        const plotSprite = makePlot2dSprite(p);
+        plotSprite.position.copy(c.pos).add(new THREE.Vector3(0, baseY + 0.30, 0.58));
+        c.pieces.add(plotSprite);
     }
 }
 
@@ -1715,6 +1727,183 @@ async function loadBuildingAndTokenTemplates() {
         loadSingleMap(BUILDING_IMAGE_CONFIG, ctx.buildingTemplates),
         loadSingleMap(TOKEN_IMAGE_CONFIG, ctx.tokenTemplates)
     ]);
+}
+
+async function loadPlot2dImages() {
+    const loadFirstAvailable = async urls => {
+        for (const url of urls) {
+            if (!(await assetExists(url))) continue;
+            const img = await new Promise(resolve => {
+                const im = new Image();
+                im.onload = () => resolve(im.naturalWidth > 0 ? im : null);
+                im.onerror = () => resolve(null);
+                im.src = url;
+            });
+            if (img) return img;
+        }
+        return null;
+    };
+
+    await Promise.all(Object.entries(PLOT_2D_URLS).map(async ([key, urls]) => {
+        const img = await loadFirstAvailable(urls);
+        if (img && ctx) ctx.plotImages.set(key, img);
+    }));
+    if (ctx) ctx.plotSpriteCache.clear();
+}
+
+function makePlot2dSprite(p) {
+    const mode = p.isRevealed ? 'rev' : (p.isKnownToViewer ? 'owner' : 'enemy');
+    const cacheKey = `${mode}:${p.type}`;
+    let tex = ctx.plotSpriteCache.get(cacheKey);
+    if (!tex) {
+        const S = 256;
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = S;
+        const g = canvas.getContext('2d');
+        const cx = 118, cy = 122, r = 92;
+
+        if (mode === 'owner') {
+            // Hình 2: Góc nhìn Tộc Quạ khi Plot đang úp — viền lượn đen đậm bao quanh icon thật của Plot + dấu '?' trắng viền đen
+            g.save();
+            g.fillStyle = '#0d0714';
+            const lobes = 7;
+            for (let i = 0; i < lobes; i++) {
+                const a = (i / lobes) * Math.PI * 2 - 0.3;
+                g.beginPath();
+                g.arc(cx + Math.cos(a) * 26, cy + Math.sin(a) * 24, r - 14, 0, Math.PI * 2);
+                g.fill();
+            }
+            g.beginPath();
+            g.arc(cx, cy, r + 9, 0, Math.PI * 2);
+            g.fill();
+
+            g.fillStyle = '#9774be';
+            for (let i = 0; i < lobes; i++) {
+                const a = (i / lobes) * Math.PI * 2 - 0.3;
+                g.beginPath();
+                g.arc(cx + Math.cos(a) * 24, cy + Math.sin(a) * 22, r - 22, 0, Math.PI * 2);
+                g.fill();
+            }
+            g.beginPath();
+            g.arc(cx, cy, r - 1, 0, Math.PI * 2);
+            g.fill();
+
+            const art = ctx.plotImages.get(p.type);
+            if (art) {
+                g.save();
+                g.beginPath();
+                g.arc(cx, cy, r - 4, 0, Math.PI * 2);
+                g.clip();
+                g.drawImage(art, cx - r + 2, cy - r + 2, (r - 2) * 2, (r - 2) * 2);
+                g.restore();
+            } else {
+                const fb = { Bomb: '💣', Snare: '🪤', Extortion: '💰', Raid: '⚔' }[p.type] || '🎭';
+                g.font = 'bold 96px system-ui, sans-serif';
+                g.textAlign = 'center';
+                g.textBaseline = 'middle';
+                g.fillStyle = '#fff';
+                g.fillText(fb, cx, cy + 4);
+            }
+            g.restore();
+
+            // Dấu '?' trắng viền đen đậm ở góc dưới phải (giống hệt Hình 2)
+            g.save();
+            g.font = '900 132px Georgia, serif';
+            g.textAlign = 'center';
+            g.textBaseline = 'middle';
+            g.lineJoin = 'round';
+            g.lineWidth = 24;
+            g.strokeStyle = '#0b0612';
+            g.strokeText('?', 196, 174);
+            g.fillStyle = '#ffffff';
+            g.fillText('?', 196, 174);
+            g.restore();
+        } else if (mode === 'enemy') {
+            // Hình 5: Góc nhìn người chơi khác khi Plot đang úp — hình tròn tím viền đen + chiếc lông vũ
+            const cxe = 128, cye = 128, re = 98;
+            g.beginPath();
+            g.arc(cxe, cye, re + 9, 0, Math.PI * 2);
+            g.fillStyle = '#0e0816';
+            g.fill();
+
+            g.beginPath();
+            g.arc(cxe, cye, re, 0, Math.PI * 2);
+            g.fillStyle = '#9270ba';
+            g.fill();
+
+            const featherImg = ctx.plotImages.get('HiddenFeather');
+            if (featherImg) {
+                g.save();
+                g.beginPath();
+                g.arc(cxe, cye, re - 1, 0, Math.PI * 2);
+                g.clip();
+                g.drawImage(featherImg, cxe - re, cye - re, re * 2, re * 2);
+                g.restore();
+            } else {
+                // Vẽ lông vũ dự phòng sắc nét nếu chưa chép ảnh lông vũ
+                g.save();
+                g.translate(cxe, cye);
+                g.rotate(-0.62);
+                g.beginPath();
+                g.moveTo(0, -64);
+                g.quadraticCurveTo(34, -18, 12, 54);
+                g.lineTo(0, 70);
+                g.lineTo(-4, 52);
+                g.quadraticCurveTo(-32, -16, 0, -64);
+                g.fillStyle = '#a7c3dc';
+                g.fill();
+                g.lineWidth = 6;
+                g.strokeStyle = '#140c1f';
+                g.stroke();
+                g.beginPath();
+                g.moveTo(0, -58);
+                g.lineTo(-2, 72);
+                g.stroke();
+                g.restore();
+            }
+        } else {
+            // Đã lật ngửa (Revealed): đĩa tròn 2D có viền đen sắc nét như trong Hình 11
+            const cxr = 128, cyr = 128, rr = 98;
+            g.beginPath();
+            g.arc(cxr, cyr, rr + 9, 0, Math.PI * 2);
+            g.fillStyle = '#0e0816';
+            g.fill();
+
+            g.beginPath();
+            g.arc(cxr, cyr, rr, 0, Math.PI * 2);
+            g.fillStyle = '#9270ba';
+            g.fill();
+
+            const art = ctx.plotImages.get(p.type);
+            if (art) {
+                g.save();
+                g.beginPath();
+                g.arc(cxr, cyr, rr - 1, 0, Math.PI * 2);
+                g.clip();
+                g.drawImage(art, cxr - rr, cyr - rr, rr * 2, rr * 2);
+                g.restore();
+            } else {
+                const fb = { Bomb: '💣', Snare: '🪤', Extortion: '💰', Raid: '⚔' }[p.type] || '!';
+                g.font = 'bold 98px system-ui, sans-serif';
+                g.textAlign = 'center';
+                g.textBaseline = 'middle';
+                g.fillStyle = '#fff';
+                g.fillText(fb, cxr, cyr + 4);
+            }
+        }
+
+        tex = new THREE.CanvasTexture(canvas);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.userData = { shared: true };
+        ctx.plotSpriteCache.set(cacheKey, tex);
+    }
+
+    const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+    mat.userData = { shared: false };
+    const sprite = new THREE.Sprite(mat);
+    sprite.scale.setScalar(0.76);
+    sprite.renderOrder = 9;
+    return sprite;
 }
 
 async function tryLoadGlbModels() {

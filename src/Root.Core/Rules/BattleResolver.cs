@@ -167,6 +167,7 @@ public static class BattleResolver
                     session.AmbushFoiled = true;
                     session.Modifiers.Add(new CombatModifierTag("CounterAmbush", $"Phản phục kích ({foilCard.Name})", 0, true));
                     state.Log.Add($"🛡 {session.Attacker} tung {foilCard.Name} vô hiệu hoá đòn Phục kích của {session.Defender}!");
+                    emit?.Invoke(new PublicRevealEvent(state.AnnouncePublicCard(session.Attacker, foilCard, PublicRevealKind.CardPlayed, "Phản Phục kích (Ambush!)")));
                 }
                 else
                 {
@@ -296,6 +297,7 @@ public static class BattleResolver
         defState.Hand.Remove(ambushCard);
         state.DiscardCard(ambushCard);
         session.DefenderAmbushCardName = ambushCard.Name;
+        emit?.Invoke(new PublicRevealEvent(state.AnnouncePublicCard(session.Defender, ambushCard, PublicRevealKind.CardPlayed, "Phục kích (Ambush!)")));
 
         // Luật chuẩn Root: nếu phe Công cũng cầm lá Ambush! khớp chất trên tay thì được quyền Phản phục kích (Foil)!
         var counterCards = FindMatchingAmbushCards(atkState, c.Suit);
@@ -523,12 +525,14 @@ public static class BattleResolver
             session.Modifiers.Add(new CombatModifierTag("AtkArmorers", $"Armorers (Chặn {rolledOnAttacker} Hit xúc xắc)", -rolledOnAttacker, false));
             rolledOnAttacker = 0;
             state.Log.Add($"{session.Attacker} bỏ lá {atkArm.Name} để chặn toàn bộ hit xúc xắc nhận vào.");
+            emit?.Invoke(new PublicRevealEvent(state.AnnouncePublicCard(session.Attacker, atkArm, PublicRevealKind.CardPlayed, "Kích hoạt Armorers")));
         }
         if (session.DefenderDiscardArmorers && ConsumeCraftedCard(state, defState, CardEffectType.Armorers) is { } defArm)
         {
             session.Modifiers.Add(new CombatModifierTag("DefArmorers", $"Armorers (Chặn {rolledOnDefender} Hit xúc xắc)", -rolledOnDefender, true));
             rolledOnDefender = 0;
             state.Log.Add($"{session.Defender} bỏ lá {defArm.Name} để chặn toàn bộ hit xúc xắc nhận vào.");
+            emit?.Invoke(new PublicRevealEvent(state.AnnouncePublicCard(session.Defender, defArm, PublicRevealKind.CardPlayed, "Kích hoạt Armorers")));
         }
 
         if (session.IsDefenseless)
@@ -561,6 +565,7 @@ public static class BattleResolver
             sapperExtra = 1;
             session.Modifiers.Add(new CombatModifierTag("Sappers", "Sappers (+1 Hit phòng thủ)", 1, false));
             state.Log.Add($"{session.Defender} bỏ lá {sapperCard.Name} để gây thêm +1 hit phòng thủ.");
+            emit?.Invoke(new PublicRevealEvent(state.AnnouncePublicCard(session.Defender, sapperCard, PublicRevealKind.CardPlayed, "Kích hoạt Sappers (+1 Hit)")));
         }
 
         if (defMod.HitsIgnored > 0)

@@ -201,6 +201,7 @@ public sealed class EyrieDynastyLogic : IFactionLogic
         eyrie.CardsAddedThisTurn++;
         if (card.Suit == Suit.Bird) eyrie.BirdCardsAddedThisTurn++;
         engine.AddLog($"Chim: thêm {card.Name} ({card.Suit}) vào cột {a.Column}.");
+        engine.PublishEvent(new PublicRevealEvent(engine.State.AnnouncePublicCard(Id, card, PublicRevealKind.CardPlayed, $"Đưa bài vào Sắc lệnh ({a.Column})")));
         return ActionResult.Ok();
     }
 

@@ -54,6 +54,18 @@ public static class FactionTheme
         public const string BannerScrollBg = "models/common/ui/banner_scroll_bg.png";
         public const string TooltipParchmentBg = "models/common/ui/tooltip_parchment_bg.png";
 
+        // Giao diện chọn số lượng quân di chuyển dùng chung mọi phe (Hình 11)
+        public const string MoveCounterBg = "models/common/ui/move_counter_bg.png";
+        public const string MoveBtnMinus = "models/common/ui/move_btn_minus.png";
+        public const string MoveBtnPlus = "models/common/ui/move_btn_plus.png";
+        public const string MoveConfirmBg = "models/common/ui/move_confirm_bg.png";
+        public const string MoveBootIcon = "models/common/ui/move_boot_icon.png";
+
+        // Cây búa đập vào lá bài khi rèn / Craft (Hình 12) & nút dưới các hộp thoại
+        public const string CraftHammer = "models/common/ui/craft_hammer.png";
+        public const string ModalBtnBg = "models/common/ui/modal_btn_bg.png";
+        public const string ModalPeekBtn = "models/common/ui/modal_peek_btn.png";
+
         public static string SuitIconUrl(Suit suit) => suit switch
         {
             Suit.Fox => SuitFox,
@@ -239,6 +251,11 @@ public static class FactionTheme
         public const string PlotExtortion = "models/corvid/ui/plot_extortion.png";
         public const string PlotRaid = "models/corvid/ui/plot_raid.png";
         public const string PlotSnare = "models/corvid/ui/plot_snare.png";
+        public const string PlotHiddenFeather = "models/corvid/ui/plot_hidden_feather.png";
+
+        public const string PlotModalBg = "models/corvid/ui/plot_modal_bg.png";
+        public const string BtnExposePlot = "models/corvid/ui/btn_expose_plot.png";
+        public const string ExposureMascot = "models/corvid/ui/exposure_mascot.png";
 
         public const string ActionTrayBg = "models/corvid/ui/action_tray_bg.png";
         public const string ActionCounterBg = "models/corvid/ui/action_counter_bg.png";
@@ -292,8 +309,28 @@ public static class FactionTheme
         public const string ActDig = "models/duchy/ui/act_dig.png";
 
         public const string BuildPickerBg = "models/duchy/ui/build_picker_bg.png";
+        public const string BuildPickerArrow = "models/duchy/ui/build_picker_arrow.png";
         public const string BldCitadel = "models/duchy/ui/bld_citadel.png";
         public const string BldMarket = "models/duchy/ui/bld_market.png";
+
+        // Hình 7: 6 icon chọn xây Citadel (#1, #2, #3) & Market (#1, #2, #3) có gắn sẵn con số trên icon
+        public const string PickCitadel1 = "models/duchy/ui/pick_citadel_1.png";
+        public const string PickCitadel2 = "models/duchy/ui/pick_citadel_2.png";
+        public const string PickCitadel3 = "models/duchy/ui/pick_citadel_3.png";
+        public const string PickMarket1 = "models/duchy/ui/pick_market_1.png";
+        public const string PickMarket2 = "models/duchy/ui/pick_market_2.png";
+        public const string PickMarket3 = "models/duchy/ui/pick_market_3.png";
+
+        // Hình 6: 3 icon khác nhau trong mục Buildings của Bảng trò chơi Chuột Chũi
+        public const string BoardCitadel1 = "models/duchy/ui/board_citadel_1.png";
+        public const string BoardCitadel2 = "models/duchy/ui/board_citadel_2.png";
+        public const string BoardMarket = "models/duchy/ui/board_market.png";
+        public const string BoardBuildingSlotBg = "models/duchy/ui/board_building_slot_bg.png";
+
+        // Hình 9 & Hình 10: Khung Bộ trưởng đang có ở trên khung góc trái dưới + viền trắng sẵn sàng + 9 lá bài Bộ trưởng
+        public const string SwayedMinistersBg = "models/duchy/ui/swayed_ministers_bg.png";
+        public const string MinisterReadyFrame = "models/duchy/ui/minister_ready_frame.png";
+        public const string MinisterCardFrame = "models/duchy/ui/minister_card_frame.png";
 
         public const string BoardBg = "models/duchy/ui/board_bg.png";
         public const string TraitBurrow = "models/duchy/ui/trait_burrow.png";
@@ -303,6 +340,36 @@ public static class FactionTheme
         public const string PriceOfFailureBg = "models/duchy/ui/price_of_failure_bg.png";
 
         public static string MinisterArt(MinisterId id) => $"models/duchy/ui/min_{id}.png";
+        public static string MinisterCardArt(MinisterId id) => $"models/duchy/ui/minister_card_{id}.png";
+
+        /// <summary>Hình 7: Trả về đúng 1 trong 6 link icon xây nhà theo loại công trình và thứ tự cái số mấy (1..3).</summary>
+        public static string BuildPickerIndexedArt(BuildingType type, int number1To3)
+        {
+            int idx = Math.Clamp(number1To3, 1, 3);
+            return (type, idx) switch
+            {
+                (BuildingType.Citadel, 1) => PickCitadel1,
+                (BuildingType.Citadel, 2) => PickCitadel2,
+                (BuildingType.Citadel, _) => PickCitadel3,
+                (BuildingType.Market, 1) => PickMarket1,
+                (BuildingType.Market, 2) => PickMarket2,
+                _ => PickMarket3
+            };
+        }
+
+        public static string BuildPickerIndexedOnError(BuildingType type) =>
+            FallbackToCommonOrHide(type == BuildingType.Citadel ? BldCitadel : BldMarket);
+
+        /// <summary>Hình 6: 3 icon khác nhau trong khu Buildings trên bảng phe Chuột Chũi (Citadel ô 1 = 1 chuột, Citadel ô 2-3 = 2 chuột, Market ô 1-3 = thùng bài).</summary>
+        public static string BoardTrackBuildingArt(BuildingType type, int zeroBasedSlotIndex) => (type, zeroBasedSlotIndex) switch
+        {
+            (BuildingType.Citadel, 0) => BoardCitadel1,
+            (BuildingType.Citadel, _) => BoardCitadel2,
+            _ => BoardMarket
+        };
+
+        public static string BoardTrackBuildingOnError(BuildingType type) =>
+            FallbackToCommonOrHide(type == BuildingType.Citadel ? BldCitadel : BldMarket);
 
         public static string MinisterFallbackEmoji(MinisterId id) => id switch
         {

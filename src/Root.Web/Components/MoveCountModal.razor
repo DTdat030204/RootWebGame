@@ -1,0 +1,93 @@
+@* Giao diện chọn số lượng quân di chuyển dùng chung cho TẤT CẢ các tộc (Hình 11):
+   - Khung giấy da trên (models/common/ui/move_counter_bg.png): Nút [-] + Icon đầu quân của phe + "4/7" + Nút [+]
+   - Thanh xác nhận dưới (models/common/ui/move_confirm_bg.png): Ô chiếc ủng (move_boot_icon.png) + chữ "Move" / "Di chuyển" *@
+<div class="move-modal-backdrop" @onclick="OnCancel">
+    <div class="move-widget" @onclick:stopPropagation="true">
+        @* Hộp trên: [-] [Icon quân của tộc] [Số chọn / Tổng quân] [+] *@
+        <div class="mw-top-box"
+             style="background-image:url('@FactionTheme.Common.MoveCounterBg')">
+            <button type="button"
+                    class="mw-step-btn minus"
+                    disabled="@(Count <= 1)"
+                    title="Giảm số quân di chuyển"
+                    @onclick="() => ChangeCount(-1)">
+                <span class="mw-step-fb">−</span>
+                <img src="@FactionTheme.Common.MoveBtnMinus" alt="-"
+                     onload="@FactionTheme.HideFallbackOnLoad"
+                     onerror="@FactionTheme.HideImgOnError" />
+            </button>
+
+            <div class="mw-center-stat" title="Di chuyển từ @FromLabel sang @ToLabel">
+                <span class="mw-warrior-ico">
+                    <span>@FactionTheme.WarriorFallbackEmoji(Faction)</span>
+                    <img src="@FactionTheme.WarriorIconUrl(Faction)" alt="@Faction"
+                         onload="@FactionTheme.HideFallbackOnLoad"
+                         onerror="@FactionTheme.HideImgOnError" />
+                </span>
+                <span class="mw-ratio">@Count/@MaxCount</span>
+            </div>
+
+            <button type="button"
+                    class="mw-step-btn plus"
+                    disabled="@(Count >= MaxCount)"
+                    title="Tăng số quân di chuyển"
+                    @onclick="() => ChangeCount(1)">
+                <span class="mw-step-fb">+</span>
+                <img src="@FactionTheme.Common.MoveBtnPlus" alt="+"
+                     onload="@FactionTheme.HideFallbackOnLoad"
+                     onerror="@FactionTheme.HideImgOnError" />
+            </button>
+        </div>
+
+        @if (CanToggleWarlord)
+        {
+            <label class="mw-warlord-toggle" @onclick:stopPropagation="true">
+                <input type="checkbox" checked="@IncludeWarlord"
+                       @onchange="e => IncludeWarlordChanged.InvokeAsync(e.Value is true)" />
+                <span>👑 Đi kèm Tướng Warlord</span>
+            </label>
+        }
+
+        @* Thanh dưới: [Ô chiếc giày] [Move] *@
+        <button type="button"
+                class="mw-confirm-bar"
+                style="background-image:url('@FactionTheme.Common.MoveConfirmBg')"
+                title="Xác nhận di chuyển @Count quân từ @FromLabel sang @ToLabel"
+                @onclick="OnConfirm">
+            <span class="mw-boot-box">
+                <span>🥾</span>
+                <img src="@BootIconUrl" alt="Move"
+                     onload="@FactionTheme.HideFallbackOnLoad"
+                     onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.Common.ActMove)" />
+            </span>
+            <span class="mw-confirm-label">Move</span>
+        </button>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public FactionId Faction { get; set; }
+    [Parameter, EditorRequired] public int Count { get; set; }
+    [Parameter] public EventCallback<int> CountChanged { get; set; }
+    [Parameter, EditorRequired] public int MaxCount { get; set; }
+    [Parameter] public string FromLabel { get; set; } = "";
+    [Parameter] public string ToLabel { get; set; } = "";
+    [Parameter] public bool CanToggleWarlord { get; set; }
+    [Parameter] public bool IncludeWarlord { get; set; } = true;
+    [Parameter] public EventCallback<bool> IncludeWarlordChanged { get; set; }
+    [Parameter] public EventCallback OnConfirm { get; set; }
+    [Parameter] public EventCallback OnCancel { get; set; }
+
+    private string BootIconUrl => Faction switch
+    {
+        FactionId.MarquiseCat => FactionTheme.Cat.ActMove,
+        FactionId.EyrieDynasty => FactionTheme.Bird.ActMove,
+        _ => FactionTheme.Common.MoveBootIcon
+    };
+
+    private Task ChangeCount(int delta)
+    {
+        int next = Math.Clamp(Count + delta, 1, Math.Max(1, MaxCount));
+        return CountChanged.InvokeAsync(next);
+    }
+}

@@ -1,0 +1,89 @@
+@* Hộp thoại bắt buộc hỏi người chơi tự chọn lá bài trên tay khi thực hiện bất kỳ hành động nào cần bỏ / đưa / lộ bài
+   (Exposure đưa bài cho Quạ, bỏ bài vượt giới hạn 5 lá ở Evening, Overwork, Hawks for Hire, Dig, Build lộ bài, Banker, Incite Mob, Corvid Recruit...) *@
+<div class="board-modal-backdrop card-choice-backdrop" @onclick="HandleBackdropClick">
+    <section class="card-choice-modal"
+             @onclick:stopPropagation="true">
+        <div class="ccm-banner" style="background-image:url('@FactionTheme.Common.BannerScrollBg')">
+            <span>@Title</span>
+        </div>
+
+        <p class="ccm-subtitle">@Subtitle</p>
+
+        @if (AskTargetSuitForBird)
+        {
+            <div class="ccm-suit-bar">
+                <span>Nếu chọn lá bài Chim (Bird), tuyển quân tại các bãi chất:</span>
+                @foreach (var s in new[] { Suit.Fox, Suit.Rabbit, Suit.Mouse })
+                {
+                    var targetSuit = s;
+                    <button type="button"
+                            class="ccm-suit-pill @(_chosenBirdSuit == targetSuit ? "active" : "")"
+                            @onclick="() => _chosenBirdSuit = targetSuit">
+                        <SuitBadge Suit="targetSuit" Size="xs" /> @SuitNameVi(targetSuit)
+                    </button>
+                }
+            </div>
+        }
+
+        <div class="ccm-cards-grid">
+            @foreach (var card in Cards)
+            {
+                var c = card;
+                <button type="button"
+                        class="ccm-card-btn suit-@c.Suit"
+                        title="Chọn lá #@c.Id @c.Name (@c.Suit)"
+                        @onclick="() => Pick(c)">
+                    <div class="ccm-card-frame">
+                        <img src="@FactionTheme.CardArtUrl(c)" alt="@c.Name"
+                             onerror="@FactionTheme.CardArtOnError(c)" />
+                        <div class="ccm-card-fallback">
+                            <SuitBadge Suit="c.Suit" Size="sm" />
+                            <strong>@c.Name</strong>
+                            <small>@c.Description</small>
+                        </div>
+                    </div>
+                    <span class="ccm-pick-tag">@ActionVerb · @c.Name</span>
+                </button>
+            }
+        </div>
+
+        @if (AllowCancel)
+        {
+            <div class="ccm-footer">
+                <button type="button"
+                        class="cpm-cancel-btn"
+                        style="background-image:url('@FactionTheme.Common.ModalBtnBg')"
+                        @onclick="OnCancel">
+                    Hủy
+                </button>
+            </div>
+        }
+    </section>
+</div>
+
+@code {
+    private Suit _chosenBirdSuit = Suit.Fox;
+
+    [Parameter, EditorRequired] public string Title { get; set; } = "Chọn lá bài";
+    [Parameter, EditorRequired] public string Subtitle { get; set; } = "";
+    [Parameter, EditorRequired] public IReadOnlyList<Card> Cards { get; set; } = Array.Empty<Card>();
+    [Parameter] public string ActionVerb { get; set; } = "Chọn";
+    [Parameter] public bool AllowCancel { get; set; } = true;
+    [Parameter] public bool AskTargetSuitForBird { get; set; }
+    [Parameter] public EventCallback<(Card Card, Suit ChosenBirdSuit)> OnPickCard { get; set; }
+    [Parameter] public EventCallback OnCancel { get; set; }
+
+    private Task Pick(Card c) =>
+        OnPickCard.InvokeAsync((c, _chosenBirdSuit));
+
+    private Task HandleBackdropClick() =>
+        AllowCancel ? OnCancel.InvokeAsync() : Task.CompletedTask;
+
+    private static string SuitNameVi(Suit s) => s switch
+    {
+        Suit.Fox => "Cáo (Fox)",
+        Suit.Rabbit => "Thỏ (Rabbit)",
+        Suit.Mouse => "Chuột (Mouse)",
+        _ => s.ToString()
+    };
+}

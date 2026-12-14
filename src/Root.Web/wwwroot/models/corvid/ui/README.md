@@ -31,3 +31,12 @@ Toàn bộ giao diện riêng của **Corvid Conspiracy (Tộc Quạ)** trỏ tr
 | `trait_exposure.png` | Icon tròn của kỹ năng **Exposure** |
 | `trait_embedded_agents.png` | Icon tròn của kỹ năng **Embedded Agents** |
 | `trait_nimble.png` | Icon tròn của kỹ năng **Nimble** |
+| `score_tile_bg.png` | Nền vuông riêng màu tím cho ô điểm Plot trên bảng phe |
+
+## 4. Đặt Plot, Hiển thị Plot 2D trên bản đồ & Phán đoán Exposure (Cập nhật mới)
+| Tên file trong `models/corvid/ui/` | Ý nghĩa / Vị trí sử dụng |
+|---|---|
+| `plot_modal_bg.png` | Khung nền tím hoa văn cho bảng **Đặt Âm mưu** (tiếng Việt) & bảng **Phán đoán (Exposure)** *(nếu chưa có sẽ tự dùng `board_bg.png`)* |
+| `plot_hidden_feather.png` | Icon tròn tím có hình **Lông vũ** hiển thị Plot úp mặt trên bản đồ 2D đối với **người chơi khác** *(tự động fallback sang `plot_back.png` / `plot-back.png` hiện có)* |
+| `btn_expose_plot.png` | Ô nút vuông bên phải chân dung đối thủ Quạ để người chơi khác bấm bắt đầu **Phán đoán Plot (Exposure)** |
+| `exposure_mascot.png` | Hình nhân vật Quạ giơ 2 cánh kèm hai bàn tay chỉ điểm ở góc trái trên dải băng của bảng **Exposure** |

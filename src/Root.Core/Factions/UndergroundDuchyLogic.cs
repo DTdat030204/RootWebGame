@@ -140,7 +140,7 @@ public sealed class UndergroundDuchyLogic : IFactionLogic
         if (target.FreeSlots <= 0)
             return ActionResult.Fail("Bãi trống không còn ô xây.");
 
-        var cardToReveal = FindMatchingUnrevealedCard(duchy, target.Suit, preferredCardId: null);
+        var cardToReveal = FindMatchingUnrevealedCard(duchy, target.Suit, preferredCardId: b.CardId);
         if (cardToReveal is null)
             return ActionResult.Fail($"Cần lộ 1 lá bài khớp chất {target.Suit} chưa lộ trong lượt để xây.");
 
@@ -152,6 +152,7 @@ public sealed class UndergroundDuchyLogic : IFactionLogic
         else duchy.ActionsRemaining--;
 
         engine.AddLog($"Chuột Chũi: lộ {cardToReveal.Name} xây {b.Building} tại bãi {b.ClearingId}.");
+        engine.PublishEvent(new PublicRevealEvent(engine.State.AnnouncePublicCard(Id, cardToReveal, PublicRevealKind.CardRevealed, $"Lộ bài xây {b.Building} tại bãi #{b.ClearingId}")));
         return ActionResult.Ok();
     }
 
@@ -187,6 +188,7 @@ public sealed class UndergroundDuchyLogic : IFactionLogic
 
         duchy.ActionsRemaining--;
         engine.AddLog($"Chuột Chũi: đào Tunnel tại bãi {target.Id} (bỏ {cardToSpend.Name}), đưa {moved} quân từ Burrow trồi lên.");
+        engine.PublishEvent(new PublicRevealEvent(engine.State.AnnouncePublicCard(Id, cardToSpend, PublicRevealKind.CardPlayed, $"Đào Tunnel bãi #{target.Id}")));
         engine.PublishEvent(new TunnelPlacedEvent(target.Id, moved));
         return ActionResult.Ok();
     }
@@ -236,6 +238,7 @@ public sealed class UndergroundDuchyLogic : IFactionLogic
         duchy.SwayedThisTurn = true;
 
         engine.AddLog($"Chuột Chũi: Sway {info.Name} ({info.Rank}) ⇒ +{info.CrownVictoryPoints} VP.");
+        engine.PublishEvent(new PublicRevealEvent(engine.State.AnnouncePublicMinister(Id, s.Minister, $"Bổ nhiệm Bộ trưởng {info.Name} (+{info.CrownVictoryPoints} VP)")));
         engine.PublishEvent(new MinisterSwayedEvent(s.Minister, info.Rank, info.CrownVictoryPoints));
         return ActionResult.Ok();
     }
@@ -263,6 +266,11 @@ public sealed class UndergroundDuchyLogic : IFactionLogic
         if (!res) return res;
 
         duchy.ExhaustedMinisters.Add(u.Minister);
+        var info = MinisterCatalog.Get(u.Minister);
+        string caption = u.Minister == MinisterId.Mayor && u.CopiedMinister is MinisterId cp
+            ? $"Kích hoạt Mayor (sao chép {MinisterCatalog.Get(cp).Name})"
+            : $"Kích hoạt Bộ trưởng {info.Name}";
+        engine.PublishEvent(new PublicRevealEvent(engine.State.AnnouncePublicMinister(Id, u.Minister, caption)));
         return ActionResult.Ok();
     }
 
@@ -408,4 +416,39 @@ public sealed class UndergroundDuchyLogic : IFactionLogic
 
     public static bool CanCardMatchDuchyPresence(GameEngine engine, Card card) =>
         engine.Board.Clearings.Any(c => c.HasAnyPiece(FactionId.UndergroundDuchy) && card.Matches(c.Suit));
+
+    /// <summary>Kiểm tra một Bộ trưởng đã Sway có đang đủ điều kiện kích hoạt ngay trong pha Daylight hiện tại không (để bật viền trắng sáng như Hình 9).</summary>
+    public static bool CanActivateMinisterNow(GameEngine engine, MinisterId minister)
+    {
+        if (engine.MatchPhase != MatchPhase.InProgress ||
+            engine.CurrentTurn != FactionId.UndergroundDuchy ||
+            engine.CurrentPhase != TurnPhase.Daylight ||
+            engine.State.IsGameOver)
+        {
+            return false;
+        }
+
+        var duchy = engine.State.Duchy;
+        if (!duchy.SwayedMinisters.Contains(minister) || duchy.ExhaustedMinisters.Contains(minister))
+            return false;
+
+        return CanExecuteMinisterEffect(duchy, minister);
+    }
+
+    private static bool CanExecuteMinisterEffect(DuchyState duchy, MinisterId minister) => minister switch
+    {
+        MinisterId.Foremole => true,
+        MinisterId.Captain => true,
+        MinisterId.Marshal => true,
+        MinisterId.Brigadier => true,
+        MinisterId.Banker => duchy.Hand.Any(c => !duchy.RevealedCardIds.Contains(c.Id)),
+        MinisterId.Mayor => duchy.SwayedMinisters.Any(m =>
+            m != MinisterId.Mayor &&
+            MinisterCatalog.Get(m).Rank != MinisterRank.Lord &&
+            CanExecuteMinisterEffect(duchy, m)),
+        MinisterId.DuchessOfMud => duchy.TunnelsOnMap >= DuchyState.MaxTunnels,
+        MinisterId.BaronOfDirt => duchy.BuildingsPlaced[BuildingType.Market] > 0,
+        MinisterId.EarlOfStone => duchy.BuildingsPlaced[BuildingType.Citadel] > 0,
+        _ => false
+    };
 }

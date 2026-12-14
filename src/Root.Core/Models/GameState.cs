@@ -2,6 +2,23 @@ using Root.Core.Enums;
 
 namespace Root.Core.Models;
 
+/// <summary>Loại thông báo hiển thị lá bài / thẻ Bộ trưởng công khai giữa màn hình (~2 giây) cho toàn bộ người chơi.</summary>
+public enum PublicRevealKind
+{
+    CardPlayed = 0,
+    CardRevealed = 1,
+    CardCrafted = 2,
+    MinisterActivated = 3
+}
+
+public sealed record PublicRevealEntry(
+    int Sequence,
+    PublicRevealKind Kind,
+    FactionId Faction,
+    int? CardId,
+    MinisterId? Minister,
+    string Caption);
+
 /// <summary>Trạng thái chung của mọi phe.</summary>
 public abstract class FactionState
 {
@@ -302,6 +319,25 @@ public sealed class GameState
 
     /// <summary>Bản chụp chi tiết của trận đánh hiện tại hoặc vừa kết thúc để giao diện Combat VS hiển thị đầy đủ.</summary>
     public CombatSessionState? LastCombat { get; set; }
+
+    /// <summary>Bộ đếm tăng dần và thông tin lá bài / Bộ trưởng vừa được dùng công khai để mọi client hiện nổi ~2 giây.</summary>
+    public int PublicRevealSequence { get; set; }
+    public PublicRevealEntry? LastPublicReveal { get; set; }
+
+    public PublicRevealEntry AnnouncePublicCard(FactionId faction, Card card, PublicRevealKind kind, string caption)
+    {
+        var entry = new PublicRevealEntry(++PublicRevealSequence, kind, faction, card.Id, null, caption);
+        LastPublicReveal = entry;
+        return entry;
+    }
+
+    public PublicRevealEntry AnnouncePublicMinister(FactionId faction, MinisterId minister, string caption)
+    {
+        var entry = new PublicRevealEntry(++PublicRevealSequence, PublicRevealKind.MinisterActivated, faction, null, minister, caption);
+        LastPublicReveal = entry;
+        return entry;
+    }
+
     public SetupState Setup { get; } = new();
     public int RoundNumber { get; set; } = 1;
 

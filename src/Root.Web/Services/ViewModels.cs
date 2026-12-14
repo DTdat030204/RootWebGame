@@ -19,7 +19,7 @@ public sealed record ClearingDefView(
 
 public sealed record BuildingView(string Owner, string Type);
 
-public sealed record PlotView(string Type, bool IsRevealed);
+public sealed record PlotView(string Type, bool IsRevealed, bool IsKnownToViewer = false);
 
 public sealed record ClearingStateView(
     int Id,
@@ -52,7 +52,7 @@ public static class ViewMapper
             .Append(new ClearingDefView(burrow.Id, "Burrow", 0, burrow.X, burrow.Y, Array.Empty<int>(), true, false))
             .ToList());
 
-    public static BoardSnapshot ToSnapshot(GameState state) => new(
+    public static BoardSnapshot ToSnapshot(GameState state, bool viewerCanSeeHiddenPlots = false) => new(
         state.Clearings.Values
             .Append(state.Burrow)
             .Select(c => new ClearingStateView(
@@ -65,7 +65,12 @@ public static class ViewMapper
                 c.Warriors[FactionId.LizardCult],
                 c.HasWarlord,
                 c.Buildings.Select(b => new BuildingView(b.Owner.ToString(), b.Type.ToString())).ToList(),
-                c.Plots.Select(p => new PlotView(p.Type.ToString(), p.IsRevealed)).ToList(),
+                c.Plots.Select(p =>
+                    p.IsRevealed
+                        ? new PlotView(p.Type.ToString(), IsRevealed: true, IsKnownToViewer: true)
+                        : viewerCanSeeHiddenPlots
+                            ? new PlotView(p.Type.ToString(), IsRevealed: false, IsKnownToViewer: true)
+                            : new PlotView("Hidden", IsRevealed: false, IsKnownToViewer: false)).ToList(),
                 c.Tokens.Count(t => t.Type == TokenType.Wood),
                 c.Tokens.Any(t => t.Type == TokenType.Keep),
                 c.Tokens.Any(t => t.Type == TokenType.Tunnel),

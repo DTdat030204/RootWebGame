@@ -41,32 +41,11 @@
         </div>
     }
 
-    @* 2. Khung chọn số lượng quân khi bấm vào ô Chiếc Giày (Move / March) *@
-    @if (CanAct && Mode == InteractionMode.Move)
+    @* 2. Khi bấm vào Chiếc Giày (Move / March): số quân di chuyển được chọn ở khung chung Hình 11 *@
+    @if (CanAct && Mode == InteractionMode.Move && Cat.HasPendingMarchMove)
     {
         <div class="cat-subpanel">
-            @if (Cat.HasPendingMarchMove)
-            {
-                <div class="csp-badge">🥾 March: Bước di chuyển thứ 2 (Miễn phí)</div>
-            }
-            @if (SelectedClearingId is int fromId && Engine.Board.TryGet(fromId, out var fromClearing) && fromClearing.Warriors[FactionId.MarquiseCat] > 0)
-            {
-                int maxW = fromClearing.Warriors[FactionId.MarquiseCat];
-                <div class="csp-row">
-                    <span>Số quân đi từ Bãi #@fromId:</span>
-                    <div class="csp-stepper">
-                        <button class="btn tiny" disabled="@(MoveCount <= 1)" @onclick="() => SetCount(MoveCount - 1, maxW)">−</button>
-                        <b>@Math.Min(MoveCount, maxW)</b>
-                        <button class="btn tiny" disabled="@(MoveCount >= maxW)" @onclick="() => SetCount(MoveCount + 1, maxW)">+</button>
-                        <button class="btn tiny" @onclick="() => SetCount(maxW, maxW)">Tất cả (@maxW)</button>
-                    </div>
-                </div>
-                <div class="csp-hint">👉 Bấm vào bãi kề đang sáng xanh để di chuyển.</div>
-            }
-            else
-            {
-                <div class="csp-hint">👉 Bấm chọn bãi xuất phát có quân Mèo (đang sáng xanh).</div>
-            }
+            <div class="csp-badge">🥾 March: Bước di chuyển thứ 2 (Miễn phí)</div>
         </div>
     }
 
@@ -233,6 +212,7 @@
     [Parameter] public EventCallback<FactionId> TargetDefenderChanged { get; set; }
     [Parameter] public EventCallback OnRecruit { get; set; }
     [Parameter] public EventCallback<int?> OnHawksForHire { get; set; }
+    [Parameter] public EventCallback OnPromptHawksCard { get; set; }
     [Parameter] public EventCallback OnEndTurn { get; set; }
 
     private MarquiseState Cat => Engine.State.Marquise;
@@ -311,7 +291,8 @@
     {
         if (!CanHawks) return;
 
-        // Nếu người chơi đang chọn sẵn 1 lá Chim trên quạt bài hoặc trên tay chỉ có đúng 1 lá Chim → thực hiện ngay!
+        // Chỉ thực thi ngay nếu người chơi đã chủ động bấm chọn sẵn 1 lá Chim trên quạt bài;
+        // còn lại luôn mở hộp thoại hỏi người chơi xác nhận chọn lá bài Chim muốn bỏ!
         var preselectedBird = SelectedCardId.HasValue
             ? BirdCards.FirstOrDefault(c => c.Id == SelectedCardId.Value)
             : null;
@@ -321,13 +302,8 @@
             await SpendHawkCard(preselectedBird.Id);
             return;
         }
-        if (BirdCards.Count == 1)
-        {
-            await SpendHawkCard(BirdCards[0].Id);
-            return;
-        }
 
-        await ToggleMode(InteractionMode.HawksForHire);
+        await OnPromptHawksCard.InvokeAsync();
     }
 
     private async Task SpendHawkCard(int cardId)

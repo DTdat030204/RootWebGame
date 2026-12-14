@@ -77,6 +77,8 @@ public static class CraftResolver
                 engine.AddLog($"{faction}: chế tạo {item} từ lá {card.Name} (+{pointsScored} VP).");
             }
 
+            var rev = state.AnnouncePublicCard(faction, card, PublicRevealKind.CardCrafted, $"Rèn trang bị {item}");
+            engine.PublishEvent(new PublicRevealEvent(rev));
             engine.PublishEvent(new ItemCraftedEvent(faction, item, pointsScored));
             return ActionResult.Ok();
         }
@@ -96,6 +98,8 @@ public static class CraftResolver
             int vpGained = ResolveFavorCard(engine, faction, targetSuit);
             fs.VictoryPoints += vpGained;
             engine.AddLog($"{faction}: chế tạo {card.Name} — quét sạch quân cờ đối phương tại mọi bãi {targetSuit} (+{vpGained} VP)!");
+            var rev = state.AnnouncePublicCard(faction, card, PublicRevealKind.CardCrafted, $"Rèn {card.Name} (+{vpGained} VP)");
+            engine.PublishEvent(new PublicRevealEvent(rev));
             engine.PublishEvent(new CardCraftedEvent(faction, card.Id, card.Name, card.Effect, IsPersistent: false, vpGained));
             return ActionResult.Ok();
         }
@@ -103,6 +107,8 @@ public static class CraftResolver
         // 3. Lá Kỹ năng vĩnh viễn đặt lên khu Crafted Cards của bảng phe
         fs.CraftedCards.Add(card);
         engine.AddLog($"{faction}: chế tạo lá kỹ năng [{card.Name}] đặt lên bảng phe.");
+        var revPersist = state.AnnouncePublicCard(faction, card, PublicRevealKind.CardCrafted, $"Rèn kỹ năng {card.Name}");
+        engine.PublishEvent(new PublicRevealEvent(revPersist));
         engine.PublishEvent(new CardCraftedEvent(faction, card.Id, card.Name, card.Effect, IsPersistent: true, 0));
         return ActionResult.Ok();
     }
@@ -126,6 +132,7 @@ public static class CraftResolver
                 state.DiscardCard(card);
                 fs.VictoryPoints += ruled;
                 engine.AddLog($"{use.Faction}: kích hoạt & bỏ Royal Claim ⇒ +{ruled} VP ({ruled} bãi đang kiểm soát).");
+                engine.PublishEvent(new PublicRevealEvent(state.AnnouncePublicCard(use.Faction, card, PublicRevealKind.CardPlayed, $"Kích hoạt Royal Claim (+{ruled} VP)")));
                 return ActionResult.Ok();
             }
 
@@ -142,6 +149,7 @@ public static class CraftResolver
                 engine.DrawCards(use.Faction, 1);
                 engine.DrawCards(partner, 1);
                 engine.AddLog($"{use.Faction}: kích hoạt Better Burrow Bank ⇒ {use.Faction} và {partner} mỗi bên rút +1 lá bài.");
+                engine.PublishEvent(new PublicRevealEvent(state.AnnouncePublicCard(use.Faction, card, PublicRevealKind.CardPlayed, "Kích hoạt Better Burrow Bank")));
                 return ActionResult.Ok();
             }
 
@@ -162,6 +170,7 @@ public static class CraftResolver
                 fs.Hand.Add(stolen);
                 state.Factions[victim].VictoryPoints += 1;
                 engine.AddLog($"{use.Faction}: kích hoạt Stand and Deliver! lấy ngẫu nhiên 1 lá từ {victim} ({victim} +1 VP).");
+                engine.PublishEvent(new PublicRevealEvent(state.AnnouncePublicCard(use.Faction, card, PublicRevealKind.CardPlayed, "Kích hoạt Stand and Deliver!")));
                 return ActionResult.Ok();
             }
 
@@ -181,6 +190,7 @@ public static class CraftResolver
                 fs.WarriorSupply++;
                 engine.DrawCards(use.Faction, 1);
                 engine.AddLog($"{use.Faction}: kích hoạt Tax Collector rút 1 quân tại bãi {cl.Id} để rút +1 lá bài.");
+                engine.PublishEvent(new PublicRevealEvent(state.AnnouncePublicCard(use.Faction, card, PublicRevealKind.CardPlayed, "Kích hoạt Tax Collector")));
                 return ActionResult.Ok();
             }
 
@@ -196,6 +206,7 @@ public static class CraftResolver
                 fs.UsedCraftedCardIdsThisTurn.Add(card.Id);
                 fs.InspectedHandsThisTurn.Add(target);
                 engine.AddLog($"{use.Faction}: kích hoạt Codebreakers xem bài trên tay của {target}.");
+                engine.PublishEvent(new PublicRevealEvent(state.AnnouncePublicCard(use.Faction, card, PublicRevealKind.CardPlayed, $"Codebreakers (xem bài {target})")));
                 return ActionResult.Ok();
             }
 
@@ -210,6 +221,7 @@ public static class CraftResolver
                 var val = BattleResolver.Validate(state, use.Faction, use.ClearingId.Value, use.TargetFaction.Value);
                 if (!val.Success) return val;
                 fs.UsedCraftedCardIdsThisTurn.Add(card.Id);
+                engine.PublishEvent(new PublicRevealEvent(state.AnnouncePublicCard(use.Faction, card, PublicRevealKind.CardPlayed, "Kích hoạt Command Warren")));
                 engine.ResolveBattle(use.Faction, use.ClearingId.Value, use.TargetFaction.Value);
                 return ActionResult.Ok();
             }
@@ -223,6 +235,7 @@ public static class CraftResolver
                 var canMove = engine.Board.CanMove(use.Faction, use.ClearingId.Value, use.ToClearingId.Value, use.Count);
                 if (!canMove.Success) return canMove;
                 fs.UsedCraftedCardIdsThisTurn.Add(card.Id);
+                engine.PublishEvent(new PublicRevealEvent(state.AnnouncePublicCard(use.Faction, card, PublicRevealKind.CardPlayed, "Kích hoạt Cobbler")));
                 engine.ExecuteMove(use.Faction, use.ClearingId.Value, use.ToClearingId.Value, use.Count);
                 return ActionResult.Ok();
             }

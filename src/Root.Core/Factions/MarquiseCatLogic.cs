@@ -203,6 +203,7 @@ public sealed class MarquiseCatLogic : IFactionLogic
         engine.State.DiscardCard(birdCard);
         cat.ActionsRemaining++;
         engine.AddLog($"Mèo (Hawks for Hire): bỏ lá {birdCard.Name} → +1 hành động (còn {cat.ActionsRemaining}).");
+        engine.PublishEvent(new PublicRevealEvent(engine.State.AnnouncePublicCard(Id, birdCard, PublicRevealKind.CardPlayed, "Hawks for Hire (+1 Hành động)")));
         return ActionResult.Ok();
     }
 
@@ -229,6 +230,7 @@ public sealed class MarquiseCatLogic : IFactionLogic
         target.Tokens.Add(new Token(Id, TokenType.Wood));
         cat.WoodSupply--;
         engine.AddLog($"Mèo (Overwork): bỏ lá {card.Name} đặt +1 gỗ tại Sawmill bãi {ow.ClearingId}.");
+        engine.PublishEvent(new PublicRevealEvent(engine.State.AnnouncePublicCard(Id, card, PublicRevealKind.CardPlayed, $"Overwork (+1 Gỗ bãi #{ow.ClearingId})")));
         return ActionResult.Ok();
     }
 

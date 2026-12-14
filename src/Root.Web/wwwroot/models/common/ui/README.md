@@ -31,3 +31,15 @@ Bạn chỉ cần chép file `.png` vào đây **1 lần duy nhất** là mọi 
 
 ## 3. Icon 7 trang bị chế tạo (`Crafted Items`)
 `item_Sword.png`, `item_Boot.png`, `item_Bag.png`, `item_Tea.png`, `item_Coin.png`, `item_Crossbow.png`, `item_Hammer.png`.
+
+## 4. Giao diện chọn số quân Di chuyển dùng chung (Hình 11) & Hiệu ứng Búa Rèn bài (Hình 12)
+| Tên file trong `models/common/ui/` | Ý nghĩa / Vị trí sử dụng |
+|---|---|
+| `move_counter_bg.png` | Khung giấy da phía trên khi chọn số quân di chuyển (`[-] [Icon quân của tộc] [4/7] [+]`) |
+| `move_btn_minus.png` | Nút vuông dấu trừ `[-]` giảm số quân di chuyển |
+| `move_btn_plus.png` | Nút vuông dấu cộng `[+]` tăng số quân di chuyển |
+| `move_confirm_bg.png` | Thanh nút xác nhận `Move` phía dưới *(hoặc kết hợp khung với ô chiếc ủng)* |
+| `move_boot_icon.png` | Icon ô chiếc ủng ở đầu trái nút `Move` *(nếu chưa có sẽ tự lấy `act_move.png` của phe / chung)* |
+| `craft_hammer.png` | Hình **Cây búa rèn** vung xuống đập vào lá bài khi người chơi chế tạo (**Craft** — Hình 12) |
+| `modal_btn_bg.png` | Khung nền nút giấy `Hủy` / `Đóng` trong các hộp thoại Âm mưu & Chọn bài |
+| `modal_peek_btn.png` | Nút vuông góc phải dưới (`↘`) tạm thu gọn hộp thoại để quan sát bản đồ |

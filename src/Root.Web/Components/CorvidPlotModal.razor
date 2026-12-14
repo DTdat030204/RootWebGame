@@ -1,0 +1,163 @@
+@* Hộp thoại Âm mưu của Tộc Quạ:
+   - Chế độ Đặt Plot (IsExposure = false — Hình 1): tiếng Việt, 4 loại Plot kèm huy hiệu xN, mô tả tiếng Việt, nút Hủy & nút thu gọn ↘
+   - Chế độ Phán đoán Exposure (IsExposure = true — Hình 3): linh vật Quạ góc trái trên, 4 biểu tượng tròn lớn để đoán, nút Đóng & nút thu gọn ↘ *@
+
+@if (_peekingMap)
+{
+    <div class="plot-peek-restore">
+        <button type="button" class="btn primary" @onclick="() => _peekingMap = false">
+            🎭 Mở lại bảng @(IsExposure ? "Phán đoán" : "Đặt Âm mưu") (Bãi #@ClearingId)
+        </button>
+    </div>
+}
+else
+{
+    <div class="board-modal-backdrop corvid-plot-backdrop" @onclick="OnCancel">
+        <section class="corvid-plot-modal @(IsExposure ? "exposure-mode" : "place-mode")"
+                 @onclick:stopPropagation="true">
+
+            @* Góc trái trên dải cuộn (chỉ ở bảng Exposure — Hình 3): Hình con Quạ & hai bàn tay chỉ điểm *@
+            @if (IsExposure)
+            {
+                <div class="cpm-exposure-mascot">
+                    <img src="@FactionTheme.Corvid.ExposureMascot" alt=""
+                         onload="@FactionTheme.HideFallbackOnLoad"
+                         onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.Corvid.TraitExposure)" />
+                </div>
+            }
+
+            @* Dải băng giấy da trên đỉnh *@
+            <div class="cpm-scroll-banner"
+                 style="background-image:url('@FactionTheme.Common.BannerScrollBg')">
+                <span>@(IsExposure ? "Phán đoán (Exposure)" : "Âm mưu")</span>
+            </div>
+
+            @* Khung tím hoa văn chính *@
+            <div class="cpm-frame"
+                 style="background-image:url('@FactionTheme.Corvid.PlotModalBg')"
+                 data-bg-fallback="@FactionTheme.Corvid.BoardBg">
+
+                <div class="cpm-subtitle">
+                    @if (IsExposure)
+                    {
+                        <span>Chọn một loại âm mưu để chỉ điểm tại Bãi #@ClearingId@(WagerCardName is not null ? $" (đặt cược lá {WagerCardName})" : "").</span>
+                    }
+                    else
+                    {
+                        <span>Chọn một âm mưu để đặt úp tại Bãi #@ClearingId (hy sinh @WarriorCost quân Quạ).</span>
+                    }
+                </div>
+
+                @if (!IsExposure)
+                {
+                    @* Hình 1: Lưới 2x2 đặt Plot của Quạ (Bomb | Extortion / Raid | Snare) toàn bộ bằng tiếng Việt *@
+                    <div class="cpm-place-grid">
+                        @foreach (var item in PlacePlotEntries)
+                        {
+                            var plotType = item.Type;
+                            int remaining = Corvid?.PlotSupply.GetValueOrDefault(plotType, 0) ?? 0;
+                            bool disabled = remaining <= 0;
+
+                            <button type="button"
+                                    class="cpm-place-item @(disabled ? "exhausted" : "")"
+                                    disabled="@disabled"
+                                    title="@($"{item.TitleVi}: {item.DescVi}")"
+                                    @onclick="() => OnSelectPlot.InvokeAsync(plotType)">
+                                <div class="cpm-disc-wrap">
+                                    <span class="cpm-count-pip">x@(remaining)</span>
+                                    <div class="cpm-disc">
+                                        <span>@FactionTheme.Corvid.PlotFallbackEmoji(plotType)</span>
+                                        <img src="@FactionTheme.Corvid.PlotIconUrl(plotType)" alt="@item.TitleVi"
+                                             onload="@FactionTheme.HideFallbackOnLoad"
+                                             onerror="@FactionTheme.HideImgOnError" />
+                                    </div>
+                                </div>
+
+                                <div class="cpm-text">
+                                    <h4>@item.TitleVi</h4>
+                                    <p>@item.DescVi</p>
+                                </div>
+                            </button>
+                        }
+                    </div>
+                }
+                else
+                {
+                    @* Hình 3: Lưới 2x2 đoán Plot cho đối thủ (Bomb | Raid / Snare | Extortion) *@
+                    <div class="cpm-expose-grid">
+                        @foreach (var item in ExposurePlotEntries)
+                        {
+                            var plotType = item.Type;
+                            <button type="button"
+                                    class="cpm-expose-disc-btn"
+                                    title="Chỉ điểm đây là @item.TitleVi"
+                                    @onclick="() => OnSelectPlot.InvokeAsync(plotType)">
+                                <div class="cpm-disc xl">
+                                    <span>@FactionTheme.Corvid.PlotFallbackEmoji(plotType)</span>
+                                    <img src="@FactionTheme.Corvid.PlotIconUrl(plotType)" alt="@item.TitleVi"
+                                         onload="@FactionTheme.HideFallbackOnLoad"
+                                         onerror="@FactionTheme.HideImgOnError" />
+                                </div>
+                                <span class="cpm-expose-name">@item.TitleVi</span>
+                            </button>
+                        }
+                    </div>
+                }
+
+                @* Hàng nút dưới cùng: Nút Hủy / Đóng ở giữa + Nút thu gọn nhìn bản đồ ở góc phải dưới *@
+                <div class="cpm-footer">
+                    <button type="button"
+                            class="cpm-cancel-btn"
+                            style="background-image:url('@FactionTheme.Common.ModalBtnBg')"
+                            @onclick="OnCancel">
+                        @(IsExposure ? "Đóng" : "Hủy")
+                    </button>
+
+                    <button type="button"
+                            class="cpm-peek-btn"
+                            style="background-image:url('@FactionTheme.Common.ModalPeekBtn')"
+                            title="Tạm thu gọn để quan sát bản đồ 3D"
+                            @onclick="() => _peekingMap = true">
+                        <span>↘</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+    </div>
+}
+
+@code {
+    private sealed record PlotDisplayInfo(PlotType Type, string TitleVi, string DescVi);
+
+    // Đúng thứ tự 2x2 của Hình 1: Bomb (trái trên), Extortion (phải trên), Raid (trái dưới), Snare (phải dưới)
+    private static readonly PlotDisplayInfo[] PlacePlotEntries =
+    {
+        new(PlotType.Bomb, "Bẫy Nổ (Bomb)",
+            "Khi lật ngửa, tiêu diệt toàn bộ quân cờ đối phương tại bãi trống đó, sau đó tháo token này về lại bảng."),
+        new(PlotType.Extortion, "Tống Tiền (Extortion)",
+            "Khi lật ngửa, lấy ngẫu nhiên 1 lá bài từ mỗi người chơi có quân cờ tại bãi đó. Khi còn ngửa, rút thêm 1 lá bài ở buổi tối."),
+        new(PlotType.Raid, "Đột Kích (Raid)",
+            "Khi bị tháo bỏ (ngoại trừ bị Phán đoán trúng), đặt 1 quân Quạ vào mỗi bãi trống kề xung quanh."),
+        new(PlotType.Snare, "Bẫy Lưới (Snare)",
+            "Khi còn ngửa mặt, quân cờ đối phương không thể đặt vào hoặc di chuyển rời khỏi bãi trống này.")
+    };
+
+    // Đúng thứ tự 2x2 của Hình 3: Bomb (trái trên), Raid (phải trên), Snare (trái dưới), Extortion (phải dưới)
+    private static readonly PlotDisplayInfo[] ExposurePlotEntries =
+    {
+        PlacePlotEntries[0], // Bomb
+        PlacePlotEntries[2], // Raid
+        PlacePlotEntries[3], // Snare
+        PlacePlotEntries[1]  // Extortion
+    };
+
+    private bool _peekingMap;
+
+    [Parameter] public bool IsExposure { get; set; }
+    [Parameter] public int ClearingId { get; set; }
+    [Parameter] public int WarriorCost { get; set; } = 1;
+    [Parameter] public CorvidState? Corvid { get; set; }
+    [Parameter] public string? WagerCardName { get; set; }
+    [Parameter] public EventCallback<PlotType> OnSelectPlot { get; set; }
+    [Parameter] public EventCallback OnCancel { get; set; }
+}

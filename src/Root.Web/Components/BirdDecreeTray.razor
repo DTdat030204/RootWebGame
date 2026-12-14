@@ -1,26 +1,6 @@
 @* Khung Decree thu nhỏ của Tộc Chim ở góc phải dưới (Hình mẫu 1 & 5):
    4 con dấu tròn trên 4 ô chữ nhật màu da + các icon chất bài xếp đè lên nhau (gạch chéo trắng khi đã đi xong) + 1 ô vuông lớn *@
 <div class="bird-tray-wrap">
-
-    @* Khung phụ chỉnh số quân khi đang giải quyết cột Move và đã chọn bãi xuất phát *@
-    @if (CanControl && IsMyTurn && Phase == TurnPhase.Daylight && !Eyrie.DecreeCompleted && Eyrie.CursorColumn == DecreeColumn.Move &&
-         SelectedClearingId is int fromId && Engine.Board.TryGet(fromId, out var fromClearing) && fromClearing.Warriors[FactionId.EyrieDynasty] > 0)
-    {
-        int maxW = fromClearing.Warriors[FactionId.EyrieDynasty];
-        <div class="bird-subpanel">
-            <div class="csp-row">
-                <span>🥾 Số quân Chim đi từ Bãi #@fromId:</span>
-                <div class="csp-stepper">
-                    <button class="btn tiny" disabled="@(MoveCount <= 1)" @onclick="() => SetCount(MoveCount - 1, maxW)">−</button>
-                    <b>@Math.Min(MoveCount, maxW)</b>
-                    <button class="btn tiny" disabled="@(MoveCount >= maxW)" @onclick="() => SetCount(MoveCount + 1, maxW)">+</button>
-                    <button class="btn tiny" @onclick="() => SetCount(maxW, maxW)">Tất cả (@maxW)</button>
-                </div>
-            </div>
-            <div class="csp-hint">👉 Bấm bãi kề đang sáng xanh để di chuyển.</div>
-        </div>
-    }
-
     @* Khung phụ chọn phe địch khi đang giải quyết cột Battle và có nhiều phe địch *@
     @if (CanControl && IsMyTurn && Phase == TurnPhase.Daylight && !Eyrie.DecreeCompleted && Eyrie.CursorColumn == DecreeColumn.Battle && EnemyFactions.Count > 1)
     {

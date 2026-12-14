@@ -83,11 +83,6 @@
         @if (Engine.CurrentTurn != FactionId.LizardCult)
         {
             <button class="btn @Active(InteractionMode.Move)" @onclick="() => SetMode(InteractionMode.Move)">🚶 Move</button>
-            <span class="ab-stepper" title="Số quân di chuyển">
-                <button class="btn tiny" @onclick="() => ChangeCount(-1)">−</button>
-                <span>@MoveCount</span>
-                <button class="btn tiny" @onclick="() => ChangeCount(1)">+</button>
-            </span>
 
             @if (Engine.CurrentTurn == FactionId.LordOfTheHundreds)
             {
@@ -170,11 +165,6 @@
         {
             <button class="btn @Active(InteractionMode.Recruit)" @onclick="() => SetMode(InteractionMode.Recruit)">➕ Recruit</button>
             <button class="btn @Active(InteractionMode.Crusade)" @onclick="() => SetMode(InteractionMode.Crusade)">⚔ Crusade</button>
-            <span class="ab-stepper" title="Số quân Crusade">
-                <button class="btn tiny" @onclick="() => ChangeCount(-1)">−</button>
-                <span>@MoveCount</span>
-                <button class="btn tiny" @onclick="() => ChangeCount(1)">+</button>
-            </span>
             <button class="btn @Active(InteractionMode.Convert)" @onclick="() => SetMode(InteractionMode.Convert)">🙏 Convert</button>
             <button class="btn @Active(InteractionMode.Sanctify)" @onclick="() => SetMode(InteractionMode.Sanctify)">🌿 Sanctify</button>
             <span class="ab-info">
@@ -186,16 +176,7 @@
         @* Mọi phe đối thủ đều có thể Expose Plot úp mặt khi Tộc Quạ có mặt trong trận *@
         @if (Engine.CurrentTurn != FactionId.CorvidConspiracy && Engine.State.TurnOrder.Contains(FactionId.CorvidConspiracy))
         {
-            <button class="btn @Active(InteractionMode.ExposePlot)" @onclick="() => SetMode(InteractionMode.ExposePlot)">🔍 Expose</button>
-            @if (Mode == InteractionMode.ExposePlot)
-            {
-                <select class="ab-select" value="@SelectedPlotType" @onchange="OnPlotTypeChanged">
-                    @foreach (var pt in Enum.GetValues<PlotType>())
-                    {
-                        <option value="@pt">Đoán: @pt</option>
-                    }
-                </select>
-            }
+            <button class="btn @Active(InteractionMode.ExposePlot)" @onclick="() => SetMode(InteractionMode.ExposePlot)">🔍 Phán đoán Plot</button>
         }
 
         <span class="ab-spacer"></span>

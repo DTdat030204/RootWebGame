@@ -125,3 +125,5 @@ public sealed record FactionSetupCompletedEvent(FactionId Faction, int ClearingI
 public sealed record MatchStartedEvent(
     IReadOnlyList<FactionId> TurnOrder,
     FactionId FirstTurnFaction) : GameEvent;
+
+public sealed record PublicRevealEvent(PublicRevealEntry Reveal) : GameEvent;

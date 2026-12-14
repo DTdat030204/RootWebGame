@@ -370,6 +370,7 @@ public sealed class LordOfTheHundredsLogic : IFactionLogic
         target.Tokens.Add(new Token(Id, TokenType.Mob));
         hundreds.MobSupply--;
         engine.AddLog($"Chuột Lửa: bỏ {card.Name} đặt token Mob tại bãi {target.Id}.");
+        engine.PublishEvent(new PublicRevealEvent(engine.State.AnnouncePublicCard(Id, card, PublicRevealKind.CardPlayed, $"Đặt token Mob tại bãi #{target.Id}")));
         return ActionResult.Ok();
     }
 

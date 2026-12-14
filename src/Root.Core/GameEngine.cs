@@ -348,8 +348,18 @@ public class GameEngine
         ActionResult result;
         if (action is EndPhaseAction)
         {
+            if (State.CurrentPhase == TurnPhase.Evening &&
+                State.Factions[State.CurrentTurn].Hand.Count > GameState.HandLimit)
+            {
+                int count = State.Factions[State.CurrentTurn].Hand.Count;
+                return ActionResult.Fail($"Trên tay đang có {count}/{GameState.HandLimit} lá bài — hãy chọn lá bài muốn bỏ xuống còn {GameState.HandLimit} lá trước khi kết thúc lượt.");
+            }
             result = logic.TryEndPhase(this);
             if (result.Success) AdvancePhase();
+        }
+        else if (action is DiscardExcessCardAction discardExcess)
+        {
+            result = TryDiscardExcessCard(discardExcess);
         }
         else if (action is ExposePlotAction expose)
         {
@@ -673,7 +683,9 @@ public class GameEngine
                 State.CurrentPhase = TurnPhase.Evening;
                 PublishEvent(new PhaseChangedEvent(State.CurrentTurn, TurnPhase.Evening, State.RoundNumber));
                 _factions[State.CurrentTurn].OnEvening(this);
-                EnforceHandLimit(State.CurrentTurn);
+                // Khi chạy giao diện thật (ManualPhaseFlow = true), KHÔNG tự ý vứt bài cuối tay mà hỏi người chơi tự chọn lá muốn bỏ!
+                if (!State.ManualPhaseFlow)
+                    EnforceHandLimit(State.CurrentTurn);
                 CheckVictory();
                 if (State.IsGameOver) return;
                 // Ở luồng thủ công, dừng lại ở Evening; bấm thêm 1 lần nữa mới kết thúc lượt.
@@ -693,6 +705,25 @@ public class GameEngine
         if (next == 0) State.RoundNumber++;
         State.CurrentTurn = State.TurnOrder[next];
         BeginTurn();
+    }
+
+    private ActionResult TryDiscardExcessCard(DiscardExcessCardAction action)
+    {
+        if (State.CurrentPhase != TurnPhase.Evening)
+            return ActionResult.Fail("Chỉ bỏ bài vượt giới hạn 5 lá ở pha Evening.");
+        var hand = State.Factions[action.Faction].Hand;
+        if (hand.Count <= GameState.HandLimit)
+            return ActionResult.Fail("Số bài trên tay không vượt quá 5 lá.");
+        var card = hand.FirstOrDefault(c => c.Id == action.CardId);
+        if (card is null)
+            return ActionResult.Fail("Lá bài không có trên tay.");
+
+        hand.Remove(card);
+        State.DiscardCard(card);
+        AddLog($"{action.Faction}: bỏ lá {card.Name} (giới hạn 5 lá cuối lượt).");
+        var rev = State.AnnouncePublicCard(action.Faction, card, PublicRevealKind.CardPlayed, $"Bỏ bài cuối lượt ({card.Name})");
+        PublishEvent(new PublicRevealEvent(rev));
+        return ActionResult.Ok();
     }
 
     private void EnforceHandLimit(FactionId faction)

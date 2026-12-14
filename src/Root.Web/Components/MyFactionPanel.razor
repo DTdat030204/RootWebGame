@@ -96,16 +96,63 @@
     }
     else if (State is DuchyState duchy)
     {
-        @* Khung góc trái dưới của Phe Chuột Chũi (Hình mẫu 2):
-           Chân dung Chuột Chũi + 4 icon tròn (Siêu thị Market, Đường hầm Tunnel, Quân dự bị, Citadel)
-           | Đường kẻ dọc | 2 ô vuông: trên là xem bài đã Reveal, dưới là mặt chuột đen xem 3 trang Bộ trưởng *@
+        @* Khung góc trái dưới của Phe Chuột Chũi (Hình mẫu 2 & Hình 9):
+           - Phía trên: Khung các Bộ trưởng đang có (swayed_ministers_bg.png) đội Vương miện (icon_crown_pillow.png);
+             khi Bộ trưởng nào dùng được sẽ sáng lên kèm viền trắng (minister_ready_frame.png).
+           - Phía dưới: Chân dung Chuột Chũi + 4 icon tròn | Đường kẻ dọc | 2 ô vuông (Xem bài lộ & Xem 3 trang Bộ trưởng chưa bổ nhiệm). *@
         <div class="duchy-left-wrap">
-            <button class="duchy-crown-pillow"
-                    title="Mở bảng Hội đồng Bộ trưởng để Bổ nhiệm (Sway)"
-                    @onclick="OnOpenDuchyMinisters">
-                <span>👑</span>
-                <img src="@FactionTheme.Duchy.IconCrownPillow" alt="Sway Ministers" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
-            </button>
+            @if (duchy.SwayedMinisters.Count > 0)
+            {
+                <div class="duchy-ministers-rack-wrap">
+                    <button type="button"
+                            class="duchy-crown-pillow on-rack"
+                            title="Mở bảng Hội đồng Bộ trưởng để Bổ nhiệm (Sway)"
+                            @onclick="OnOpenDuchyMinisters">
+                        <span>👑</span>
+                        <img src="@FactionTheme.Duchy.IconCrownPillow" alt="Sway Ministers"
+                             onload="@FactionTheme.HideFallbackOnLoad"
+                             onerror="@FactionTheme.HideImgOnError" />
+                    </button>
+
+                    <div class="duchy-ministers-rack"
+                         style="background-image:url('@FactionTheme.Duchy.SwayedMinistersBg')">
+                        @foreach (var mId in duchy.SwayedMinisters)
+                        {
+                            var ministerId = mId;
+                            var info = MinisterCatalog.Get(ministerId);
+                            bool exhausted = duchy.ExhaustedMinisters.Contains(ministerId);
+                            bool ready = CanControl && Engine is not null &&
+                                         UndergroundDuchyLogic.CanActivateMinisterNow(Engine, ministerId);
+
+                            <button type="button"
+                                    class="dmr-slot @(ready ? "is-ready" : "") @(exhausted ? "is-exhausted" : "")"
+                                    disabled="@(!ready)"
+                                    title="@($"{info.Name} ({info.Rank}): {info.AbilitySummary}{(ready ? " — Bấm để kích hoạt!" : exhausted ? " — Đã dùng trong lượt này" : "")}")"
+                                    @onclick="() => OnActivateDuchyMinister.InvokeAsync(ministerId)">
+                                <span class="dmr-fb">@FactionTheme.Duchy.MinisterFallbackEmoji(ministerId)</span>
+                                <img class="dmr-art" src="@FactionTheme.Duchy.MinisterArt(ministerId)" alt="@info.Name"
+                                     onload="@FactionTheme.HideFallbackOnLoad"
+                                     onerror="@FactionTheme.HideImgOnError" />
+                                @if (ready)
+                                {
+                                    <img class="dmr-ready-frame"
+                                         src="@FactionTheme.Duchy.MinisterReadyFrame" alt=""
+                                         onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.Common.ScoreCurrentFrame)" />
+                                }
+                            </button>
+                        }
+                    </div>
+                </div>
+            }
+            else
+            {
+                <button class="duchy-crown-pillow"
+                        title="Mở bảng Hội đồng Bộ trưởng để Bổ nhiệm (Sway)"
+                        @onclick="OnOpenDuchyMinisters">
+                    <span>👑</span>
+                    <img src="@FactionTheme.Duchy.IconCrownPillow" alt="Sway Ministers" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
+                </button>
+            }
 
             <div class="duchy-left-card @(IsTurn ? "is-turn" : "")"
                  style="background-image:url('@FactionTheme.Duchy.LeftPanelBg')">
@@ -277,6 +324,8 @@
 
 @code {
     [Parameter, EditorRequired] public FactionState State { get; set; } = default!;
+    [Parameter] public GameEngine? Engine { get; set; }
+    [Parameter] public bool CanControl { get; set; } = true;
     [Parameter] public IReadOnlyList<FactionId> OwnedFactions { get; set; } = Array.Empty<FactionId>();
     [Parameter] public EventCallback<FactionId> OnSwitchMyFaction { get; set; }
     [Parameter] public string SeatLabel { get; set; } = "";
@@ -286,6 +335,7 @@
     [Parameter] public EventCallback OnOpenBoard { get; set; }
     [Parameter] public EventCallback OnOpenDuchyRevealed { get; set; }
     [Parameter] public EventCallback OnOpenDuchyMinisters { get; set; }
+    [Parameter] public EventCallback<MinisterId> OnActivateDuchyMinister { get; set; }
 
     private FactionId Faction => State.Id;
 }

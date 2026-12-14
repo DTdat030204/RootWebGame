@@ -436,9 +436,10 @@
     }
     else if (State is DuchyState duchy)
     {
-        @* Bảng Board đầy đủ của Phe Chuột Chũi (Underground Duchy — đúng y bố cục Hình mẫu 1) *@
+        @* Bảng Board đầy đủ của Phe Chuột Chũi (Underground Duchy — đúng y bố cục Hình mẫu 1 & Hình 6) *@
         <section class="duchy-board-modal"
                  style="background-image:url('@FactionTheme.Duchy.BoardBg')"
+                 data-bg-fallback="models/duchy/ui/board_bg..png"
                  @onclick:stopPropagation="true">
             <button class="bm-close" title="Đóng bảng phe" @onclick="OnClose">✕</button>
 
@@ -538,6 +539,10 @@
                 <div class="dbm-buildings-col">
                     <h3 class="dbm-sec-title">Buildings</h3>
 
+                    @* Hình 6: 3 icon khác nhau trong mục Buildings của bảng Chuột Chũi:
+                       - Citadels ô 1: board_citadel_1.png (thành + 1 đầu chuột chũi)
+                       - Citadels ô 2 & 3: board_citadel_2.png (thành + 2 đầu chuột chũi)
+                       - Markets ô 1..3: board_market.png (thùng gỗ + lá bài 4 màu) *@
                     <div class="dbm-bld-row">
                         <span class="dbm-bld-label">Citadels</span>
                         <div class="dbm-bld-slots">
@@ -545,9 +550,13 @@
                             {
                                 bool built = i < duchy.BuildingsPlaced[BuildingType.Citadel];
                                 <div class="dbm-bld-sq @(built ? "built" : "on-board")"
-                                     title="@(built ? "Citadel đã xây ra bản đồ" : "Citadel còn trên bảng")">
+                                     style="background-image:url('@FactionTheme.Duchy.BoardBuildingSlotBg')"
+                                     title="@(built ? $"Citadel #{i + 1} đã xây ra bản đồ" : $"Citadel #{i + 1} còn trên bảng")">
                                     <span>🏰</span>
-                                    <img src="@FactionTheme.Duchy.BldCitadel" alt="Citadel" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
+                                    <img src="@FactionTheme.Duchy.BoardTrackBuildingArt(BuildingType.Citadel, i)"
+                                         alt="Citadel @(i + 1)"
+                                         onload="@FactionTheme.HideFallbackOnLoad"
+                                         onerror="@FactionTheme.Duchy.BoardTrackBuildingOnError(BuildingType.Citadel)" />
                                 </div>
                             }
                         </div>
@@ -560,9 +569,13 @@
                             {
                                 bool built = i < duchy.BuildingsPlaced[BuildingType.Market];
                                 <div class="dbm-bld-sq @(built ? "built" : "on-board")"
-                                     title="@(built ? "Market đã xây ra bản đồ" : "Market còn trên bảng")">
+                                     style="background-image:url('@FactionTheme.Duchy.BoardBuildingSlotBg')"
+                                     title="@(built ? $"Market #{i + 1} đã xây ra bản đồ" : $"Market #{i + 1} còn trên bảng")">
                                     <span>🛢</span>
-                                    <img src="@FactionTheme.Duchy.BldMarket" alt="Market" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
+                                    <img src="@FactionTheme.Duchy.BoardTrackBuildingArt(BuildingType.Market, i)"
+                                         alt="Market @(i + 1)"
+                                         onload="@FactionTheme.HideFallbackOnLoad"
+                                         onerror="@FactionTheme.Duchy.BoardTrackBuildingOnError(BuildingType.Market)" />
                                 </div>
                             }
                         </div>

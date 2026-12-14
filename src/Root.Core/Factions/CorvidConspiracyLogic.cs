@@ -190,19 +190,20 @@ public sealed class CorvidConspiracyLogic : IFactionLogic
                 break;
 
             case PlotType.Extortion:
-                // Cướp 1 lá bài từ tay mỗi phe địch có hiện diện tại bãi trống này.
+                // Cướp ngẫu nhiên 1 lá bài từ tay mỗi phe địch có hiện diện tại bãi trống này (đúng luật Root).
                 int stolenCount = 0;
                 foreach (var enemy in Enum.GetValues<FactionId>().Where(f => f != Id && c.HasAnyPiece(f)))
                 {
                     var enemyHand = state.Factions[enemy].Hand;
                     if (enemyHand.Count == 0) continue;
-                    var stolenCard = enemyHand[^1];
-                    enemyHand.RemoveAt(enemyHand.Count - 1);
+                    int pickIdx = engine.NextRandomIndex(enemyHand.Count);
+                    var stolenCard = enemyHand[pickIdx];
+                    enemyHand.RemoveAt(pickIdx);
                     corvid.Hand.Add(stolenCard);
                     stolenCount++;
                 }
                 if (stolenCount > 0)
-                    engine.AddLog($"Tộc Quạ (Extortion): tống tiền cướp {stolenCount} lá bài tại bãi {c.Id}.");
+                    engine.AddLog($"Tộc Quạ (Extortion): tống tiền cướp ngẫu nhiên {stolenCount} lá bài tại bãi {c.Id}.");
                 break;
 
             case PlotType.Snare:
@@ -270,6 +271,7 @@ public sealed class CorvidConspiracyLogic : IFactionLogic
             PieceRemoval.DestroyPlot(engine.State, c, facedownPlot, byExposure: true, engine.PublishEvent);
             exposerState.VictoryPoints += 1;
             engine.AddLog($"{expose.Faction} Expose ĐÚNG Plot {expose.GuessedPlot} tại bãi {c.Id} ⇒ gỡ Plot (+1 VP)!");
+            engine.PublishEvent(new PublicRevealEvent(engine.State.AnnouncePublicCard(expose.Faction, card, PublicRevealKind.CardRevealed, $"Phán đoán ĐÚNG {expose.GuessedPlot} tại bãi #{c.Id} (+1 VP)")));
             engine.PublishEvent(new PlotExposedEvent(expose.Faction, c.Id, expose.GuessedPlot, GuessedCorrectly: true));
         }
         else
@@ -341,6 +343,7 @@ public sealed class CorvidConspiracyLogic : IFactionLogic
 
         corvid.RecruitedThisTurn = true;
         engine.AddLog($"Tộc Quạ: bỏ {card.Name} tuyển {placed} quân tại các bãi chất {targetSuit}.");
+        engine.PublishEvent(new PublicRevealEvent(engine.State.AnnouncePublicCard(Id, card, PublicRevealKind.CardPlayed, $"Tuyển quân Quạ tại các bãi {targetSuit}")));
         return ActionResult.Ok();
     }
 
@@ -439,4 +442,21 @@ public sealed class CorvidConspiracyLogic : IFactionLogic
                 BattleResolver.Validate(engine.State, FactionId.CorvidConspiracy, c.Id, enemy).Success))
             .Select(c => c.Id)
             .ToList();
+
+    /// <summary>Danh sách bãi trống mà <paramref name="exposer"/> có thể thực hiện Phán đoán (Exposure) một Plot úp của Quạ.</summary>
+    public static IReadOnlyList<int> GetValidExposeClearings(GameEngine engine, FactionId exposer, int? selectedCardId = null)
+    {
+        if (exposer == FactionId.CorvidConspiracy || engine.CurrentPhase != TurnPhase.Daylight)
+            return Array.Empty<int>();
+        if (!engine.State.Factions.TryGetValue(exposer, out var fs) || fs.Hand.Count == 0)
+            return Array.Empty<int>();
+
+        Card? chosen = selectedCardId.HasValue ? fs.Hand.FirstOrDefault(c => c.Id == selectedCardId.Value) : null;
+        return engine.Board.Clearings
+            .Where(c => c.HasAnyPiece(exposer) &&
+                        c.Plots.Any(p => !p.IsRevealed) &&
+                        (chosen is not null ? chosen.Matches(c.Suit) : fs.Hand.Any(card => card.Matches(c.Suit))))
+            .Select(c => c.Id)
+            .ToList();
+    }
 }

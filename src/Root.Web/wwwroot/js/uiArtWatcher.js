@@ -159,7 +159,7 @@
         for (let i = 0; i < el.children.length; i++) {
             const child = el.children[i];
             if (child.tagName === 'IMG' && child.dataset && child.dataset.artOk === '1') {
-                if (child.classList.contains('bdo-box-frame')) continue;
+                if (child.classList.contains('bdo-box-frame') || child.classList.contains('dmr-ready-frame')) continue;
                 const prev = child.previousElementSibling;
                 const cls = (prev && prev.tagName === 'SPAN') ? 'has-art' : 'has-deco-art';
                 if (!el.classList.contains(cls)) el.classList.add(cls);

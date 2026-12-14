@@ -1,0 +1,168 @@
+@* Màn hình hiển thị lá bài công khai (~2.2 giây) cho TẤT CẢ người chơi cùng thấy:
+   - Khi Rèn / Craft (Hình 12): cây búa (models/common/ui/craft_hammer.png) vung xuống đập vào lá bài + tia sáng rèn
+   - Khi Kích hoạt / Bổ nhiệm Bộ trưởng Chuột Chũi (Hình 10): hiển thị lá bài Bộ trưởng (models/duchy/ui/minister_card_<id>.png)
+   - Khi Đánh / Lộ / Bỏ lá bài công khai: hiển thị lá bài rõ nét giữa màn hình để mọi người hiểu hành động vừa xảy ra *@
+@implements IDisposable
+
+@if (_visible && _current is PublicRevealEntry entry)
+{
+    <div class="public-reveal-stage @(_fadingOut ? "fade-out" : "pop-in")"
+         @key="entry.Sequence"
+         @onclick="DismissNow">
+
+        <div class="prs-caption-tag"
+             style="background-image:url('@FactionTheme.Common.TooltipParchmentBg')">
+            <strong>@ActionBar.ShortName(entry.Faction)</strong>
+            <span>· @entry.Caption</span>
+        </div>
+
+        @if (entry.Kind == PublicRevealKind.MinisterActivated && entry.Minister is MinisterId minId)
+        {
+            var info = MinisterCatalog.Get(minId);
+            @* Hình 10: Lá bài Bộ trưởng của Chuột Chũi (9 link minister_card_<MinisterId>.png) *@
+            <div class="prs-minister-card rank-@info.Rank"
+                 style="background-image:url('@FactionTheme.Duchy.MinisterCardFrame')">
+                <img class="prs-full-minister-img"
+                     src="@FactionTheme.Duchy.MinisterCardArt(minId)"
+                     alt="@info.Name"
+                     onload="this.dataset.artOk='1';this.parentElement.classList.add('has-full-minister-card');"
+                     onerror="delete this.dataset.artOk;this.style.display='none';" />
+
+                @* Bố cục dự phòng chuẩn phong cách Hình 10 khi chưa chép đủ 9 file minister_card_*.png *@
+                <div class="prs-mc-fallback">
+                    <div class="prs-mc-header">
+                        <div class="prs-mc-ribbon">
+                            <span class="prs-mc-crown">
+                                <span>👑</span>
+                                <img src="@FactionTheme.Duchy.CrownIcon" alt=""
+                                     onload="@FactionTheme.HideFallbackOnLoad"
+                                     onerror="@FactionTheme.HideImgOnError" />
+                            </span>
+                            <span class="prs-mc-cards-req">×@info.RequiredCards</span>
+                        </div>
+                        <span class="prs-mc-rank">@info.Rank</span>
+                    </div>
+
+                    <div class="prs-mc-portrait">
+                        <span>@FactionTheme.Duchy.MinisterFallbackEmoji(minId)</span>
+                        <img src="@FactionTheme.Duchy.MinisterArt(minId)" alt="@info.Name"
+                             onload="@FactionTheme.HideFallbackOnLoad"
+                             onerror="@FactionTheme.HideImgOnError" />
+                    </div>
+
+                    <div class="prs-mc-ledge"></div>
+
+                    <div class="prs-mc-footer">
+                        <h4>⚜ @info.Name ⚜</h4>
+                        <p>@info.AbilitySummary</p>
+                    </div>
+                </div>
+            </div>
+        }
+        else if (entry.CardId is int cid && AllCardsById.TryGetValue(cid, out var card))
+        {
+            bool isCraft = entry.Kind == PublicRevealKind.CardCrafted;
+            <div class="prs-card-holder @(isCraft ? "is-crafting" : "")">
+                @* Hình 12: Cây búa rèn vung xuống đập vào lá bài khi Craft *@
+                @if (isCraft)
+                {
+                    <div class="prs-craft-hammer" aria-hidden="true">
+                        <span class="prs-hammer-svg">
+                            <svg viewBox="0 0 140 160" width="140" height="160">
+                                <rect x="56" y="48" width="22" height="104" rx="4" fill="#5b3c1e" stroke="#181008" stroke-width="5" />
+                                <polygon points="20,16 116,12 122,52 16,54" fill="#5b6068" stroke="#141416" stroke-width="6" stroke-linejoin="round" />
+                                <line x1="34" y1="24" x2="96" y2="22" stroke="#8b929c" stroke-width="4" stroke-linecap="round" />
+                            </svg>
+                        </span>
+                        <img src="@FactionTheme.Common.CraftHammer" alt=""
+                             onload="@FactionTheme.HideFallbackOnLoad"
+                             onerror="@FactionTheme.HideImgOnError" />
+                    </div>
+                    <div class="prs-impact-ring" aria-hidden="true"></div>
+                }
+
+                <div class="prs-card-frame suit-@card.Suit">
+                    <img src="@FactionTheme.CardArtUrl(card)" alt="@card.Name"
+                         onerror="@FactionTheme.CardArtOnError(card)" />
+                    <div class="prs-card-fallback">
+                        <SuitBadge Suit="card.Suit" Size="md" />
+                        <h4>@card.Name</h4>
+                        <p>@card.Description</p>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private static readonly IReadOnlyDictionary<int, Card> AllCardsById =
+        Root.Core.Rules.DeckFactory.CreateStandardDeck().ToDictionary(c => c.Id);
+
+    [Parameter] public PublicRevealEntry? Reveal { get; set; }
+
+    private int _lastShownSequence;
+    private bool _visible;
+    private bool _fadingOut;
+    private PublicRevealEntry? _current;
+    private CancellationTokenSource? _timerCts;
+
+    protected override void OnParametersSet()
+    {
+        if (Reveal is null) return;
+        if (_lastShownSequence == 0 && Reveal.Sequence > 0 && !_visible)
+        {
+            // Hiển thị ngay lá bài / Bộ trưởng mới vừa phát sinh
+            TriggerShowcase(Reveal);
+            return;
+        }
+        if (Reveal.Sequence > _lastShownSequence)
+        {
+            TriggerShowcase(Reveal);
+        }
+    }
+
+    private void TriggerShowcase(PublicRevealEntry entry)
+    {
+        _lastShownSequence = entry.Sequence;
+        _current = entry;
+        _visible = true;
+        _fadingOut = false;
+
+        _timerCts?.Cancel();
+        _timerCts?.Dispose();
+        _timerCts = new CancellationTokenSource();
+        var token = _timerCts.Token;
+
+        int holdMs = entry.Kind == PublicRevealKind.CardCrafted ? 2300 : 2050;
+        _ = AutoHideAsync(holdMs, token);
+    }
+
+    private async Task AutoHideAsync(int holdMs, CancellationToken token)
+    {
+        try
+        {
+            await Task.Delay(holdMs, token);
+            _fadingOut = true;
+            await InvokeAsync(StateHasChanged);
+            await Task.Delay(240, token);
+            _visible = false;
+            _fadingOut = false;
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    private void DismissNow()
+    {
+        _timerCts?.Cancel();
+        _visible = false;
+        _fadingOut = false;
+    }
+
+    public void Dispose()
+    {
+        _timerCts?.Cancel();
+        _timerCts?.Dispose();
+    }
+}

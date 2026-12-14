@@ -43,8 +43,17 @@
         }
         else
         {
-            @* Góc trái trên: ảnh đại diện các phe khác *@
-            <OpponentPortraits Engine="Engine" Factions="OtherFactions" OnOpenBoard="OpenBoard" />
+            @* Góc trái trên: ảnh đại diện các phe khác + nút Exposure Quạ (Hình 4) + nút xem bài lộ Chuột Chũi (Hình 8) *@
+            <OpponentPortraits Engine="Engine"
+                               Factions="OtherFactions"
+                               CanControlCurrentTurn="@Session.CanLocalPlayerControl(Engine.CurrentTurn)"
+                               IsExposingPlot="@(_mode == InteractionMode.ExposePlot)"
+                               OnOpenBoard="OpenBoard"
+                               OnToggleExposePlot="ToggleExposePlotMode"
+                               OnOpenDuchyRevealed="() => _duchyPopup = DuchyPopupKind.RevealedCards" />
+
+            @* Hiển thị lá bài công khai / Bộ trưởng vừa kích hoạt / Búa rèn Craft ~2 giây cho mọi người cùng thấy (Hình 10 & Hình 12) *@
+            <PublicCardShowcase Reveal="Engine.State.LastPublicReveal" />
 
             @if (MyFaction is FactionId my)
             {
@@ -54,8 +63,10 @@
                                           my == Engine.CurrentTurn &&
                                           Session.CanLocalPlayerControl(my);
 
-                @* Góc trái dưới: khung thông tin phe mình *@
+                @* Góc trái dưới: khung thông tin phe mình (+ khung Bộ trưởng đang có của Chuột Chũi — Hình 9) *@
                 <MyFactionPanel State="myState"
+                                Engine="Engine"
+                                CanControl="@Session.CanLocalPlayerControl(my)"
                                 OwnedFactions="LocalOwnedFactions"
                                 OnSwitchMyFaction="SwitchPinnedMyFaction"
                                 SeatLabel="@Engine.State.GetSeatDisplayLabel(Engine.State.GetControllingPlayer(my))"
@@ -64,7 +75,8 @@
                                 WoodOnBoard="@woodOnBoard"
                                 OnOpenBoard="() => OpenBoard(my)"
                                 OnOpenDuchyRevealed="() => _duchyPopup = DuchyPopupKind.RevealedCards"
-                                OnOpenDuchyMinisters="() => _duchyPopup = DuchyPopupKind.Ministers" />
+                                OnOpenDuchyMinisters="() => _duchyPopup = DuchyPopupKind.Ministers"
+                                OnActivateDuchyMinister="ActivateDuchyMinisterFromRack" />
 
                 @* Giữa cạnh dưới: các lá bài đang cầm xòe hình quạt *@
                 <HandFan Cards="myState.Hand"
@@ -93,6 +105,7 @@
                                    @bind-TargetDefender="_targetDefender"
                                    OnRecruit="InstantRecruit"
                                    OnHawksForHire="HawksForHire"
+                                   OnPromptHawksCard="PromptHawksCard"
                                    OnEndTurn="EndPhase" />
                 }
                 else if (my == FactionId.EyrieDynasty)
@@ -136,9 +149,10 @@
                                      @bind-MoveCount="_moveCount"
                                      @bind-BuildType="_buildType"
                                      @bind-TargetDefender="_targetDefender"
+                                     @bind-ChoosingMayorCopy="_choosingMayorCopy"
+                                     OnConfirmMayorCopy="ConfirmMayorCopyFromTray"
                                      OnRecruit="InstantRecruit"
                                      OnSelectBurrow="SelectBurrowFromHudAsync"
-                                     OnUseMinister="UseDuchyMinisterFull"
                                      OnEndTurn="EndPhase" />
                 }
                 else if (my == FactionId.CorvidConspiracy)
@@ -151,7 +165,7 @@
                                       @bind-SelectedPlotType="_selectedPlotType"
                                       @bind-TargetDefender="_targetDefender"
                                       OnExert="CorvidExert"
-                                      OnRecruitCard="CorvidRecruitWithCard"
+                                      OnPromptRecruitCard="PromptCorvidRecruitCard"
                                       OnEndTurn="EndPhase" />
                 }
                 else
@@ -165,6 +179,65 @@
                     <ItemTray Items="myState.Items" Faction="my" ActionsRemaining="remActions" CurrentPhase="Engine.CurrentPhase" />
                 }
                 </div>
+            }
+
+            @* Hộp thoại chọn số lượng quân di chuyển dùng chung cho TẤT CẢ các tộc (Hình 11) *@
+            @if (_pendingMove is PendingMovePrompt movePrompt)
+            {
+                <MoveCountModal Faction="movePrompt.Faction"
+                                @bind-Count="_moveCount"
+                                MaxCount="movePrompt.MaxCount"
+                                FromLabel="@NodeLabel(movePrompt.FromId)"
+                                ToLabel="@NodeLabel(movePrompt.ToId)"
+                                CanToggleWarlord="movePrompt.CanToggleWarlord"
+                                @bind-IncludeWarlord="_includeWarlord"
+                                OnConfirm="ConfirmPendingMove"
+                                OnCancel="() => _pendingMove = null" />
+            }
+
+            @* Hộp thoại Đặt Âm mưu tiếng Việt cho Tộc Quạ (Hình 1) *@
+            @if (_pendingPlacePlotClearingId is int placePlotCid)
+            {
+                <CorvidPlotModal IsExposure="false"
+                                 ClearingId="placePlotCid"
+                                 WarriorCost="@CorvidConspiracyLogic.GetNextPlotWarriorCost(Engine.State.Corvid)"
+                                 Corvid="Engine.State.Corvid"
+                                 OnSelectPlot="ConfirmPlacePlotAtClearing"
+                                 OnCancel="() => _pendingPlacePlotClearingId = null" />
+            }
+
+            @* Hộp thoại Phán đoán Âm mưu (Exposure) cho phe đối thủ sau khi đã chọn lá bài đặt cược (Hình 3) *@
+            @if (_pendingExpose is { } exp)
+            {
+                <CorvidPlotModal IsExposure="true"
+                                 ClearingId="exp.ClearingId"
+                                 WagerCardName="@exp.WagerCard.Name"
+                                 OnSelectPlot="ConfirmExposeGuess"
+                                 OnCancel="() => _pendingExpose = null" />
+            }
+
+            @* Hộp thoại hỏi người chơi tự chọn lá bài trên tay cho mọi hành động cần bỏ / đưa / lộ bài (không lấy tự động) *@
+            @if (NeedsEveningExcessDiscard)
+            {
+                var turnState = Engine.State.Factions[Engine.CurrentTurn];
+                int excess = turnState.Hand.Count - GameState.HandLimit;
+                <CardChoiceModal Title="Vượt giới hạn bài trên tay"
+                                 Subtitle="@($"Bạn đang cầm {turnState.Hand.Count} lá bài (tối đa {GameState.HandLimit} lá ở cuối lượt). Hãy chọn 1 lá bài để bỏ ({excess} lá cần bỏ):")"
+                                 Cards="turnState.Hand"
+                                 ActionVerb="Bỏ lá này"
+                                 AllowCancel="false"
+                                 OnPickCard="OnEveningExcessCardPicked" />
+            }
+            else if (_pendingCardChoice is PendingCardChoicePrompt cardPrompt)
+            {
+                <CardChoiceModal Title="@cardPrompt.Title"
+                                 Subtitle="@cardPrompt.Subtitle"
+                                 Cards="cardPrompt.Cards"
+                                 ActionVerb="@cardPrompt.ActionVerb"
+                                 AllowCancel="true"
+                                 AskTargetSuitForBird="@cardPrompt.AskTargetSuitForBird"
+                                 OnPickCard="ConfirmPendingCardChoice"
+                                 OnCancel="() => _pendingCardChoice = null" />
             }
 
             @* Hộp thoại 3 trang Bộ trưởng chưa bổ nhiệm / Bổ nhiệm (Sway) & xem bài đã Reveal của Chuột Chũi *@
@@ -378,7 +451,7 @@
                             @if (c.Tokens.Count > 0) { <div>🪙 @string.Join(", ", c.Tokens.GroupBy(t => t.Type).Select(g => $"{g.Key}×{g.Count()}"))</div> }
                             @if (c.Plots.Count > 0)
                             {
-                                bool showSecretPlot = Session.IsOnlineRoom && Session.CanLocalPlayerControl(FactionId.CorvidConspiracy);
+                                bool showSecretPlot = CanLocalViewerSeeHiddenPlots;
                                 <div>
                                     🎭 Plot: @string.Join(", ", c.Plots.Select(p =>
                                         p.IsRevealed ? $"{p.Type} (Ngửa)"
@@ -387,18 +460,14 @@
                                 </div>
                                 @if (Engine.MatchPhase == MatchPhase.InProgress &&
                                      Engine.CurrentTurn != FactionId.CorvidConspiracy &&
+                                     Engine.CurrentPhase == TurnPhase.Daylight &&
                                      Session.CanLocalPlayerControl(Engine.CurrentTurn) &&
                                      c.Plots.Any(p => !p.IsRevealed))
                                 {
                                     <div style="display:flex;gap:4px;margin-top:5px;align-items:center;">
-                                        <select class="ab-select" value="@_selectedPlotType"
-                                                @onchange="e => { if (Enum.TryParse<PlotType>(e.Value?.ToString(), out var pt)) _selectedPlotType = pt; }">
-                                            @foreach (var pt in Enum.GetValues<PlotType>())
-                                            {
-                                                <option value="@pt">Đoán @pt</option>
-                                            }
-                                        </select>
-                                        <button class="btn tiny" @onclick="() => ExposeAtClearing(c.Id)">🔍 Expose</button>
+                                        <button class="btn tiny primary" @onclick="() => BeginExposeFlowAtClearing(c.Id)">
+                                            🔍 Phán đoán Plot (Exposure)
+                                        </button>
                                     </div>
                                 }
                             }
@@ -476,6 +545,42 @@
 
     private enum DuchyPopupKind { None, RevealedCards, Ministers }
 
+    private enum PendingCardPurpose
+    {
+        ExposeWager,
+        CatOverwork,
+        CatHawksForHire,
+        DuchyBuild,
+        DuchyDig,
+        DuchyBanker,
+        DuchyMayorBanker,
+        CorvidRecruit,
+        HundredsInciteMob,
+        LizardBuildGarden,
+        LizardRecruit
+    }
+
+    private sealed record PendingMovePrompt(
+        FactionId Faction,
+        int FromId,
+        int ToId,
+        int MaxCount,
+        bool IsCobbler = false,
+        int? CobblerCardId = null,
+        bool IsCrusade = false,
+        FactionId? CrusadeDefender = null,
+        bool CanToggleWarlord = false);
+
+    private sealed record PendingCardChoicePrompt(
+        PendingCardPurpose Purpose,
+        string Title,
+        string Subtitle,
+        IReadOnlyList<Card> Cards,
+        string ActionVerb = "Chọn",
+        int? ClearingId = null,
+        BuildingType? Building = null,
+        bool AskTargetSuitForBird = false);
+
     private FactionId? _trackedTurn;
     private TurnPhase? _trackedTurnPhase;
     private MatchPhase? _trackedMatchPhase;
@@ -484,6 +589,7 @@
     private bool _showLog;
     private bool _showDiscardModal;
     private bool _birdDecreeCollapsed;
+    private bool _choosingMayorCopy;
     private DuchyPopupKind _duchyPopup;
     private int _seenPriceOfFailureCount;
     private int _dismissedCombatId;
@@ -492,6 +598,25 @@
     private bool _inspectedFromBoard;
     private string _inspectedLocation = "Lá bài trên tay";
     private Card? _pendingOpponentCard;
+    private PendingMovePrompt? _pendingMove;
+    private int? _pendingPlacePlotClearingId;
+    private (int ClearingId, Card WagerCard)? _pendingExpose;
+    private PendingCardChoicePrompt? _pendingCardChoice;
+
+    private bool CanLocalViewerSeeHiddenPlots =>
+        Engine is not null &&
+        (Session.IsOnlineRoom
+            ? Session.CanLocalPlayerControl(FactionId.CorvidConspiracy)
+            : MyFaction == FactionId.CorvidConspiracy);
+
+    private bool NeedsEveningExcessDiscard =>
+        Engine is not null &&
+        Engine.MatchPhase == MatchPhase.InProgress &&
+        !Engine.State.IsGameOver &&
+        Engine.CurrentPhase == TurnPhase.Evening &&
+        Session.CanLocalPlayerControl(Engine.CurrentTurn) &&
+        Engine.State.Factions.TryGetValue(Engine.CurrentTurn, out var fs) &&
+        fs.Hand.Count > GameState.HandLimit;
 
     private GameEngine? Engine => Session.Engine;
 
@@ -566,7 +691,7 @@
     private async Task SyncBoardAsync()
     {
         if (Engine is null) return;
-        await Three.RenderStateAsync(ViewMapper.ToSnapshot(Engine.State));
+        await Three.RenderStateAsync(ViewMapper.ToSnapshot(Engine.State, CanLocalViewerSeeHiddenPlots));
         await Three.HighlightAsync(_selected, Targets());
     }
 
@@ -583,59 +708,8 @@
         if (!Session.CanLocalPlayerControl(Engine.CurrentTurn))
             return Enumerable.Empty<int>();
 
-        if (Engine.CurrentTurn == FactionId.MarquiseCat)
-        {
-            return _mode switch
-            {
-                InteractionMode.Move when _selected is int catFrom &&
-                                          Engine.Board.TryGet(catFrom, out var fc) &&
-                                          fc.Warriors[FactionId.MarquiseCat] > 0
-                    => MarquiseCatLogic.GetValidMoveTargets(Engine, catFrom, Math.Min(_moveCount, fc.Warriors[FactionId.MarquiseCat])),
-                InteractionMode.Move => MarquiseCatLogic.GetValidMoveOrigins(Engine),
-                InteractionMode.Build => MarquiseCatLogic.GetValidBuildClearings(Engine, _buildType),
-                InteractionMode.Battle => MarquiseCatLogic.GetValidBattleClearings(Engine),
-                InteractionMode.Overwork => MarquiseCatLogic.GetValidOverworkClearings(Engine, _activeHandCardId),
-                _ => Enumerable.Empty<int>()
-            };
-        }
-
-        if (Engine.CurrentTurn == FactionId.EyrieDynasty && Engine.CurrentPhase == TurnPhase.Daylight)
-        {
-            return EyrieDynastyLogic.GetValidCurrentStepClearings(Engine, _selected, _moveCount);
-        }
-
-        if (Engine.CurrentTurn == FactionId.UndergroundDuchy && Engine.CurrentPhase == TurnPhase.Daylight)
-        {
-            return _mode switch
-            {
-                InteractionMode.Build => UndergroundDuchyLogic.GetValidBuildClearings(Engine, _buildType),
-                InteractionMode.Dig => UndergroundDuchyLogic.GetValidDigClearings(Engine, _activeHandCardId),
-                InteractionMode.Move when _selected is int dFrom &&
-                                          Engine.Board.TryGetNode(dFrom, out var fn) &&
-                                          fn.Warriors[FactionId.UndergroundDuchy] > 0
-                    => UndergroundDuchyLogic.GetValidMoveTargets(Engine, dFrom, Math.Min(_moveCount, fn.Warriors[FactionId.UndergroundDuchy])),
-                InteractionMode.Move => UndergroundDuchyLogic.GetValidMoveOrigins(Engine),
-                InteractionMode.Battle => UndergroundDuchyLogic.GetValidBattleClearings(Engine),
-                _ => Enumerable.Empty<int>()
-            };
-        }
-
-        if (Engine.CurrentTurn == FactionId.CorvidConspiracy && Engine.CurrentPhase == TurnPhase.Daylight)
-        {
-            return _mode switch
-            {
-                InteractionMode.PlacePlot => CorvidConspiracyLogic.GetValidPlacePlotClearings(Engine, _selectedPlotType),
-                InteractionMode.FlipPlot => CorvidConspiracyLogic.GetValidFlipPlotClearings(Engine),
-                InteractionMode.Trick => CorvidConspiracyLogic.GetValidTrickClearings(Engine, _selected),
-                InteractionMode.Move when _selected is int cFrom &&
-                                          Engine.Board.TryGet(cFrom, out var fc) &&
-                                          fc.Warriors[FactionId.CorvidConspiracy] > 0
-                    => CorvidConspiracyLogic.GetValidMoveTargets(Engine, cFrom, Math.Min(_moveCount, fc.Warriors[FactionId.CorvidConspiracy])),
-                InteractionMode.Move => CorvidConspiracyLogic.GetValidMoveOrigins(Engine),
-                InteractionMode.Battle => CorvidConspiracyLogic.GetValidBattleClearings(Engine),
-                _ => Enumerable.Empty<int>()
-            };
-        }
+        if (_mode == InteractionMode.ExposePlot)
+            return CorvidConspiracyLogic.GetValidExposeClearings(Engine, Engine.CurrentTurn, _activeHandCardId);
 
         if (_mode == InteractionMode.CraftedBattle)
         {
@@ -648,12 +722,65 @@
         {
             if (_selected is int cFrom && Engine.Board.TryGetNode(cFrom, out var fn) && fn.Warriors[Engine.CurrentTurn] > 0)
             {
-                int moving = Math.Min(_moveCount, fn.Warriors[Engine.CurrentTurn]);
                 return Engine.Board.NeighborsFor(cFrom, Engine.CurrentTurn)
-                    .Where(dst => Engine.Board.CanMove(Engine.CurrentTurn, cFrom, dst.Id, moving).Success)
+                    .Where(dst => Engine.Board.CanMove(Engine.CurrentTurn, cFrom, dst.Id, 1).Success)
                     .Select(dst => dst.Id);
             }
             return Engine.Board.Clearings.Append(Engine.Board.Burrow).Where(n => n.Warriors[Engine.CurrentTurn] > 0).Select(n => n.Id);
+        }
+
+        if (Engine.CurrentTurn == FactionId.MarquiseCat)
+        {
+            return _mode switch
+            {
+                InteractionMode.Move when _selected is int catFrom &&
+                                          Engine.Board.TryGet(catFrom, out var fc) &&
+                                          fc.Warriors[FactionId.MarquiseCat] > 0
+                    => MarquiseCatLogic.GetValidMoveTargets(Engine, catFrom, 1),
+                InteractionMode.Move => MarquiseCatLogic.GetValidMoveOrigins(Engine),
+                InteractionMode.Build => MarquiseCatLogic.GetValidBuildClearings(Engine, _buildType),
+                InteractionMode.Battle => MarquiseCatLogic.GetValidBattleClearings(Engine),
+                InteractionMode.Overwork => MarquiseCatLogic.GetValidOverworkClearings(Engine, _activeHandCardId),
+                _ => Enumerable.Empty<int>()
+            };
+        }
+
+        if (Engine.CurrentTurn == FactionId.EyrieDynasty && Engine.CurrentPhase == TurnPhase.Daylight)
+        {
+            return EyrieDynastyLogic.GetValidCurrentStepClearings(Engine, _selected, 1);
+        }
+
+        if (Engine.CurrentTurn == FactionId.UndergroundDuchy && Engine.CurrentPhase == TurnPhase.Daylight)
+        {
+            return _mode switch
+            {
+                InteractionMode.Build => UndergroundDuchyLogic.GetValidBuildClearings(Engine, _buildType),
+                InteractionMode.Dig => UndergroundDuchyLogic.GetValidDigClearings(Engine, _activeHandCardId),
+                InteractionMode.Move when _selected is int dFrom &&
+                                          Engine.Board.TryGetNode(dFrom, out var fn) &&
+                                          fn.Warriors[FactionId.UndergroundDuchy] > 0
+                    => UndergroundDuchyLogic.GetValidMoveTargets(Engine, dFrom, 1),
+                InteractionMode.Move => UndergroundDuchyLogic.GetValidMoveOrigins(Engine),
+                InteractionMode.Battle => UndergroundDuchyLogic.GetValidBattleClearings(Engine),
+                _ => Enumerable.Empty<int>()
+            };
+        }
+
+        if (Engine.CurrentTurn == FactionId.CorvidConspiracy && Engine.CurrentPhase == TurnPhase.Daylight)
+        {
+            return _mode switch
+            {
+                InteractionMode.PlacePlot => CorvidConspiracyLogic.GetValidPlacePlotClearings(Engine),
+                InteractionMode.FlipPlot => CorvidConspiracyLogic.GetValidFlipPlotClearings(Engine),
+                InteractionMode.Trick => CorvidConspiracyLogic.GetValidTrickClearings(Engine, _selected),
+                InteractionMode.Move when _selected is int cFrom &&
+                                          Engine.Board.TryGet(cFrom, out var fc) &&
+                                          fc.Warriors[FactionId.CorvidConspiracy] > 0
+                    => CorvidConspiracyLogic.GetValidMoveTargets(Engine, cFrom, 1),
+                InteractionMode.Move => CorvidConspiracyLogic.GetValidMoveOrigins(Engine),
+                InteractionMode.Battle => CorvidConspiracyLogic.GetValidBattleClearings(Engine),
+                _ => Enumerable.Empty<int>()
+            };
         }
 
         if ((_mode == InteractionMode.Move || _mode == InteractionMode.Crusade) && _selected is int from)
@@ -733,6 +860,11 @@
         _inspectedCard = null;
         _showDiscardModal = false;
         _pendingOpponentCard = null;
+        _pendingMove = null;
+        _pendingPlacePlotClearingId = null;
+        _pendingExpose = null;
+        _pendingCardChoice = null;
+        _choosingMayorCopy = false;
         _activeHandCardId = null;
         StateHasChanged();
     }
@@ -745,12 +877,15 @@
         }
     }
 
+    private static string NodeLabel(int nodeId) =>
+        nodeId == BoardMap.BurrowId ? "Hang ngầm Burrow" : $"Bãi #{nodeId}";
+
     [JSInvokable]
     public Task OnClearingClicked(int clearingId)
     {
         if (Engine is null || Engine.MatchPhase == MatchPhase.Lobby) return Task.CompletedTask;
 
-        if (_mode is not (InteractionMode.Overwork or InteractionMode.Dig or InteractionMode.ExposePlot or InteractionMode.Recruit or InteractionMode.InciteMob))
+        if (_mode is not (InteractionMode.Overwork or InteractionMode.Dig or InteractionMode.ExposePlot or InteractionMode.Recruit or InteractionMode.InciteMob or InteractionMode.Build))
             _activeHandCardId = null;
 
         // Đang ở bước đặt quân ban đầu trên bản đồ 3D
@@ -796,36 +931,26 @@
         switch (_mode)
         {
             case InteractionMode.Move when _selected is int from && from != clearingId:
-                int maxFrom = Engine.Board.TryGetNode(from, out var srcNode) ? srcNode.Warriors[me] : _moveCount;
-                int actualMove = me is FactionId.MarquiseCat or FactionId.UndergroundDuchy or FactionId.CorvidConspiracy
-                    ? Math.Clamp(_moveCount, 1, Math.Max(1, maxFrom))
-                    : _moveCount;
-                if (Session.Apply(new MoveAction(me, from, clearingId, actualMove, _includeWarlord)))
+                if (TryOpenMoveCountPrompt(me, from, clearingId))
                 {
-                    if (Engine.CurrentTurn == FactionId.MarquiseCat && Engine.State.Marquise.HasPendingMarchMove)
-                    {
-                        _selected = clearingId;
-                        _moveCount = Math.Min(actualMove, Math.Max(1, Engine.Map[clearingId].Warriors[FactionId.MarquiseCat]));
-                    }
-                    else
-                    {
-                        _selected = null;
-                        if (me is FactionId.MarquiseCat or FactionId.UndergroundDuchy or FactionId.CorvidConspiracy)
-                            _mode = InteractionMode.None;
-                    }
+                    // Đã mở khung chọn số lượng quân di chuyển dùng chung (Hình 11)
+                }
+                else if (Engine.Board.TryGetNode(clearingId, out var altOrigin) && altOrigin.Warriors[me] > 0)
+                {
+                    _selected = clearingId;
+                    _moveCount = altOrigin.Warriors[me];
                 }
                 else
                 {
-                    _selected = clearingId;
-                    if (Engine.Board.TryGetNode(clearingId, out var altOrigin) && altOrigin.Warriors[me] > 0)
-                        _moveCount = Math.Clamp(_moveCount, 1, altOrigin.Warriors[me]);
+                    // Thực thi thử để Engine báo rõ lý do không di chuyển được (Snare, Rule...)
+                    Session.Apply(new MoveAction(me, from, clearingId, 1, _includeWarlord));
                 }
                 break;
 
             case InteractionMode.Move:
                 _selected = _selected == clearingId ? null : clearingId;
                 if (_selected is int pickedId && Engine.Board.TryGetNode(pickedId, out var pickedNode) && pickedNode.Warriors[me] > 0)
-                    _moveCount = Math.Clamp(_moveCount, 1, pickedNode.Warriors[me]);
+                    _moveCount = pickedNode.Warriors[me];
                 break;
 
             case InteractionMode.Battle:
@@ -849,25 +974,25 @@
             case InteractionMode.CraftedMove when _activeCraftedCardId is int cobblerCardId:
                 if (_selected is int cobblerFrom && cobblerFrom != clearingId)
                 {
-                    int maxCob = Engine.Board.TryGetNode(cobblerFrom, out var cobNode) ? cobNode.Warriors[me] : _moveCount;
-                    int cobCount = Math.Clamp(_moveCount, 1, Math.Max(1, maxCob));
-                    if (Session.Apply(new UseCraftedCardAction(me, cobblerCardId, ClearingId: cobblerFrom, ToClearingId: clearingId, Count: cobCount)))
+                    if (TryOpenMoveCountPrompt(me, cobblerFrom, clearingId, isCobbler: true, cobblerCardId: cobblerCardId))
                     {
-                        _activeCraftedCardId = null;
-                        _selected = null;
-                        _mode = InteractionMode.None;
+                        // Mở khung chọn số quân di chuyển Hình 11 cho Cobbler
                     }
                     else if (Engine.Board.TryGetNode(clearingId, out var altCob) && altCob.Warriors[me] > 0)
                     {
                         _selected = clearingId;
-                        _moveCount = Math.Clamp(_moveCount, 1, altCob.Warriors[me]);
+                        _moveCount = altCob.Warriors[me];
+                    }
+                    else
+                    {
+                        Session.Apply(new UseCraftedCardAction(me, cobblerCardId, ClearingId: cobblerFrom, ToClearingId: clearingId, Count: 1));
                     }
                 }
                 else
                 {
                     _selected = _selected == clearingId ? null : clearingId;
                     if (_selected is int pickedCob && Engine.Board.TryGetNode(pickedCob, out var pCobNode) && pCobNode.Warriors[me] > 0)
-                        _moveCount = Math.Clamp(_moveCount, 1, pCobNode.Warriors[me]);
+                        _moveCount = pCobNode.Warriors[me];
                 }
                 break;
 
@@ -879,38 +1004,49 @@
                     FactionId.LizardCult => BuildingType.Garden,
                     _ => _buildType
                 };
-                if (Session.Apply(new BuildAction(me, clearingId, type)) &&
-                    me is FactionId.MarquiseCat or FactionId.UndergroundDuchy)
-                    _mode = InteractionMode.None;
-                _selected = clearingId;
+                if (me == FactionId.UndergroundDuchy)
+                {
+                    HandleDuchyBuildAtClearing(clearingId, type);
+                }
+                else if (me == FactionId.LizardCult)
+                {
+                    HandleLizardBuildGardenAtClearing(clearingId);
+                }
+                else
+                {
+                    if (Session.Apply(new BuildAction(me, clearingId, type)) &&
+                        me is FactionId.MarquiseCat or FactionId.UndergroundDuchy)
+                        _mode = InteractionMode.None;
+                    _selected = clearingId;
+                }
                 break;
 
             case InteractionMode.Overwork:
-                if (Session.Apply(new OverworkAction(me, clearingId, _activeHandCardId)))
-                {
-                    _activeHandCardId = null;
-                    _mode = InteractionMode.None;
-                }
-                _selected = clearingId;
+                HandleCatOverworkAtClearing(clearingId);
                 break;
 
             case InteractionMode.Recruit:
-                Session.Apply(new RecruitAction(me, clearingId, _activeHandCardId));
-                _selected = clearingId;
+                if (me == FactionId.LizardCult)
+                {
+                    HandleLizardRecruitAtClearing(clearingId);
+                }
+                else if (me == FactionId.CorvidConspiracy)
+                {
+                    HandleCorvidRecruitAtClearing(clearingId);
+                }
+                else
+                {
+                    Session.Apply(new RecruitAction(me, clearingId, _activeHandCardId));
+                    _selected = clearingId;
+                }
                 break;
 
             case InteractionMode.Dig:
-                if (Session.Apply(new DigAction(me, clearingId, _activeHandCardId)))
-                {
-                    _activeHandCardId = null;
-                    _mode = InteractionMode.None;
-                }
-                _selected = clearingId;
+                HandleDuchyDigAtClearing(clearingId);
                 break;
 
             case InteractionMode.InciteMob:
-                Session.Apply(new InciteMobAction(me, clearingId, _activeHandCardId));
-                _selected = clearingId;
+                HandleHundredsInciteMobAtClearing(clearingId);
                 break;
 
             case InteractionMode.Anoint:
@@ -920,9 +1056,17 @@
                 break;
 
             case InteractionMode.PlacePlot:
-                if (Session.Apply(new PlacePlotAction(me, clearingId, _selectedPlotType)))
-                    _mode = InteractionMode.None;
-                _selected = clearingId;
+                if (CorvidConspiracyLogic.GetValidPlacePlotClearings(Engine).Contains(clearingId))
+                {
+                    _selected = clearingId;
+                    _pendingPlacePlotClearingId = clearingId;
+                }
+                else
+                {
+                    // Bấm bãi chưa đủ điều kiện -> gửi thử để Engine báo rõ lỗi trên băng thông báo
+                    Session.Apply(new PlacePlotAction(me, clearingId, _selectedPlotType));
+                    _selected = clearingId;
+                }
                 break;
 
             case InteractionMode.FlipPlot:
@@ -945,12 +1089,7 @@
                 break;
 
             case InteractionMode.ExposePlot:
-                var cardId = _activeHandCardId ?? FindMatchingHandCardId(me, clearingId);
-                if (cardId.HasValue)
-                    Session.Apply(new ExposePlotAction(me, clearingId, _selectedPlotType, cardId.Value));
-                else
-                    Session.Apply(new ExposePlotAction(me, clearingId, _selectedPlotType, -1));
-                _selected = clearingId;
+                BeginExposeFlowAtClearing(clearingId);
                 break;
 
             case InteractionMode.Crusade when _selected is int crusadeFrom:
@@ -965,8 +1104,10 @@
                                      Engine.State.TurnOrder.Any(f => f != me && dest.HasAnyPiece(f))
                         ? PickDefenderAt(clearingId, me)
                         : null;
-                    if (Session.Apply(new CrusadeAction(me, crusadeFrom, clearingId, _moveCount, def)))
-                        _selected = null;
+                    if (!TryOpenMoveCountPrompt(me, crusadeFrom, clearingId, isCrusade: true, crusadeDefender: def))
+                    {
+                        Session.Apply(new CrusadeAction(me, crusadeFrom, clearingId, 1, def));
+                    }
                 }
                 break;
 
@@ -989,12 +1130,6 @@
         return Task.CompletedTask;
     }
 
-    private int? FindMatchingHandCardId(FactionId faction, int clearingId)
-    {
-        if (Engine is null || !Engine.Board.TryGet(clearingId, out var c)) return null;
-        return Engine.State.Factions[faction].Hand.FirstOrDefault(card => card.Matches(c.Suit))?.Id;
-    }
-
     private FactionId PickDefenderAt(int clearingId, FactionId attacker)
     {
         if (Engine is null || !Engine.Board.TryGet(clearingId, out var c)) return _targetDefender;
@@ -1004,13 +1139,587 @@
         return presentEnemy != attacker && c.HasAnyPiece(presentEnemy) ? presentEnemy : _targetDefender;
     }
 
-    // ------------------------------------------------------------------ Nút HUD
+    // ------------------------------------------------------------------ Nút HUD & Hộp thoại chung
 
     private void SetMode(InteractionMode mode)
     {
         _mode = mode;
+        _pendingMove = null;
+        _pendingPlacePlotClearingId = null;
+        _pendingExpose = null;
+        _pendingCardChoice = null;
         if (mode is not (InteractionMode.Move or InteractionMode.Trick or InteractionMode.Crusade))
             _selected = null;
+    }
+
+    private void ToggleExposePlotMode()
+    {
+        if (_mode == InteractionMode.ExposePlot)
+            SetMode(InteractionMode.None);
+        else
+            SetMode(InteractionMode.ExposePlot);
+    }
+
+    private bool TryOpenMoveCountPrompt(
+        FactionId faction,
+        int fromId,
+        int toId,
+        bool isCobbler = false,
+        int? cobblerCardId = null,
+        bool isCrusade = false,
+        FactionId? crusadeDefender = null)
+    {
+        if (Engine is null || !Engine.Board.TryGetNode(fromId, out var fromNode))
+            return false;
+
+        bool canToggleWarlord = !isCobbler && !isCrusade &&
+                                faction == FactionId.LordOfTheHundreds &&
+                                !fromNode.IsBurrow &&
+                                fromNode.HasWarlord;
+
+        int maxWarriors = fromNode.Warriors[faction];
+        int effectiveMax = Math.Max(1, maxWarriors);
+        if (maxWarriors <= 0 && !canToggleWarlord)
+            return false;
+
+        int testCount = maxWarriors > 0 ? 1 : 1;
+        if (!Engine.Board.CanMove(faction, fromId, toId, testCount).Success)
+            return false;
+
+        _moveCount = Math.Clamp(_moveCount, 1, effectiveMax);
+        if (maxWarriors > 0 && _moveCount < 1)
+            _moveCount = effectiveMax;
+
+        _pendingMove = new PendingMovePrompt(
+            faction,
+            fromId,
+            toId,
+            effectiveMax,
+            IsCobbler: isCobbler,
+            CobblerCardId: cobblerCardId,
+            IsCrusade: isCrusade,
+            CrusadeDefender: crusadeDefender,
+            CanToggleWarlord: canToggleWarlord);
+        return true;
+    }
+
+    private void ConfirmPendingMove()
+    {
+        if (Engine is null || _pendingMove is not PendingMovePrompt p) return;
+        _pendingMove = null;
+        int count = Math.Clamp(_moveCount, 1, Math.Max(1, p.MaxCount));
+
+        if (p.IsCobbler && p.CobblerCardId is int cobCardId)
+        {
+            if (Session.Apply(new UseCraftedCardAction(p.Faction, cobCardId, ClearingId: p.FromId, ToClearingId: p.ToId, Count: count)))
+            {
+                _activeCraftedCardId = null;
+                _selected = null;
+                _mode = InteractionMode.None;
+            }
+            return;
+        }
+
+        if (p.IsCrusade)
+        {
+            if (Session.Apply(new CrusadeAction(p.Faction, p.FromId, p.ToId, count, p.CrusadeDefender)))
+                _selected = null;
+            return;
+        }
+
+        if (Session.Apply(new MoveAction(p.Faction, p.FromId, p.ToId, count, p.CanToggleWarlord && _includeWarlord)))
+        {
+            if (p.Faction == FactionId.MarquiseCat && Engine.State.Marquise.HasPendingMarchMove)
+            {
+                _selected = p.ToId;
+                _moveCount = Math.Min(count, Math.Max(1, Engine.Map[p.ToId].Warriors[FactionId.MarquiseCat]));
+            }
+            else
+            {
+                _selected = null;
+                if (p.Faction is FactionId.MarquiseCat or FactionId.UndergroundDuchy or FactionId.CorvidConspiracy)
+                    _mode = InteractionMode.None;
+            }
+        }
+    }
+
+    private void ConfirmPlacePlotAtClearing(PlotType chosenPlot)
+    {
+        if (Engine is null || _pendingPlacePlotClearingId is not int cid) return;
+        _selectedPlotType = chosenPlot;
+        _pendingPlacePlotClearingId = null;
+        if (Session.Apply(new PlacePlotAction(FactionId.CorvidConspiracy, cid, chosenPlot)))
+        {
+            _mode = InteractionMode.None;
+            _selected = cid;
+        }
+    }
+
+    private void BeginExposeFlowAtClearing(int clearingId)
+    {
+        if (Engine is null || !Engine.Board.TryGet(clearingId, out var c)) return;
+        var me = Engine.CurrentTurn;
+        if (me == FactionId.CorvidConspiracy || Engine.CurrentPhase != TurnPhase.Daylight)
+        {
+            Session.Apply(new ExposePlotAction(me, clearingId, _selectedPlotType, -1));
+            return;
+        }
+        if (!c.Plots.Any(p => !p.IsRevealed) || !c.HasAnyPiece(me))
+        {
+            Session.Apply(new ExposePlotAction(me, clearingId, _selectedPlotType, -1));
+            return;
+        }
+
+        var fs = Engine.State.Factions[me];
+        if (_activeHandCardId is int preId &&
+            fs.Hand.FirstOrDefault(card => card.Id == preId && card.Matches(c.Suit)) is Card preCard)
+        {
+            _selected = clearingId;
+            _pendingExpose = (clearingId, preCard);
+            return;
+        }
+
+        var matching = fs.Hand.Where(card => card.Matches(c.Suit)).ToList();
+        if (matching.Count == 0)
+        {
+            Session.Apply(new ExposePlotAction(me, clearingId, _selectedPlotType, -1));
+            return;
+        }
+
+        _selected = clearingId;
+        _pendingCardChoice = new PendingCardChoicePrompt(
+            PendingCardPurpose.ExposeWager,
+            "Chọn lá bài đặt cược Phán đoán",
+            $"Chọn 1 lá bài khớp chất Bãi #{clearingId} ({c.Suit}) để đặt cược — nếu đoán sai sẽ phải đưa lá bài này cho Tộc Quạ:",
+            matching,
+            ActionVerb: "Đặt cược",
+            ClearingId: clearingId);
+    }
+
+    private void ConfirmExposeGuess(PlotType guessedPlot)
+    {
+        if (Engine is null || _pendingExpose is not { } exp) return;
+        _selectedPlotType = guessedPlot;
+        _pendingExpose = null;
+        if (Session.Apply(new ExposePlotAction(Engine.CurrentTurn, exp.ClearingId, guessedPlot, exp.WagerCard.Id)))
+        {
+            _activeHandCardId = null;
+            _mode = InteractionMode.None;
+            _selected = exp.ClearingId;
+        }
+    }
+
+    private void OnEveningExcessCardPicked((Card Card, Suit ChosenBirdSuit) pick)
+    {
+        if (Engine is null) return;
+        Session.Apply(new DiscardExcessCardAction(Engine.CurrentTurn, pick.Card.Id));
+    }
+
+    private void ConfirmPendingCardChoice((Card Card, Suit ChosenBirdSuit) pick)
+    {
+        if (Engine is null || _pendingCardChoice is not PendingCardChoicePrompt prompt) return;
+        _pendingCardChoice = null;
+        var card = pick.Card;
+        var me = Engine.CurrentTurn;
+
+        switch (prompt.Purpose)
+        {
+            case PendingCardPurpose.ExposeWager when prompt.ClearingId is int expCid:
+                _pendingExpose = (expCid, card);
+                break;
+
+            case PendingCardPurpose.CatOverwork when prompt.ClearingId is int owCid:
+                if (Session.Apply(new OverworkAction(FactionId.MarquiseCat, owCid, card.Id)))
+                {
+                    _activeHandCardId = null;
+                    _mode = InteractionMode.None;
+                }
+                _selected = owCid;
+                break;
+
+            case PendingCardPurpose.CatHawksForHire:
+                HawksForHire(card.Id);
+                break;
+
+            case PendingCardPurpose.DuchyBuild when prompt.ClearingId is int dbCid && prompt.Building is BuildingType bType:
+                if (Session.Apply(new BuildAction(FactionId.UndergroundDuchy, dbCid, bType, card.Id)))
+                {
+                    _activeHandCardId = null;
+                    _mode = InteractionMode.None;
+                }
+                _selected = dbCid;
+                break;
+
+            case PendingCardPurpose.DuchyDig when prompt.ClearingId is int digCid:
+                if (Session.Apply(new DigAction(FactionId.UndergroundDuchy, digCid, card.Id)))
+                {
+                    _activeHandCardId = null;
+                    _mode = InteractionMode.None;
+                }
+                _selected = digCid;
+                break;
+
+            case PendingCardPurpose.DuchyBanker:
+                Session.Apply(new UseMinisterAction(FactionId.UndergroundDuchy, MinisterId.Banker, card.Id));
+                break;
+
+            case PendingCardPurpose.DuchyMayorBanker:
+                Session.Apply(new UseMinisterAction(FactionId.UndergroundDuchy, MinisterId.Mayor, card.Id, MinisterId.Banker));
+                break;
+
+            case PendingCardPurpose.CorvidRecruit:
+                int? targetClearingId = prompt.ClearingId;
+                if (!targetClearingId.HasValue)
+                {
+                    Suit targetSuit = card.Suit == Suit.Bird ? pick.ChosenBirdSuit : card.Suit;
+                    targetClearingId = Engine.Board.Clearings.FirstOrDefault(cl => cl.Suit == targetSuit)?.Id;
+                }
+                if (Session.Apply(new RecruitAction(FactionId.CorvidConspiracy, targetClearingId, card.Id)))
+                {
+                    _activeHandCardId = null;
+                    _mode = InteractionMode.None;
+                }
+                break;
+
+            case PendingCardPurpose.HundredsInciteMob when prompt.ClearingId is int mobCid:
+                if (Session.Apply(new InciteMobAction(FactionId.LordOfTheHundreds, mobCid, card.Id)))
+                    _activeHandCardId = null;
+                _selected = mobCid;
+                break;
+
+            case PendingCardPurpose.LizardBuildGarden when prompt.ClearingId is int gCid:
+                if (Session.Apply(new BuildAction(FactionId.LizardCult, gCid, BuildingType.Garden, card.Id)))
+                    _activeHandCardId = null;
+                _selected = gCid;
+                break;
+
+            case PendingCardPurpose.LizardRecruit when prompt.ClearingId is int lrCid:
+                if (Session.Apply(new RecruitAction(FactionId.LizardCult, lrCid, card.Id)))
+                    _activeHandCardId = null;
+                _selected = lrCid;
+                break;
+        }
+    }
+
+    private void HandleCatOverworkAtClearing(int clearingId)
+    {
+        if (Engine is null || !Engine.Board.TryGet(clearingId, out var c)) return;
+        var cat = Engine.State.Marquise;
+        if (!c.HasBuilding(FactionId.MarquiseCat, BuildingType.Sawmill) || cat.ActionsRemaining <= 0 || cat.WoodSupply <= 0)
+        {
+            Session.Apply(new OverworkAction(FactionId.MarquiseCat, clearingId, _activeHandCardId));
+            return;
+        }
+        if (_activeHandCardId is int pre && cat.Hand.Any(x => x.Id == pre && x.Matches(c.Suit)))
+        {
+            if (Session.Apply(new OverworkAction(FactionId.MarquiseCat, clearingId, pre)))
+            {
+                _activeHandCardId = null;
+                _mode = InteractionMode.None;
+            }
+            _selected = clearingId;
+            return;
+        }
+        var cards = cat.Hand.Where(x => x.Matches(c.Suit)).ToList();
+        if (cards.Count == 0)
+        {
+            Session.Apply(new OverworkAction(FactionId.MarquiseCat, clearingId, null));
+            return;
+        }
+        _selected = clearingId;
+        _pendingCardChoice = new PendingCardChoicePrompt(
+            PendingCardPurpose.CatOverwork,
+            "Chọn lá bài Overwork",
+            $"Chọn 1 lá bài khớp chất Bãi #{clearingId} ({c.Suit}) để bỏ và đặt +1 mảnh gỗ tại Sawmill:",
+            cards,
+            ActionVerb: "Bỏ lấy +1 Gỗ",
+            ClearingId: clearingId);
+    }
+
+    private void PromptHawksCard()
+    {
+        if (Engine is null) return;
+        var birds = Engine.State.Marquise.Hand.Where(c => c.Suit == Suit.Bird).ToList();
+        if (birds.Count == 0) return;
+        _pendingCardChoice = new PendingCardChoicePrompt(
+            PendingCardPurpose.CatHawksForHire,
+            "Hawks for Hire (+1 Action)",
+            "Chọn 1 lá bài Chim (Bird) trên tay để bỏ và nhận thêm +1 lượt hành động:",
+            birds,
+            ActionVerb: "Bỏ lấy +1 Action");
+    }
+
+    private void HandleDuchyBuildAtClearing(int clearingId, BuildingType building)
+    {
+        if (Engine is null || !Engine.Board.TryGet(clearingId, out var c)) return;
+        var duchy = Engine.State.Duchy;
+        if (!UndergroundDuchyLogic.GetValidBuildClearings(Engine, building).Contains(clearingId))
+        {
+            Session.Apply(new BuildAction(FactionId.UndergroundDuchy, clearingId, building, _activeHandCardId));
+            return;
+        }
+        if (_activeHandCardId is int pre &&
+            duchy.Hand.Any(x => x.Id == pre && !duchy.RevealedCardIds.Contains(x.Id) && x.Matches(c.Suit)))
+        {
+            if (Session.Apply(new BuildAction(FactionId.UndergroundDuchy, clearingId, building, pre)))
+            {
+                _activeHandCardId = null;
+                _mode = InteractionMode.None;
+            }
+            _selected = clearingId;
+            return;
+        }
+        var cards = duchy.Hand.Where(x => !duchy.RevealedCardIds.Contains(x.Id) && x.Matches(c.Suit)).ToList();
+        _selected = clearingId;
+        _pendingCardChoice = new PendingCardChoicePrompt(
+            PendingCardPurpose.DuchyBuild,
+            $"Chọn lá bài lộ để xây {building}",
+            $"Chọn 1 lá bài chưa lộ khớp chất Bãi #{clearingId} ({c.Suit}) để lộ xây {building} (lá bài sẽ trả về tay cuối lượt):",
+            cards,
+            ActionVerb: "Lộ lá này",
+            ClearingId: clearingId,
+            Building: building);
+    }
+
+    private void HandleDuchyDigAtClearing(int clearingId)
+    {
+        if (Engine is null || !Engine.Board.TryGet(clearingId, out var c)) return;
+        var duchy = Engine.State.Duchy;
+        if (!UndergroundDuchyLogic.GetValidDigClearings(Engine).Contains(clearingId) || duchy.ActionsRemaining <= 0)
+        {
+            Session.Apply(new DigAction(FactionId.UndergroundDuchy, clearingId, _activeHandCardId));
+            return;
+        }
+        if (_activeHandCardId is int pre &&
+            duchy.Hand.Any(x => x.Id == pre && !duchy.RevealedCardIds.Contains(x.Id) && x.Matches(c.Suit)))
+        {
+            if (Session.Apply(new DigAction(FactionId.UndergroundDuchy, clearingId, pre)))
+            {
+                _activeHandCardId = null;
+                _mode = InteractionMode.None;
+            }
+            _selected = clearingId;
+            return;
+        }
+        var cards = duchy.Hand.Where(x => !duchy.RevealedCardIds.Contains(x.Id) && x.Matches(c.Suit)).ToList();
+        _selected = clearingId;
+        _pendingCardChoice = new PendingCardChoicePrompt(
+            PendingCardPurpose.DuchyDig,
+            "Chọn lá bài bỏ để Đào Hầm (Dig)",
+            $"Chọn 1 lá bài chưa lộ khớp chất Bãi #{clearingId} ({c.Suit}) để bỏ, đặt Tunnel và đưa quân từ Burrow lên:",
+            cards,
+            ActionVerb: "Bỏ để Đào hầm",
+            ClearingId: clearingId);
+    }
+
+    private void ActivateDuchyMinisterFromRack(MinisterId ministerId)
+    {
+        if (Engine is null) return;
+        var duchy = Engine.State.Duchy;
+        _choosingMayorCopy = false;
+
+        if (ministerId == MinisterId.Mayor)
+        {
+            var copyable = duchy.SwayedMinisters
+                .Where(m => m != MinisterId.Mayor &&
+                            MinisterCatalog.Get(m).Rank != MinisterRank.Lord &&
+                            (m != MinisterId.Banker || duchy.Hand.Any(c => !duchy.RevealedCardIds.Contains(c.Id))))
+                .ToList();
+            if (copyable.Count == 1)
+            {
+                ConfirmMayorCopyFromTray(copyable[0]);
+            }
+            else if (copyable.Count > 1)
+            {
+                _choosingMayorCopy = true;
+            }
+            return;
+        }
+
+        if (ministerId == MinisterId.Banker)
+        {
+            var unrevealed = duchy.Hand.Where(c => !duchy.RevealedCardIds.Contains(c.Id)).ToList();
+            if (unrevealed.Count == 0) return;
+            _pendingCardChoice = new PendingCardChoicePrompt(
+                PendingCardPurpose.DuchyBanker,
+                "Bộ trưởng Banker (+1 VP)",
+                "Chọn 1 lá bài chưa lộ trên tay để bỏ và ghi +1 điểm chiến thắng:",
+                unrevealed,
+                ActionVerb: "Bỏ lấy +1 VP");
+            return;
+        }
+
+        if (Session.Apply(new UseMinisterAction(FactionId.UndergroundDuchy, ministerId)))
+        {
+            if (ministerId == MinisterId.Foremole) SetMode(InteractionMode.Build);
+            else if (ministerId == MinisterId.Captain) SetMode(InteractionMode.Battle);
+            else if (ministerId == MinisterId.Marshal) SetMode(InteractionMode.Move);
+        }
+    }
+
+    private void ConfirmMayorCopyFromTray(MinisterId copiedId)
+    {
+        if (Engine is null) return;
+        _choosingMayorCopy = false;
+        if (copiedId == MinisterId.Banker)
+        {
+            var unrevealed = Engine.State.Duchy.Hand.Where(c => !Engine.State.Duchy.RevealedCardIds.Contains(c.Id)).ToList();
+            if (unrevealed.Count == 0) return;
+            _pendingCardChoice = new PendingCardChoicePrompt(
+                PendingCardPurpose.DuchyMayorBanker,
+                "Mayor sao chép Banker (+1 VP)",
+                "Chọn 1 lá bài chưa lộ trên tay để bỏ và ghi +1 điểm chiến thắng:",
+                unrevealed,
+                ActionVerb: "Bỏ lấy +1 VP");
+            return;
+        }
+
+        if (Session.Apply(new UseMinisterAction(FactionId.UndergroundDuchy, MinisterId.Mayor, null, copiedId)))
+        {
+            if (copiedId == MinisterId.Foremole) SetMode(InteractionMode.Build);
+            else if (copiedId == MinisterId.Captain) SetMode(InteractionMode.Battle);
+            else if (copiedId == MinisterId.Marshal) SetMode(InteractionMode.Move);
+        }
+    }
+
+    private void PromptCorvidRecruitCard()
+    {
+        if (Engine is null) return;
+        var corvid = Engine.State.Corvid;
+        if (corvid.RecruitedThisTurn || corvid.WarriorSupply <= 0 || corvid.Hand.Count == 0) return;
+
+        if (_activeHandCardId is int pre && corvid.Hand.FirstOrDefault(c => c.Id == pre) is Card preCard && preCard.Suit != Suit.Bird)
+        {
+            int? cid = Engine.Board.Clearings.FirstOrDefault(cl => cl.Suit == preCard.Suit)?.Id;
+            if (Session.Apply(new RecruitAction(FactionId.CorvidConspiracy, cid, preCard.Id)))
+                _activeHandCardId = null;
+            return;
+        }
+
+        _pendingCardChoice = new PendingCardChoicePrompt(
+            PendingCardPurpose.CorvidRecruit,
+            "Tuyển quân Tộc Quạ (Recruit)",
+            "Chọn 1 lá bài trên tay để bỏ và đặt 1 quân Quạ vào mọi bãi trống cùng chất:",
+            corvid.Hand,
+            ActionVerb: "Bỏ để Tuyển quân",
+            AskTargetSuitForBird: corvid.Hand.Any(c => c.Suit == Suit.Bird));
+    }
+
+    private void HandleCorvidRecruitAtClearing(int clearingId)
+    {
+        if (Engine is null || !Engine.Board.TryGet(clearingId, out var c)) return;
+        var corvid = Engine.State.Corvid;
+        if (_activeHandCardId is int pre && corvid.Hand.Any(x => x.Id == pre && x.Matches(c.Suit)))
+        {
+            if (Session.Apply(new RecruitAction(FactionId.CorvidConspiracy, clearingId, pre)))
+            {
+                _activeHandCardId = null;
+                _mode = InteractionMode.None;
+            }
+            _selected = clearingId;
+            return;
+        }
+        var cards = corvid.Hand.Where(x => x.Matches(c.Suit)).ToList();
+        if (cards.Count == 0)
+        {
+            Session.Apply(new RecruitAction(FactionId.CorvidConspiracy, clearingId, null));
+            return;
+        }
+        _selected = clearingId;
+        _pendingCardChoice = new PendingCardChoicePrompt(
+            PendingCardPurpose.CorvidRecruit,
+            "Tuyển quân Tộc Quạ",
+            $"Chọn 1 lá bài khớp chất {c.Suit} để bỏ và đặt 1 quân Quạ vào mọi bãi chất {c.Suit}:",
+            cards,
+            ActionVerb: "Bỏ để Tuyển quân",
+            ClearingId: clearingId);
+    }
+
+    private void HandleHundredsInciteMobAtClearing(int clearingId)
+    {
+        if (Engine is null || !Engine.Board.TryGet(clearingId, out var c)) return;
+        var hundreds = Engine.State.Hundreds;
+        if (c.Presence(FactionId.LordOfTheHundreds) <= 0 || c.HasToken(FactionId.LordOfTheHundreds, TokenType.Mob) || hundreds.MobSupply <= 0)
+        {
+            Session.Apply(new InciteMobAction(FactionId.LordOfTheHundreds, clearingId, _activeHandCardId));
+            return;
+        }
+        if (_activeHandCardId is int pre && hundreds.Hand.Any(x => x.Id == pre && x.Matches(c.Suit)))
+        {
+            if (Session.Apply(new InciteMobAction(FactionId.LordOfTheHundreds, clearingId, pre)))
+                _activeHandCardId = null;
+            _selected = clearingId;
+            return;
+        }
+        var cards = hundreds.Hand.Where(x => x.Matches(c.Suit)).ToList();
+        if (cards.Count == 0)
+        {
+            Session.Apply(new InciteMobAction(FactionId.LordOfTheHundreds, clearingId, null));
+            return;
+        }
+        _selected = clearingId;
+        _pendingCardChoice = new PendingCardChoicePrompt(
+            PendingCardPurpose.HundredsInciteMob,
+            "Kích động Đám đông (Incite Mob)",
+            $"Chọn 1 lá bài khớp chất Bãi #{clearingId} ({c.Suit}) để bỏ và đặt token Mob:",
+            cards,
+            ActionVerb: "Bỏ đặt Mob",
+            ClearingId: clearingId);
+    }
+
+    private void HandleLizardBuildGardenAtClearing(int clearingId)
+    {
+        if (Engine is null || !Engine.Board.TryGet(clearingId, out var c)) return;
+        var lizard = Engine.State.Lizard;
+        var cards = lizard.Hand.Where(x => !lizard.RevealedCardIds.Contains(x.Id) && x.Suit == c.Suit).ToList();
+        if (!Engine.Board.Rules(FactionId.LizardCult, clearingId) || c.FreeSlots <= 0 ||
+            lizard.GardensPlaced[c.Suit] >= LizardState.MaxGardensPerSuit || cards.Count == 0)
+        {
+            Session.Apply(new BuildAction(FactionId.LizardCult, clearingId, BuildingType.Garden, _activeHandCardId));
+            return;
+        }
+        if (_activeHandCardId is int pre && cards.Any(x => x.Id == pre))
+        {
+            if (Session.Apply(new BuildAction(FactionId.LizardCult, clearingId, BuildingType.Garden, pre)))
+                _activeHandCardId = null;
+            _selected = clearingId;
+            return;
+        }
+        _selected = clearingId;
+        _pendingCardChoice = new PendingCardChoicePrompt(
+            PendingCardPurpose.LizardBuildGarden,
+            "Lộ bài xây Khu Vườn (Garden)",
+            $"Chọn 1 lá bài đúng chất {c.Suit} chưa lộ để xây Garden tại Bãi #{clearingId}:",
+            cards,
+            ActionVerb: "Lộ xây Garden",
+            ClearingId: clearingId);
+    }
+
+    private void HandleLizardRecruitAtClearing(int clearingId)
+    {
+        if (Engine is null || !Engine.Board.TryGet(clearingId, out var c)) return;
+        var lizard = Engine.State.Lizard;
+        var cards = lizard.Hand.Where(x => !lizard.RevealedCardIds.Contains(x.Id) && x.Suit == c.Suit).ToList();
+        if (lizard.WarriorSupply <= 0 || c.IsLockedBySnareFor(FactionId.LizardCult) || cards.Count == 0)
+        {
+            Session.Apply(new RecruitAction(FactionId.LizardCult, clearingId, _activeHandCardId));
+            return;
+        }
+        if (_activeHandCardId is int pre && cards.Any(x => x.Id == pre))
+        {
+            if (Session.Apply(new RecruitAction(FactionId.LizardCult, clearingId, pre)))
+                _activeHandCardId = null;
+            _selected = clearingId;
+            return;
+        }
+        _selected = clearingId;
+        _pendingCardChoice = new PendingCardChoicePrompt(
+            PendingCardPurpose.LizardRecruit,
+            "Lộ bài tuyển Chiến binh Thằn Lằn",
+            $"Chọn 1 lá bài đúng chất {c.Suit} chưa lộ để đặt +1 quân Thằn Lằn tại Bãi #{clearingId}:",
+            cards,
+            ActionVerb: "Lộ để Tuyển quân",
+            ClearingId: clearingId);
     }
 
     private void InstantRecruit()
@@ -1022,12 +1731,18 @@
     private async Task EndPhase()
     {
         if (Engine is null) return;
+        if (NeedsEveningExcessDiscard) return;
         var prevTurn = Engine.CurrentTurn;
         if (Session.Apply(new EndPhaseAction(Engine.CurrentTurn)))
         {
             _mode = InteractionMode.None;
             _selected = null;
             _activeHandCardId = null;
+            _pendingMove = null;
+            _pendingPlacePlotClearingId = null;
+            _pendingExpose = null;
+            _pendingCardChoice = null;
+            _choosingMayorCopy = false;
             if (Engine.CurrentTurn != prevTurn)
             {
                 SyncDefaultsForTurn();
@@ -1052,23 +1767,26 @@
             case DecreeColumn.Move:
                 if (_selected is int fromId && fromId != clearingId)
                 {
-                    int maxW = Engine.Board.TryGet(fromId, out var src) ? src.Warriors[bird] : _moveCount;
-                    int count = Math.Clamp(_moveCount, 1, Math.Max(1, maxW));
-                    if (Session.Apply(new MoveAction(bird, fromId, clearingId, count)))
+                    if (EyrieDynastyLogic.GetValidCurrentStepClearings(Engine, fromId, 1).Contains(clearingId) &&
+                        TryOpenMoveCountPrompt(bird, fromId, clearingId))
                     {
-                        _selected = null;
+                        // Mở khung chọn số lượng quân di chuyển Hình 11 cho Tộc Chim
                     }
                     else if (EyrieDynastyLogic.GetValidMoveOrigins(Engine).Contains(clearingId))
                     {
                         _selected = clearingId;
-                        _moveCount = Math.Clamp(_moveCount, 1, Engine.Map[clearingId].Warriors[bird]);
+                        _moveCount = Engine.Map[clearingId].Warriors[bird];
+                    }
+                    else
+                    {
+                        Session.Apply(new MoveAction(bird, fromId, clearingId, 1));
                     }
                 }
                 else
                 {
                     _selected = _selected == clearingId ? null : clearingId;
                     if (_selected is int origin && Engine.Board.TryGet(origin, out var node) && node.Warriors[bird] > 0)
-                        _moveCount = Math.Clamp(_moveCount, 1, node.Warriors[bird]);
+                        _moveCount = node.Warriors[bird];
                 }
                 break;
 
@@ -1087,6 +1805,7 @@
     private void CancelBirdSelection()
     {
         _selected = null;
+        _pendingMove = null;
         _mode = InteractionMode.None;
     }
 
@@ -1102,6 +1821,11 @@
             _mode = InteractionMode.None;
             _selected = null;
             _activeHandCardId = null;
+            _pendingMove = null;
+            _pendingPlacePlotClearingId = null;
+            _pendingExpose = null;
+            _pendingCardChoice = null;
+            _choosingMayorCopy = false;
             if (turnFactionChanged && Session.IsOnlineRoom && LocalOwnedFactions.Contains(Engine.CurrentTurn))
             {
                 _pinnedMyFaction = Engine.CurrentTurn;
@@ -1145,11 +1869,11 @@
             _duchyPopup = DuchyPopupKind.None;
     }
 
-    private void UseMinister(MinisterId minister) =>
-        Session.Apply(new UseMinisterAction(FactionId.UndergroundDuchy, minister));
-
-    private void UseDuchyMinisterFull((MinisterId Minister, int? CardId, MinisterId? Copied) args) =>
-        Session.Apply(new UseMinisterAction(FactionId.UndergroundDuchy, args.Minister, args.CardId, args.Copied));
+    private void UseMinister(MinisterId minister)
+    {
+        CloseBoard();
+        ActivateDuchyMinisterFromRack(minister);
+    }
 
     private void SelectMood(MoodType mood) =>
         Session.Apply(new SelectMoodAction(FactionId.LordOfTheHundreds, mood));
@@ -1246,20 +1970,6 @@
     private void CorvidExert() =>
         Session.Apply(new ExertAction(FactionId.CorvidConspiracy));
 
-    private void CorvidRecruitWithCard((int CardId, int? ClearingId) args)
-    {
-        if (Session.Apply(new RecruitAction(FactionId.CorvidConspiracy, args.ClearingId, args.CardId)))
-            _activeHandCardId = null;
-    }
-
-    private void ExposeAtClearing(int clearingId)
-    {
-        if (Engine is null) return;
-        var me = Engine.CurrentTurn;
-        var cardId = _activeHandCardId ?? FindMatchingHandCardId(me, clearingId) ?? -1;
-        Session.Apply(new ExposePlotAction(me, clearingId, _selectedPlotType, cardId));
-    }
-
     private CombatSessionState? ActiveCombat
     {
         get
@@ -1342,6 +2052,21 @@
                 return $"Đang chờ {Engine.State.GetSeatDisplayLabel(pNum)} thực hiện lượt đi…";
             }
 
+            if (NeedsEveningExcessDiscard)
+                return $"Vượt giới hạn bài trên tay ({Engine.State.Factions[Engine.CurrentTurn].Hand.Count}/{GameState.HandLimit}) — hãy chọn lá bài muốn bỏ!";
+
+            if (_pendingMove is not null)
+                return "Chọn số lượng quân muốn di chuyển rồi bấm Move.";
+
+            if (_pendingPlacePlotClearingId is int pCid)
+                return $"Chọn loại Âm mưu (Plot) để đặt úp tại Bãi #{pCid}.";
+
+            if (_pendingExpose is { } pExp)
+                return $"Phán đoán (Exposure): chọn loại Âm mưu của Tộc Quạ tại Bãi #{pExp.ClearingId}.";
+
+            if (_pendingCardChoice is { } pCard)
+                return pCard.Title;
+
             if (Engine.CurrentTurn == FactionId.EyrieDynasty && Engine.CurrentPhase == TurnPhase.Birdsong)
             {
                 if (Engine.State.Eyrie.NeedsLeaderSelection)
@@ -1356,7 +2081,7 @@
                 {
                     DecreeColumn.Recruit => $"Chọn bãi có tổ Roost (khớp chất {card.Card.Suit}) để tuyển quân.",
                     DecreeColumn.Move when _selected is null => $"Chọn bãi xuất phát có quân Chim (khớp chất {card.Card.Suit}) để di chuyển.",
-                    DecreeColumn.Move => $"Chọn bãi kề đang sáng xanh để di chuyển {_moveCount} quân Chim.",
+                    DecreeColumn.Move => "Chọn bãi kề đang sáng xanh để chọn số quân Chim di chuyển.",
                     DecreeColumn.Battle => $"Chọn bãi có quân địch (khớp chất {card.Card.Suit}) để giao tranh.",
                     DecreeColumn.Build => $"Chọn bãi bạn kiểm soát chưa có tổ (khớp chất {card.Card.Suit}) để xây Roost.",
                     _ => $"Decree: {Engine.State.Eyrie.CursorColumn} ({card.Card.Suit})"
@@ -1371,27 +2096,27 @@
             return _mode switch
             {
                 InteractionMode.Move when _selected is null => "Chọn bãi xuất phát (hoặc Burrow nếu là Chuột Chũi).",
-                InteractionMode.Move => $"Chọn điểm đích để di chuyển {_moveCount} quân.",
+                InteractionMode.Move => "Chọn điểm đích đang sáng xanh để chọn số lượng quân di chuyển.",
                 InteractionMode.Battle => "Chọn bãi trống có quân địch để tấn công.",
                 InteractionMode.Build => "Chọn bãi trống bạn kiểm soát để xây.",
                 InteractionMode.Recruit => "Chọn bãi trống để tuyển quân.",
-                InteractionMode.Dig => "Chọn bãi trống chưa có Tunnel để đào hầm & đưa quân từ Burrow lên.",
-                InteractionMode.InciteMob => "Chọn bãi trống có quân Chuột Lửa để bỏ bài đặt token Mob.",
+                InteractionMode.Dig => "Chọn bãi trống chưa có Tunnel để chọn bài bỏ & đào hầm.",
+                InteractionMode.InciteMob => "Chọn bãi trống có quân Chuột Lửa để chọn bài bỏ & đặt token Mob.",
                 InteractionMode.Anoint => "Chọn bãi trống có quân Chuột Lửa để phong làm Warlord mới.",
-                InteractionMode.PlacePlot => $"Chọn bãi trống có quân Quạ để đặt Plot {_selectedPlotType} úp mặt.",
+                InteractionMode.PlacePlot => $"Chọn bãi trống có ít nhất {CorvidConspiracyLogic.GetNextPlotWarriorCost(Engine.State.Corvid)} quân Quạ để mở bảng đặt Âm mưu.",
                 InteractionMode.FlipPlot => "Chọn bãi có Plot úp mặt & quân Quạ để lật ngửa.",
                 InteractionMode.Trick when _selected is null => "Chọn bãi có Plot thứ nhất để tráo.",
                 InteractionMode.Trick => "Chọn bãi có Plot thứ hai (cùng úp hoặc cùng ngửa).",
-                InteractionMode.ExposePlot => $"Chọn bãi có Plot úp mặt để đoán {_selectedPlotType}.",
+                InteractionMode.ExposePlot => "Phán đoán (Exposure): chọn bãi sáng xanh có Plot úp của Quạ để chọn bài & đoán loại Plot.",
                 InteractionMode.Crusade when _selected is null => "Chọn bãi Outcast có quân Thằn Lằn để khởi phát Crusade.",
-                InteractionMode.Crusade => "Click lại chính bãi đó để đánh tại chỗ, hoặc click bãi kề để hành quân Crusade.",
+                InteractionMode.Crusade => "Click lại chính bãi đó để đánh tại chỗ, hoặc click bãi kề để chọn số quân hành quân Crusade.",
                 InteractionMode.Convert => "Chọn bãi Outcast có quân địch để cải đạo thành quân Thằn Lằn.",
                 InteractionMode.Sanctify => "Chọn bãi Outcast có công trình địch để thánh hoá thành Garden.",
                 InteractionMode.HawksForHire => "Chọn lá bài Chim (Bird) để bỏ và nhận thêm +1 Action.",
-                InteractionMode.Overwork => "Chọn bãi có Sawmill (đang sáng xanh) để bỏ bài đặt +1 mảnh gỗ.",
+                InteractionMode.Overwork => "Chọn bãi có Sawmill (đang sáng xanh) để chọn bài bỏ & đặt +1 mảnh gỗ.",
                 InteractionMode.CraftedBattle => "Command Warren: chọn bãi trống có quân của bạn để tấn công miễn phí.",
                 InteractionMode.CraftedMove when _selected is null => "Cobbler: chọn bãi xuất phát để di chuyển miễn phí.",
-                InteractionMode.CraftedMove => $"Cobbler: chọn bãi đích kề để di chuyển {_moveCount} quân.",
+                InteractionMode.CraftedMove => "Cobbler: chọn bãi đích kề để chọn số lượng quân di chuyển.",
                 _ => Engine.CurrentPhase switch
                 {
                     TurnPhase.Birdsong => "Pha Birdsong — bấm nút lớn góc phải dưới để sang Daylight.",

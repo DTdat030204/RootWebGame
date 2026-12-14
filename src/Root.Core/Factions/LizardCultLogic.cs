@@ -266,7 +266,9 @@ public sealed class LizardCultLogic : IFactionLogic
             return ActionResult.Fail($"Đã xây tối đa {LizardState.MaxGardensPerSuit} Garden chất {c.Suit}.");
 
         // Luật Thằn Lằn: bài Bird KHÔNG phải wild cho các nghi thức lộ bài theo chất!
-        var card = lizard.Hand.FirstOrDefault(x => !lizard.RevealedCardIds.Contains(x.Id) && x.Suit == c.Suit);
+        var card = b.CardId.HasValue
+            ? lizard.Hand.FirstOrDefault(x => x.Id == b.CardId.Value && !lizard.RevealedCardIds.Contains(x.Id) && x.Suit == c.Suit)
+            : lizard.Hand.FirstOrDefault(x => !lizard.RevealedCardIds.Contains(x.Id) && x.Suit == c.Suit);
         if (card is null)
             return ActionResult.Fail($"Cần lộ 1 lá bài đúng chất {c.Suit} (không dùng bài Bird) chưa lộ trong lượt để xây Garden.");
 
@@ -275,6 +277,7 @@ public sealed class LizardCultLogic : IFactionLogic
         lizard.GardensPlaced[c.Suit]++;
 
         engine.AddLog($"Tộc Thằn Lằn: lộ {card.Name} xây Garden ({c.Suit}) tại bãi {c.Id}.");
+        engine.PublishEvent(new PublicRevealEvent(engine.State.AnnouncePublicCard(Id, card, PublicRevealKind.CardRevealed, $"Lộ bài xây Garden tại bãi #{c.Id}")));
         engine.PublishEvent(new LizardRitualPerformedEvent("BuildGarden", c.Id, 0, 0));
         return ActionResult.Ok();
     }
@@ -300,6 +303,7 @@ public sealed class LizardCultLogic : IFactionLogic
         lizard.WarriorSupply--;
 
         engine.AddLog($"Tộc Thằn Lằn: lộ {card.Name} tuyển 1 quân tại bãi {c.Id} ({c.Suit}).");
+        engine.PublishEvent(new PublicRevealEvent(engine.State.AnnouncePublicCard(Id, card, PublicRevealKind.CardRevealed, $"Lộ bài tuyển quân tại bãi #{c.Id}")));
         engine.PublishEvent(new LizardRitualPerformedEvent("Recruit", c.Id, 0, 0));
         return ActionResult.Ok();
     }
@@ -320,6 +324,7 @@ public sealed class LizardCultLogic : IFactionLogic
         lizard.Acolytes++;
 
         engine.AddLog($"Tộc Thằn Lằn (Sacrifice): lộ {card.Name} hiến tế 1 chiến binh sang hộp Acolytes (tổng {lizard.Acolytes}).");
+        engine.PublishEvent(new PublicRevealEvent(engine.State.AnnouncePublicCard(Id, card, PublicRevealKind.CardRevealed, "Nghi thức Sacrifice (+1 Acolyte)")));
         engine.PublishEvent(new AcolytesGainedEvent(1, lizard.Acolytes, "Sacrifice"));
         engine.PublishEvent(new LizardRitualPerformedEvent("Sacrifice", null, 0, 0));
         return ActionResult.Ok();
@@ -346,6 +351,7 @@ public sealed class LizardCultLogic : IFactionLogic
         lizard.VictoryPoints += vp;
 
         engine.AddLog($"Tộc Thằn Lằn (Score Gardens): bỏ {card.Name} ghi +{vp} VP từ {gardens} Garden ({card.Suit}).");
+        engine.PublishEvent(new PublicRevealEvent(engine.State.AnnouncePublicCard(Id, card, PublicRevealKind.CardPlayed, $"Score Gardens (+{vp} VP)")));
         engine.PublishEvent(new LizardRitualPerformedEvent("ScoreGardens", null, 0, vp));
         return ActionResult.Ok();
     }
