@@ -784,7 +784,9 @@ function buildRiverAndLake(scene) {
             uvs.push(0, v, 1, v);
             if (i < pts.length - 1) {
                 const a = i * 2, b = i * 2 + 1, c = i * 2 + 2, d = i * 2 + 3;
-                indices.push(a, b, c, b, d, c);
+                // Đảo thứ tự đỉnh (a, c, b) và (b, c, d) để vector pháp tuyến hướng thẳng lên trời (+Y),
+                // không bị WebGL backface-culling ẩn mất mặt sông!
+                indices.push(a, c, b, b, c, d);
             }
         }
         const geo = new THREE.BufferGeometry();
@@ -802,18 +804,25 @@ function buildRiverAndLake(scene) {
         color: 0x3b8698,
         emissive: 0x0a222b,
         roughness: 0.24,
-        metalness: 0.18
+        metalness: 0.18,
+        side: THREE.DoubleSide
     });
     const lakeWaterMat = new THREE.MeshStandardMaterial({
         color: 0x3b8698,
         emissive: 0x0a222b,
         roughness: 0.26,
-        metalness: 0.18
+        metalness: 0.18,
+        side: THREE.DoubleSide
     });
     ctx.waterMaterials.push(riverWaterMat, lakeWaterMat);
 
-    // Lòng bờ cát/đất ẩm hai bên bờ + lòng sông sâu + mặt nước trong xanh + lớp sóng bọt chảy động trên mặt sông
-    buildRibbon(samples, 0.78, -0.022, new THREE.MeshStandardMaterial({ color: 0x867252, roughness: 0.96 }));
+    // Lòng bờ cát/đất ẩm hai bên bờ + mặt nước sông trong xanh + lớp sóng bọt chảy động trên mặt sông
+    const bankSandMat = new THREE.MeshStandardMaterial({
+        color: 0x867252,
+        roughness: 0.96,
+        side: THREE.DoubleSide
+    });
+    buildRibbon(samples, 0.78, -0.024, bankSandMat);
     buildRibbon(samples, 0.56, 0.002, riverWaterMat);
 
     const flowTex = makeRiverFlowTexture();
@@ -823,18 +832,20 @@ function buildRiverAndLake(scene) {
         color: 0xe8fbff,
         transparent: true,
         opacity: 0.62,
-        depthWrite: false
+        depthWrite: false,
+        side: THREE.DoubleSide
     });
-    buildRibbon(samples, 0.52, 0.008, flowMat, 3.0);
+    buildRibbon(samples, 0.52, 0.009, flowMat, 3.0);
 
-    // Đá cuội & khóm sậy nhỏ rải tự nhiên dọc hai bên bờ sông (tránh chỗ đường cắt qua)
+    // Đá cuội rải tự nhiên dọc hai bên bờ sông (dừng trước cửa hồ để không có đá nổi trên mặt hồ)
     let rSeed = 6153;
     const rRand = () => (rSeed = (rSeed * 16807) % 2147483647) / 2147483647;
     const bankRockGeo = new THREE.DodecahedronGeometry(1, 0);
     const bankRockMat = new THREE.MeshStandardMaterial({ color: 0x7d7a72, roughness: 0.88, flatShading: true });
     const bankRocks = [];
     const dummy = new THREE.Object3D();
-    for (let i = 6; i < samples.length - 8; i += 3) {
+    const lakePos = toWorld(-9.5, 90);
+    for (let i = 6; i < samples.length - 14; i += 3) {
         if (rRand() > 0.58) continue;
         const p = samples[i];
         const tng = new THREE.Vector3().subVectors(samples[i + 1], samples[i - 1]).normalize();
@@ -842,6 +853,9 @@ function buildRiverAndLake(scene) {
         const sideSign = rRand() < 0.5 ? -1 : 1;
         const offset = (0.58 + rRand() * 0.22) * sideSign;
         const rp = p.clone().addScaledVector(nrm, offset);
+        const rdx = (rp.x - lakePos.x) / 5.75;
+        const rdz = (rp.z - lakePos.z) / 4.45;
+        if (rdx * rdx + rdz * rdz < 1.0) continue;
         const sx = 0.09 + rRand() * 0.11;
         const sy = 0.05 + rRand() * 0.07;
         const sz = 0.08 + rRand() * 0.11;
@@ -859,14 +873,22 @@ function buildRiverAndLake(scene) {
         scene.add(rockInst);
     }
 
-    // Hồ nước ở góc Tây-Nam + vòng sóng lan nhẹ nơi cửa sông đổ vào hồ
-    const lakePos = toWorld(-4, 88);
+    // Hồ nước ở góc Tây-Nam (đặt lùi nhẹ ra ngoài Bãi 3 để Bãi 3 nằm khô ráo sát bờ hồ và không có cây mọc dưới mặt hồ)
+    const lakeBank = new THREE.Mesh(
+        new THREE.CircleGeometry(4.95, 36),
+        bankSandMat);
+    lakeBank.rotation.x = -Math.PI / 2;
+    lakeBank.position.copy(lakePos).setY(-0.025);
+    lakeBank.scale.set(1.18, 0.90, 1);
+    lakeBank.receiveShadow = true;
+    scene.add(lakeBank);
+
     const lake = new THREE.Mesh(
-        new THREE.CircleGeometry(4.8, 36),
+        new THREE.CircleGeometry(4.65, 36),
         lakeWaterMat);
     lake.rotation.x = -Math.PI / 2;
-    lake.position.copy(lakePos).setY(-0.002);
-    lake.scale.set(1.25, 0.92, 1);
+    lake.position.copy(lakePos).setY(0.001);
+    lake.scale.set(1.18, 0.90, 1);
     lake.receiveShadow = true;
     scene.add(lake);
 
@@ -877,7 +899,7 @@ function buildRiverAndLake(scene) {
         side: THREE.DoubleSide,
         depthWrite: false
     });
-    const mouthPos = samples[Math.min(samples.length - 1, 142)].clone();
+    const mouthPos = samples[Math.min(samples.length - 1, 150)].clone();
     const rippleRings = [];
     for (let k = 0; k < 3; k++) {
         const rMesh = new THREE.Mesh(new THREE.RingGeometry(0.32, 0.39, 28), rippleRingMat.clone());
@@ -940,7 +962,7 @@ function buildRoadsWithPebblesAndBridges(scene, positions, map, riverPoints) {
             }
 
             const hasRiverCrossing = bestRiverDist < 0.52 && bestRiverT > 0.08 && bestRiverT < 0.92;
-            const bridgeHalfSpanT = Math.min(0.24, 0.72 / Math.max(1.5, len));
+            const bridgeHalfSpanT = Math.min(0.24, 0.56 / Math.max(1.5, len));
 
             if (hasRiverCrossing) {
                 const t1 = Math.max(0.02, bestRiverT - bridgeHalfSpanT);
@@ -1421,8 +1443,11 @@ function plantInstancedWoodland(positions, map, riverPoints = []) {
             if (dz > 0 && dz < n.safeRadius + 0.85 && Math.abs(x - n.pos.x) < n.safeRadius * 0.88) return false;
         }
         if (segs.some(([a, b]) => distToSegment(p, a, b) < 0.64)) return false;
-        if (riverPoints.some(rp => rp.distanceTo(p) < 0.96)) return false;
-        if (p.x < -7.5 && p.z > 5.0) return false; // chừa khoảng mặt hồ Tây-Nam
+        if (riverPoints.some(rp => rp.distanceTo(p) < 0.98)) return false;
+        // Chừa trọn vùng elip mặt hồ Tây-Nam để không có cây nào mọc trong lòng hồ
+        const ldx = (x - (-13.09)) / 5.95;
+        const ldz = (z - 8.80) / 4.65;
+        if (ldx * ldx + ldz * ldz < 1.0) return false;
 
         // Ở rìa phía Nam (+Z sát camera), giữ cây thấp hơn để không chắn góc nhìn xiên từ Nam lên Bắc
         const southDampen = z > 11.5 ? 0.68 : 1.0;
@@ -2775,7 +2800,9 @@ function buildWoodlandWildlife(scene, positions, map, riverData, plantedTreeSpot
 
     const isSafeMeadowPoint = (x, z) => {
         if (x < -14.2 || x > 10.6 || z < -9.5 || z > 9.4) return false;
-        if (x < -7.0 && z > 4.6) return false; // tránh mặt hồ Tây-Nam
+        const rldx = (x - (-13.09)) / 6.3;
+        const rldz = (z - 8.80) / 4.9;
+        if (rldx * rldx + rldz * rldz < 1.0) return false; // tránh trọn mặt hồ Tây-Nam
         const pt = _fishPos.set(x, 0, z);
         for (const cn of clearingNodes) {
             if (cn.pos && cn.pos.distanceTo(pt) < cn.safeR) return false;
