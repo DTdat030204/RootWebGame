@@ -160,7 +160,7 @@ const PHASE_ATMOSPHERES = {
         dawnWeight: 1.0,
         nightWeight: 0.0
     },
-    Daylight: {
+        Daylight: {
         bgColor: 0x233620,
         fogColor: 0x273d23,
         fogNear: 46,
@@ -174,8 +174,8 @@ const PHASE_ATMOSPHERES = {
         rimColor: 0xcfe4ff,
         rimIntensity: 0.20,
         rimPos: [16, 18, -10],
-        waterColor: 0x486b73,
-        waterEmissive: 0x061217,
+        waterColor: 0x3b8698,
+        waterEmissive: 0x0a222b,
         dawnWeight: 0.0,
         nightWeight: 0.0
     },
@@ -295,6 +295,9 @@ export async function initBoard(host, map, dotnetRef) {
         plotSpriteCache: new Map(),
         suitMaterials: new Map(),
         ruinMaterial: null,
+        riverFlowTex: null,
+        lakeRippleTex: null,
+        wildlife: null,
         disposers: []
     };
 
@@ -393,6 +396,7 @@ export async function initBoard(host, map, dotnetRef) {
         }
 
         updateAtmosphere(dt, now * 0.001);
+        updateRiverAndWildlife(dt, now * 0.001);
         updateStrategyCamera(dt);
         renderer.render(scene, camera);
     };
@@ -480,6 +484,9 @@ export function disposeBoard() {
     ctx.tokenTemplates.clear();
     ctx.suitMaterials.clear();
     ctx.ruinMaterial = null;
+    ctx.riverFlowTex?.dispose?.();
+    ctx.riverFlowTex = null;
+    ctx.wildlife = null;
     ctx.scene.traverse(o => {
         o.geometry?.dispose?.();
         const mats = Array.isArray(o.material) ? o.material : [o.material];
@@ -574,10 +581,11 @@ function buildBoard(map) {
 
     const positions = new Map(map.clearings.map(c => [c.id, toWorld(c.x, c.y)]));
 
-    // 3. Dòng sông mùa thu uốn lượn + hồ nước góc Tây-Nam
-    const riverPoints = buildRiverAndLake(scene);
+    // 3. Dòng sông uốn lượn chảy xuyên qua giữa bản đồ (cắt ngang qua các con đường) + hiệu ứng nước chảy & hồ nước Tây-Nam
+    const riverData = buildRiverAndLake(scene);
+    const riverPoints = riverData.samples;
 
-    // 4. Đường mòn đất kèm rải sỏi nhỏ dọc giữa/hai bên đường & 2 cây cầu gỗ bắc qua sông
+    // 4. Đường mòn đất kèm rải sỏi nhỏ dọc giữa/hai bên đường & các cây cầu gỗ vòm bắc qua sông
     buildRoadsWithPebblesAndBridges(scene, positions, map, riverPoints);
 
     // Tạo vật liệu fallback sẵn sàng cho icon chất bài (Cáo/Thỏ/Chuột) & ô Tàn tích (Ruin)
@@ -671,36 +679,109 @@ function buildBoard(map) {
 
     // 6. Rừng cây mùa thu/thông + đồi núi thấp bao quanh 4 phía bằng InstancedMesh hiệu năng cao
     buildSurroundingHills();
-    plantInstancedWoodland(positions, map, riverPoints);
+    const plantedTreeSpots = plantInstancedWoodland(positions, map, riverPoints);
 
     // 7. Hiệu ứng khí quyển 3 buổi: Sương sớm & tia nắng Bình minh (Birdsong) + Đèn lửa trại & Đom đóm Ban đêm (Evening)
     buildPhaseAtmosphereProps(scene, riverPoints);
+
+    // 8. Hệ sinh thái rừng sống động: Cá nhỏ bơi theo dòng sông, Chim nhỏ đập cánh bay quanh ngọn cây & Thỏ rừng nhảy trên đồng cỏ
+    buildWoodlandWildlife(scene, positions, map, riverData, plantedTreeSpots);
+}
+
+function makeRiverFlowTexture() {
+    const W = 256, H = 512;
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    const g = canvas.getContext('2d');
+    g.clearRect(0, 0, W, H);
+
+    // Hai dải bọt sóng mảnh sát bờ sông (u gần 0 và u gần 1)
+    for (const bx of [18, W - 18]) {
+        const bankGrad = g.createLinearGradient(bx - 16, 0, bx + 16, 0);
+        bankGrad.addColorStop(0, 'rgba(255, 255, 255, 0)');
+        bankGrad.addColorStop(0.5, 'rgba(225, 248, 255, 0.52)');
+        bankGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        g.fillStyle = bankGrad;
+        g.fillRect(bx - 16, 0, 32, H);
+    }
+
+    // Các vệt gợn nước & bọt trắng lặp tuần hoàn dọc theo chiều chảy V (seamless tại 0 và H)
+    let seed = 8191;
+    const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 64; i++) {
+        const cx = 26 + rand() * (W - 52);
+        const cy = rand() * H;
+        const len = 34 + rand() * 76;
+        const thick = 2.2 + rand() * 3.8;
+        const alpha = 0.20 + rand() * 0.34;
+        const wobble = (rand() - 0.5) * 10;
+
+        for (const offsetY of [-H, 0, H]) {
+            const y0 = cy + offsetY;
+            const grad = g.createLinearGradient(cx, y0 - len * 0.5, cx, y0 + len * 0.5);
+            grad.addColorStop(0, 'rgba(255, 255, 255, 0)');
+            grad.addColorStop(0.35, `rgba(218, 248, 255, ${alpha})`);
+            grad.addColorStop(0.65, `rgba(255, 255, 255, ${alpha * 1.15})`);
+            grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+
+            g.strokeStyle = grad;
+            g.lineWidth = thick;
+            g.lineCap = 'round';
+            g.beginPath();
+            g.moveTo(cx, y0 - len * 0.5);
+            g.quadraticCurveTo(cx + wobble, y0, cx - wobble * 0.4, y0 + len * 0.5);
+            g.stroke();
+        }
+    }
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = THREE.ClampToEdgeWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(1, 1);
+    return tex;
 }
 
 function buildRiverAndLake(scene) {
-    // Tọa độ dòng sông chảy từ rìa Bắc xuống qua giữa bản đồ và đổ ra hồ ở Tây-Nam
+    // Tọa độ dòng sông uốn lượn chảy XUYÊN QUA GIỮA BẢN ĐỒ từ Đông-Bắc xuống Tây-Nam:
+    // Cắt ngang rõ ràng qua 5 con đường (4↔5, 4↔11, 9↔12, 8↔9, 3↔9) và uốn lượn giữa các bãi 11-12-9-8-3-7 trước khi đổ ra hồ!
     const ctrl = [
-        [60, -8], [52, 16], [49, 25], [53, 39],
-        [55, 53], [54, 65], [44, 75], [27, 78],
-        [10, 77], [-8, 84]
+        [75, -14],
+        [72, 4],
+        [70, 16],   // cắt ngang đường 4 ↔ 5
+        [63, 25],   // cắt ngang đường 4 ↔ 11
+        [52, 34],   // uốn qua thung lũng giữa bãi 11 và bãi 12
+        [49, 47],   // cắt ngang đường 9 ↔ 12
+        [46, 61],   // cắt ngang đường 8 ↔ 9
+        [33, 68],   // uốn lượn qua khoảng rừng giữa bãi 9, 8 và 7
+        [22, 69],   // cắt ngang đường 3 ↔ 9
+        [10, 69],   // chảy về phía Bắc bãi 3
+        [-3, 78],   // đổ vào hồ nước Tây-Nam
+        [-12, 88]
     ].map(([x, y]) => toWorld(x, y));
 
     const curve = new THREE.CatmullRomCurve3(ctrl);
-    const samples = curve.getPoints(90);
+    const samples = curve.getPoints(160);
 
-    const buildRibbon = (pts, halfWidth, y, mat) => {
+    const buildRibbon = (pts, halfWidth, y, mat, uvTileLen = 3.2) => {
         const positions = [];
+        const uvs = [];
         const indices = [];
+        let distAcc = 0;
         for (let i = 0; i < pts.length; i++) {
             const p = pts[i];
+            if (i > 0) distAcc += p.distanceTo(pts[i - 1]);
             const tangent = i < pts.length - 1
                 ? new THREE.Vector3().subVectors(pts[i + 1], p).normalize()
                 : new THREE.Vector3().subVectors(p, pts[i - 1]).normalize();
             const normal = new THREE.Vector3(-tangent.z, 0, tangent.x);
-            const wobble = i === 0 || i === pts.length - 1 ? 1.0 : (0.88 + 0.24 * Math.sin(i * 0.55));
+            const wobble = i === 0 || i === pts.length - 1 ? 1.0 : (0.90 + 0.18 * Math.sin(i * 0.34));
             const l = p.clone().addScaledVector(normal, halfWidth * wobble);
             const r = p.clone().addScaledVector(normal, -halfWidth * wobble);
             positions.push(l.x, y, l.z, r.x, y, r.z);
+            const v = distAcc / uvTileLen;
+            uvs.push(0, v, 1, v);
             if (i < pts.length - 1) {
                 const a = i * 2, b = i * 2 + 1, c = i * 2 + 2, d = i * 2 + 3;
                 indices.push(a, b, c, b, d, c);
@@ -708,41 +789,105 @@ function buildRiverAndLake(scene) {
         }
         const geo = new THREE.BufferGeometry();
         geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+        geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
         geo.setIndex(indices);
         geo.computeVertexNormals();
         const mesh = new THREE.Mesh(geo, mat);
         mesh.receiveShadow = true;
         scene.add(mesh);
+        return mesh;
     };
 
     const riverWaterMat = new THREE.MeshStandardMaterial({
-        color: 0x486b73,
-        emissive: 0x061217,
-        roughness: 0.34,
-        metalness: 0.14
+        color: 0x3b8698,
+        emissive: 0x0a222b,
+        roughness: 0.24,
+        metalness: 0.18
     });
     const lakeWaterMat = new THREE.MeshStandardMaterial({
-        color: 0x486b73,
-        emissive: 0x061217,
-        roughness: 0.35,
-        metalness: 0.14
+        color: 0x3b8698,
+        emissive: 0x0a222b,
+        roughness: 0.26,
+        metalness: 0.18
     });
     ctx.waterMaterials.push(riverWaterMat, lakeWaterMat);
 
-    buildRibbon(samples, 0.56, -0.026, new THREE.MeshStandardMaterial({ color: 0x7b6a4e, roughness: 0.98 }));
-    buildRibbon(samples, 0.36, -0.015, riverWaterMat);
+    // Lòng bờ cát/đất ẩm hai bên bờ + lòng sông sâu + mặt nước trong xanh + lớp sóng bọt chảy động trên mặt sông
+    buildRibbon(samples, 0.78, -0.022, new THREE.MeshStandardMaterial({ color: 0x867252, roughness: 0.96 }));
+    buildRibbon(samples, 0.56, 0.002, riverWaterMat);
 
-    // Hồ nước ở góc Tây-Nam
+    const flowTex = makeRiverFlowTexture();
+    ctx.riverFlowTex = flowTex;
+    const flowMat = new THREE.MeshBasicMaterial({
+        map: flowTex,
+        color: 0xe8fbff,
+        transparent: true,
+        opacity: 0.62,
+        depthWrite: false
+    });
+    buildRibbon(samples, 0.52, 0.008, flowMat, 3.0);
+
+    // Đá cuội & khóm sậy nhỏ rải tự nhiên dọc hai bên bờ sông (tránh chỗ đường cắt qua)
+    let rSeed = 6153;
+    const rRand = () => (rSeed = (rSeed * 16807) % 2147483647) / 2147483647;
+    const bankRockGeo = new THREE.DodecahedronGeometry(1, 0);
+    const bankRockMat = new THREE.MeshStandardMaterial({ color: 0x7d7a72, roughness: 0.88, flatShading: true });
+    const bankRocks = [];
+    const dummy = new THREE.Object3D();
+    for (let i = 6; i < samples.length - 8; i += 3) {
+        if (rRand() > 0.58) continue;
+        const p = samples[i];
+        const tng = new THREE.Vector3().subVectors(samples[i + 1], samples[i - 1]).normalize();
+        const nrm = new THREE.Vector3(-tng.z, 0, tng.x);
+        const sideSign = rRand() < 0.5 ? -1 : 1;
+        const offset = (0.58 + rRand() * 0.22) * sideSign;
+        const rp = p.clone().addScaledVector(nrm, offset);
+        const sx = 0.09 + rRand() * 0.11;
+        const sy = 0.05 + rRand() * 0.07;
+        const sz = 0.08 + rRand() * 0.11;
+        dummy.position.set(rp.x, sy * 0.45 - 0.01, rp.z);
+        dummy.rotation.set(rRand() * 0.3, rRand() * Math.PI * 2, rRand() * 0.3);
+        dummy.scale.set(sx, sy, sz);
+        dummy.updateMatrix();
+        bankRocks.push(dummy.matrix.clone());
+    }
+    if (bankRocks.length > 0) {
+        const rockInst = new THREE.InstancedMesh(bankRockGeo, bankRockMat, bankRocks.length);
+        bankRocks.forEach((m, idx) => rockInst.setMatrixAt(idx, m));
+        rockInst.castShadow = true;
+        rockInst.receiveShadow = true;
+        scene.add(rockInst);
+    }
+
+    // Hồ nước ở góc Tây-Nam + vòng sóng lan nhẹ nơi cửa sông đổ vào hồ
+    const lakePos = toWorld(-4, 88);
     const lake = new THREE.Mesh(
-        new THREE.CircleGeometry(4.8, 32),
+        new THREE.CircleGeometry(4.8, 36),
         lakeWaterMat);
     lake.rotation.x = -Math.PI / 2;
-    lake.position.copy(toWorld(-4, 88)).setY(-0.018);
+    lake.position.copy(lakePos).setY(-0.002);
     lake.scale.set(1.25, 0.92, 1);
     lake.receiveShadow = true;
     scene.add(lake);
 
-    return samples;
+    const rippleRingMat = new THREE.MeshBasicMaterial({
+        color: 0xdff8ff,
+        transparent: true,
+        opacity: 0.32,
+        side: THREE.DoubleSide,
+        depthWrite: false
+    });
+    const mouthPos = samples[Math.min(samples.length - 1, 142)].clone();
+    const rippleRings = [];
+    for (let k = 0; k < 3; k++) {
+        const rMesh = new THREE.Mesh(new THREE.RingGeometry(0.32, 0.39, 28), rippleRingMat.clone());
+        rMesh.rotation.x = -Math.PI / 2;
+        rMesh.position.set(mouthPos.x, 0.006, mouthPos.z);
+        scene.add(rMesh);
+        rippleRings.push({ mesh: rMesh, phase: k / 3 });
+    }
+
+    return { curve, samples, rippleRings };
 }
 
 function buildRoadsWithPebblesAndBridges(scene, positions, map, riverPoints) {
@@ -779,34 +924,68 @@ function buildRoadsWithPebblesAndBridges(scene, positions, map, riverPoints) {
             const dir = new THREE.Vector3().subVectors(b, a).normalize();
             const side = new THREE.Vector3(-dir.z, 0, dir.x);
 
-            // Nền đường đất
-            const path = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.032, len), pathMat);
-            path.position.copy(a).add(b).multiplyScalar(0.5);
-            path.position.y = -0.008;
-            path.lookAt(b.x, path.position.y, b.z);
-            path.receiveShadow = true;
-            scene.add(path);
+            // Tìm điểm con đường cắt gần tâm dòng sông nhất để bắc cầu gỗ (và ngắt dải đất dưới gầm cầu để thấy dòng nước chảy xuyên qua!)
+            let bestRiverT = -1;
+            let bestRiverDist = Infinity;
+            const probeSteps = Math.max(18, Math.floor(len / 0.10));
+            for (let s = 1; s < probeSteps; s++) {
+                const t = s / probeSteps;
+                const p = a.clone().lerp(b, t);
+                if (clearingCenters.some(cc => cc && cc.distanceTo(p) < CLEARING_RADIUS + 0.25)) continue;
+                const d = minDistToRiver(p);
+                if (d < bestRiverDist) {
+                    bestRiverDist = d;
+                    bestRiverT = t;
+                }
+            }
 
-            // Nếu con đường cắt ngang dòng sông (5↔11 hoặc 9↔12) → đặt cây cầu gỗ nhỏ
-            let bridgePlaced = false;
+            const hasRiverCrossing = bestRiverDist < 0.52 && bestRiverT > 0.08 && bestRiverT < 0.92;
+            const bridgeHalfSpanT = Math.min(0.24, 0.72 / Math.max(1.5, len));
+
+            if (hasRiverCrossing) {
+                const t1 = Math.max(0.02, bestRiverT - bridgeHalfSpanT);
+                const t2 = Math.min(0.98, bestRiverT + bridgeHalfSpanT);
+                const p1 = a.clone().lerp(b, t1);
+                const p2 = a.clone().lerp(b, t2);
+
+                const seg1Len = a.distanceTo(p1);
+                if (seg1Len > 0.2) {
+                    const m1 = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.026, seg1Len), pathMat);
+                    m1.position.copy(a).add(p1).multiplyScalar(0.5).setY(-0.006);
+                    m1.lookAt(b.x, m1.position.y, b.z);
+                    m1.receiveShadow = true;
+                    scene.add(m1);
+                }
+                const seg2Len = p2.distanceTo(b);
+                if (seg2Len > 0.2) {
+                    const m2 = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.026, seg2Len), pathMat);
+                    m2.position.copy(p2).add(b).multiplyScalar(0.5).setY(-0.006);
+                    m2.lookAt(b.x, m2.position.y, b.z);
+                    m2.receiveShadow = true;
+                    scene.add(m2);
+                }
+
+                const bridgePos = a.clone().lerp(b, bestRiverT);
+                const bridge = makeWoodenBridge();
+                bridge.position.copy(bridgePos).setY(0.02);
+                bridge.lookAt(b.x, bridge.position.y, b.z);
+                scene.add(bridge);
+            } else {
+                const path = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.026, len), pathMat);
+                path.position.copy(a).add(b).multiplyScalar(0.5).setY(-0.006);
+                path.lookAt(b.x, path.position.y, b.z);
+                path.receiveShadow = true;
+                scene.add(path);
+            }
+
+            // Rải sỏi dọc con đường (chừa đoạn mặt sông & cầu gỗ)
             const steps = Math.max(6, Math.floor(len / 0.28));
             for (let s = 1; s < steps; s++) {
                 const t = s / steps;
                 const p = a.clone().lerp(b, t);
                 if (clearingCenters.some(cc => cc && cc.distanceTo(p) < CLEARING_RADIUS + 0.16)) continue;
+                if (minDistToRiver(p) < 0.74) continue;
 
-                const dRiver = minDistToRiver(p);
-                if (!bridgePlaced && dRiver < 0.34) {
-                    const bridge = makeWoodenBridge();
-                    bridge.position.copy(p).setY(0.055);
-                    bridge.lookAt(b.x, bridge.position.y, b.z);
-                    scene.add(bridge);
-                    bridgePlaced = true;
-                    continue;
-                }
-                if (dRiver < 0.50) continue;
-
-                // Rải 1-2 viên sỏi dọc giữa & rìa con đường để nhận diện rõ tuyến đường
                 const countHere = rand() < 0.45 ? 2 : 1;
                 for (let k = 0; k < countHere; k++) {
                     const lateral = (rand() - 0.5) * 0.36;
@@ -843,18 +1022,36 @@ function buildRoadsWithPebblesAndBridges(scene, positions, map, riverPoints) {
 
 function makeWoodenBridge() {
     const g = new THREE.Group();
-    const plankMat = new THREE.MeshStandardMaterial({ color: 0x704626, roughness: 0.88 });
-    const railMat = new THREE.MeshStandardMaterial({ color: 0x4f2f17, roughness: 0.92 });
-    for (let i = -2; i <= 2; i++) {
-        const plank = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.045, 0.14), plankMat);
-        plank.position.set(0, 0, i * 0.17);
+    const plankMat = new THREE.MeshStandardMaterial({ color: 0x7c4e29, roughness: 0.86 });
+    const railMat = new THREE.MeshStandardMaterial({ color: 0x523118, roughness: 0.92 });
+    const span = 1.48;
+    const plankCount = 7;
+
+    // Ván cầu uốn vòm cong nhẹ bắc qua hai bờ sông để thấy rõ dòng nước & cá bơi lướt qua bên dưới
+    for (let i = 0; i < plankCount; i++) {
+        const u = (i / (plankCount - 1)) * 2 - 1; // -1 .. +1
+        const z = u * (span * 0.46);
+        const archY = (1 - u * u) * 0.11 + 0.04;
+        const plank = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.045, 0.165), plankMat);
+        plank.position.set(0, archY, z);
+        plank.rotation.x = u * 0.15;
         plank.castShadow = true;
         plank.receiveShadow = true;
         g.add(plank);
     }
-    for (const sx of [-0.30, 0.30]) {
-        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.11, 0.88), railMat);
-        rail.position.set(sx, 0.05, 0);
+
+    // 4 trụ gỗ đầu cầu + tay vịn hai bên
+    for (const sx of [-0.31, 0.31]) {
+        for (const sz of [-span * 0.46, 0, span * 0.46]) {
+            const isMid = sz === 0;
+            const postH = isMid ? 0.25 : 0.19;
+            const post = new THREE.Mesh(new THREE.BoxGeometry(0.055, postH, 0.055), railMat);
+            post.position.set(sx, (isMid ? 0.13 : 0.03) + postH * 0.45, sz);
+            post.castShadow = true;
+            g.add(post);
+        }
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.045, span * 0.98), railMat);
+        rail.position.set(sx, 0.23, 0);
         rail.castShadow = true;
         g.add(rail);
     }
@@ -1210,6 +1407,7 @@ function plantInstancedWoodland(positions, map, riverPoints = []) {
     const pineColors = [];
     const crownMatrices = [];
     const crownColors = [];
+    const innerTreeSpots = [];
 
     const dummy = new THREE.Object3D();
 
@@ -1223,7 +1421,7 @@ function plantInstancedWoodland(positions, map, riverPoints = []) {
             if (dz > 0 && dz < n.safeRadius + 0.85 && Math.abs(x - n.pos.x) < n.safeRadius * 0.88) return false;
         }
         if (segs.some(([a, b]) => distToSegment(p, a, b) < 0.64)) return false;
-        if (riverPoints.some(rp => rp.distanceTo(p) < 0.86)) return false;
+        if (riverPoints.some(rp => rp.distanceTo(p) < 0.96)) return false;
         if (p.x < -7.5 && p.z > 5.0) return false; // chừa khoảng mặt hồ Tây-Nam
 
         // Ở rìa phía Nam (+Z sát camera), giữ cây thấp hơn để không chắn góc nhìn xiên từ Nam lên Bắc
@@ -1256,6 +1454,10 @@ function plantInstancedWoodland(positions, map, riverPoints = []) {
             dummy.updateMatrix();
             pineMatrices.push(dummy.matrix.clone());
             pineColors.push(pinePalette[Math.floor(rand() * pinePalette.length)]);
+        }
+
+        if (!isOuter) {
+            innerTreeSpots.push({ x, z, topY: (isAutumnBroadleaf ? 1.28 : 1.55) * baseScale });
         }
         return true;
     };
@@ -1315,6 +1517,8 @@ function plantInstancedWoodland(positions, map, riverPoints = []) {
         crownInst.receiveShadow = true;
         ctx.scene.add(crownInst);
     }
+
+    return innerTreeSpots;
 }
 
 function drawTunnelArc(fromPos, toPos) {
@@ -2342,6 +2546,417 @@ function updateAtmosphere(dt, timeSec) {
                 arr[i * 3 + 2] = f.z + Math.cos(t * 0.85) * f.rz;
             }
             atm.fireflies.geo.attributes.position.needsUpdate = true;
+        }
+    }
+}
+
+// ----------------------------------------------------------------------------- Sông chảy động & Động vật hoang dã (Cá nhỏ · Chim nhỏ bay quanh cây · Thỏ chạy nhảy)
+
+const _fishPos = new THREE.Vector3();
+const _fishTng = new THREE.Vector3();
+const _fishNrm = new THREE.Vector3();
+
+function makeAmbientBirdMesh(bodyHex, bellyHex, beakHex = 0xf4b942) {
+    const g = new THREE.Group();
+    const bodyMat = new THREE.MeshStandardMaterial({ color: bodyHex, roughness: 0.72, flatShading: true });
+    const bellyMat = new THREE.MeshStandardMaterial({ color: bellyHex, roughness: 0.78, flatShading: true });
+    const beakMat = new THREE.MeshStandardMaterial({ color: beakHex, roughness: 0.55 });
+
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.062, 8, 7), bodyMat);
+    body.scale.set(0.82, 0.78, 1.32);
+    body.castShadow = true;
+
+    const belly = new THREE.Mesh(new THREE.SphereGeometry(0.050, 7, 6), bellyMat);
+    belly.scale.set(0.75, 0.65, 1.05);
+    belly.position.set(0, -0.014, 0.008);
+
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.044, 8, 7), bodyMat);
+    head.position.set(0, 0.032, 0.072);
+    head.castShadow = true;
+
+    const beak = new THREE.Mesh(new THREE.ConeGeometry(0.016, 0.048, 5), beakMat);
+    beak.rotation.x = Math.PI / 2;
+    beak.position.set(0, 0.030, 0.118);
+
+    const tail = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.012, 0.078), bodyMat);
+    tail.position.set(0, 0.015, -0.095);
+    tail.rotation.x = 0.25;
+
+    // Hai cánh khớp bản lề ở vai để đập cánh mượt
+    const leftWingPivot = new THREE.Group();
+    leftWingPivot.position.set(-0.038, 0.018, 0.01);
+    const leftWing = new THREE.Mesh(new THREE.BoxGeometry(0.145, 0.012, 0.076), bodyMat);
+    leftWing.position.set(-0.072, 0, -0.006);
+    leftWing.rotation.y = 0.14;
+    leftWing.castShadow = true;
+    leftWingPivot.add(leftWing);
+
+    const rightWingPivot = new THREE.Group();
+    rightWingPivot.position.set(0.038, 0.018, 0.01);
+    const rightWing = new THREE.Mesh(new THREE.BoxGeometry(0.145, 0.012, 0.076), bodyMat);
+    rightWing.position.set(0.072, 0, -0.006);
+    rightWing.rotation.y = -0.14;
+    rightWing.castShadow = true;
+    rightWingPivot.add(rightWing);
+
+    g.add(body, belly, head, beak, tail, leftWingPivot, rightWingPivot);
+    g.userData = { leftWingPivot, rightWingPivot };
+    return g;
+}
+
+function makeAmbientRabbitMesh(furHex) {
+    const g = new THREE.Group();
+    const furMat = new THREE.MeshStandardMaterial({ color: furHex, roughness: 0.85, flatShading: true });
+    const tailMat = new THREE.MeshStandardMaterial({ color: 0xfbf8f1, roughness: 0.9 });
+    const noseMat = new THREE.MeshStandardMaterial({ color: 0xe29292, roughness: 0.7 });
+
+    const bodyPivot = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.076, 8, 7), furMat);
+    body.scale.set(0.84, 0.86, 1.26);
+    body.position.set(0, 0.068, 0);
+    body.castShadow = true;
+
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.052, 8, 7), furMat);
+    head.position.set(0, 0.112, 0.082);
+    head.castShadow = true;
+
+    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.014, 6, 5), noseMat);
+    nose.position.set(0, 0.108, 0.132);
+
+    // Hai tai dài đặc trưng của thỏ rừng
+    for (const sx of [-1, 1]) {
+        const ear = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.017, 0.105, 6), furMat);
+        ear.scale.set(0.75, 1, 1.25);
+        ear.position.set(sx * 0.023, 0.184, 0.066);
+        ear.rotation.z = -sx * 0.16;
+        ear.rotation.x = -0.18;
+        ear.castShadow = true;
+        bodyPivot.add(ear);
+    }
+
+    const tail = new THREE.Mesh(new THREE.SphereGeometry(0.030, 7, 6), tailMat);
+    tail.position.set(0, 0.074, -0.096);
+
+    bodyPivot.add(body, head, nose, tail);
+    g.add(bodyPivot);
+    g.userData = { bodyPivot };
+    return g;
+}
+
+function makeAmbientFishMesh(colorHex) {
+    const g = new THREE.Group();
+    const fishMat = new THREE.MeshStandardMaterial({
+        color: colorHex,
+        emissive: colorHex,
+        emissiveIntensity: 0.18,
+        roughness: 0.35,
+        metalness: 0.15,
+        flatShading: true
+    });
+    const finMat = new THREE.MeshStandardMaterial({
+        color: 0xfff1d0,
+        roughness: 0.45,
+        flatShading: true
+    });
+
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.042, 8, 6), fishMat);
+    body.scale.set(0.55, 0.48, 1.65);
+
+    const dorsal = new THREE.Mesh(new THREE.ConeGeometry(0.016, 0.038, 4), finMat);
+    dorsal.position.set(0, 0.022, -0.008);
+    dorsal.rotation.x = -0.35;
+
+    const tailPivot = new THREE.Group();
+    tailPivot.position.set(0, 0, -0.064);
+    const tail = new THREE.Mesh(new THREE.ConeGeometry(0.032, 0.056, 4), finMat);
+    tail.scale.set(0.32, 1.0, 1.0);
+    tail.rotation.x = Math.PI / 2;
+    tail.position.set(0, 0, -0.026);
+    tailPivot.add(tail);
+
+    g.add(body, dorsal, tailPivot);
+    g.userData = { tailPivot };
+    return g;
+}
+
+function buildWoodlandWildlife(scene, positions, map, riverData, plantedTreeSpots = []) {
+    let seed = 31415;
+    const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+    const wildlife = {
+        riverCurve: riverData.curve,
+        rippleRings: riverData.rippleRings || [],
+        fishes: [],
+        birds: [],
+        rabbits: []
+    };
+
+    // 1. Đàn cá nhỏ (18 con cá suối cam/vàng/bạc) bơi lượn lách dọc dòng sông & thỉnh thoảng búng nhẹ lên mặt nước
+    const fishColors = [0xf47932, 0xffb338, 0xe85338, 0xd9eef7, 0xf59b42];
+    for (let i = 0; i < 18; i++) {
+        const mesh = makeAmbientFishMesh(fishColors[i % fishColors.length]);
+        const scale = 0.85 + rand() * 0.45;
+        mesh.scale.setScalar(scale);
+        scene.add(mesh);
+
+        const upstream = i % 4 === 0; // phần lớn bơi xuôi dòng hoặc lượn ngược nước nhẹ
+        wildlife.fishes.push({
+            mesh,
+            t: (i / 18 + rand() * 0.04) % 0.94,
+            speed: (0.018 + rand() * 0.016) * (upstream ? -0.65 : 1.0),
+            laneOffset: (rand() - 0.5) * 0.56,
+            swayAmp: 0.06 + rand() * 0.09,
+            swayFreq: 2.2 + rand() * 1.8,
+            tailFreq: 11 + rand() * 5,
+            phase: rand() * Math.PI * 2,
+            jumpPeriod: 6.5 + rand() * 7.5,
+            jumpOffset: rand() * 12.0,
+            upstream
+        });
+    }
+
+    // 2. Những chú chim rừng nhỏ (14 con: sẻ xanh, cổ đỏ, vàng anh, chim trắng) bay lượn quanh các tán cây
+    const birdPalettes = [
+        [0x4ba3e3, 0xeaf6ff], // chim xanh lam
+        [0xd95b43, 0xf7e6cf], // chim cổ đỏ mùa thu
+        [0xf2c14e, 0xfff6dc], // chim vàng anh
+        [0xf4f1ea, 0xd8d2c5], // chim sẻ trắng
+        [0x636e7b, 0xdde4ec]  // chim bạc má
+    ];
+
+    // Chọn các ngọn cây nằm phân bố đều khắp bản đồ làm tâm lượn của chim
+    const chosenTrees = [];
+    if (plantedTreeSpots.length > 0) {
+        const step = Math.max(1, Math.floor(plantedTreeSpots.length / 14));
+        for (let idx = 0; idx < plantedTreeSpots.length && chosenTrees.length < 14; idx += step) {
+            chosenTrees.push(plantedTreeSpots[idx]);
+        }
+    }
+    while (chosenTrees.length < 14) {
+        const a = (chosenTrees.length / 14) * Math.PI * 2;
+        chosenTrees.push({ x: -1.5 + Math.cos(a) * 8.5, z: Math.sin(a) * 6.8, topY: 1.5 });
+    }
+
+    for (let i = 0; i < chosenTrees.length; i++) {
+        const tree = chosenTrees[i];
+        const [bodyCol, bellyCol] = birdPalettes[i % birdPalettes.length];
+        const mesh = makeAmbientBirdMesh(bodyCol, bellyCol);
+        mesh.scale.setScalar(0.92 + rand() * 0.28);
+        scene.add(mesh);
+
+        wildlife.birds.push({
+            mesh,
+            cx: tree.x,
+            cz: tree.z,
+            baseY: Math.max(1.65, tree.topY + 0.45 + rand() * 0.85),
+            rx: 0.95 + rand() * 1.45,
+            rz: 0.85 + rand() * 1.35,
+            angSpeed: (0.65 + rand() * 0.55) * (i % 2 === 0 ? 1 : -1),
+            bobAmp: 0.14 + rand() * 0.16,
+            bobFreq: 1.3 + rand() * 0.9,
+            flapFreq: 13 + rand() * 5,
+            phase: rand() * Math.PI * 2
+        });
+    }
+
+    // 3. Thỏ rừng nhỏ (10 chú thỏ trắng / kem / nâu hạt dẻ) nhảy lò cò trên các thảm cỏ trống giữa rừng
+    const clearingNodes = map.clearings.map(c => ({
+        pos: positions.get(c.id),
+        safeR: (c.isBurrow ? CLEARING_RADIUS * 1.15 : CLEARING_RADIUS) + 0.65
+    }));
+    const roadSegs = [];
+    for (const c of map.clearings) {
+        if (c.isBurrow) continue;
+        for (const n of c.connections) {
+            if (positions.has(n)) roadSegs.push([positions.get(c.id), positions.get(n)]);
+        }
+    }
+    const riverSamples = riverData.samples;
+
+    const isSafeMeadowPoint = (x, z) => {
+        if (x < -14.2 || x > 10.6 || z < -9.5 || z > 9.4) return false;
+        if (x < -7.0 && z > 4.6) return false; // tránh mặt hồ Tây-Nam
+        const pt = _fishPos.set(x, 0, z);
+        for (const cn of clearingNodes) {
+            if (cn.pos && cn.pos.distanceTo(pt) < cn.safeR) return false;
+        }
+        for (const [ra, rb] of roadSegs) {
+            if (distToSegment(pt, ra, rb) < 0.52) return false;
+        }
+        for (let k = 0; k < riverSamples.length; k += 2) {
+            if (riverSamples[k].distanceTo(pt) < 0.88) return false;
+        }
+        return true;
+    };
+
+    const rabbitMeadowCenters = [];
+    for (let tries = 0; tries < 1800 && rabbitMeadowCenters.length < 10; tries++) {
+        const x = -1.6 + (rand() - 0.5) * 23.0;
+        const z = (rand() - 0.5) * 18.0;
+        if (!isSafeMeadowPoint(x, z)) continue;
+        // Cũng kiểm tra một vòng bán kính nhỏ 0.55 quanh tâm bãi cỏ đều an toàn để thỏ nhảy không đạp xuống nước
+        if (!isSafeMeadowPoint(x + 0.5, z) || !isSafeMeadowPoint(x - 0.5, z) ||
+            !isSafeMeadowPoint(x, z + 0.5) || !isSafeMeadowPoint(x, z - 0.5)) {
+            continue;
+        }
+        if (rabbitMeadowCenters.some( prev => Math.hypot(prev.x - x, prev.z - z) < 2.3 )) continue;
+        rabbitMeadowCenters.push({ x, z });
+    }
+
+    const rabbitFurs = [0xf5efe4, 0xd8bea0, 0xc29b75, 0xede5d8, 0xb58d67];
+    for (let i = 0; i < rabbitMeadowCenters.length; i++) {
+        const spot = rabbitMeadowCenters[i];
+        const mesh = makeAmbientRabbitMesh(rabbitFurs[i % rabbitFurs.length]);
+        mesh.scale.setScalar(0.92 + rand() * 0.22);
+        mesh.position.set(spot.x, 0, spot.z);
+        scene.add(mesh);
+
+        const initAngle = rand() * Math.PI * 2;
+        wildlife.rabbits.push({
+            mesh,
+            homeX: spot.x,
+            homeZ: spot.z,
+            roamR: 0.55 + rand() * 0.42,
+            fromX: spot.x,
+            fromZ: spot.z,
+            toX: spot.x + Math.cos(initAngle) * 0.45,
+            toZ: spot.z + Math.sin(initAngle) * 0.45,
+            heading: initAngle,
+            hopTimer: 0,
+            hopDuration: 0.42 + rand() * 0.14,
+            pauseTimer: rand() * 1.8, // đứng gặm cỏ / vểnh tai một nhịp rồi nhảy tiếp
+            seed: rand() * 10
+        });
+    }
+
+    ctx.wildlife = wildlife;
+}
+
+function updateRiverAndWildlife(dt, timeSec) {
+    if (!ctx) return;
+
+    // 1. Dòng sông chảy liên tục từ Đông-Bắc xuống hồ Tây-Nam
+    if (ctx.riverFlowTex) {
+        ctx.riverFlowTex.offset.y -= dt * 0.36;
+    }
+
+    const wl = ctx.wildlife;
+    if (!wl) return;
+
+    // Vòng sóng lan nhẹ tại cửa sông đổ ra hồ
+    for (const rr of wl.rippleRings) {
+        const p = (timeSec * 0.38 + rr.phase) % 1;
+        const s = 0.65 + p * 2.6;
+        rr.mesh.scale.set(s, s, 1);
+        rr.mesh.material.opacity = (1 - p) * 0.32;
+    }
+
+    const nightSleep = ctx.atmosphere ? ctx.atmosphere.nightWeight : 0;
+    const dayActivity = Math.max(0.18, 1 - nightSleep * 0.68);
+
+    // 2. Cá nhỏ bơi lượn & quẫy đuôi dưới dòng sông trong
+    const curve = wl.riverCurve;
+    if (curve) {
+        for (const f of wl.fishes) {
+            f.t += f.speed * dt;
+            if (f.t > 0.93) f.t -= 0.91;
+            if (f.t < 0.02) f.t += 0.91;
+
+            curve.getPointAt(f.t, _fishPos);
+            curve.getTangentAt(f.t, _fishTng);
+            _fishNrm.set(-_fishTng.z, 0, _fishTng.x).normalize();
+
+            const sway = f.laneOffset * 0.55 + Math.sin(timeSec * f.swayFreq + f.phase) * f.swayAmp;
+            const x = _fishPos.x + _fishNrm.x * sway;
+            const z = _fishPos.z + _fishNrm.z * sway;
+
+            // Thỉnh thoảng cá búng nhẹ lên khỏi mặt nước rồi lặn xuống
+            const jCycle = (timeSec + f.jumpOffset) % f.jumpPeriod;
+            let y = -0.002;
+            let pitch = 0;
+            if (jCycle < 0.52) {
+                const u = jCycle / 0.52;
+                y = Math.sin(u * Math.PI) * 0.16 - 0.002;
+                pitch = Math.cos(u * Math.PI) * -0.55;
+            }
+
+            f.mesh.position.set(x, y, z);
+            const dirSign = f.upstream ? -1 : 1;
+            const yaw = Math.atan2(_fishTng.x * dirSign, _fishTng.z * dirSign) +
+                        Math.cos(timeSec * f.swayFreq + f.phase) * 0.22 * dirSign;
+            f.mesh.rotation.set(pitch, yaw, 0);
+            f.mesh.userData.tailPivot.rotation.y = Math.sin(timeSec * f.tailFreq + f.phase) * 0.48;
+        }
+    }
+
+    // 3. Chim nhỏ bay lượn vòng số 8 / elip quanh các tán cây & vỗ cánh
+    const showBirds = nightSleep < 0.82;
+    for (const b of wl.birds) {
+        b.mesh.visible = showBirds;
+        if (!showBirds) continue;
+
+        const a = timeSec * b.angSpeed * dayActivity + b.phase;
+        const nextA = a + (b.angSpeed >= 0 ? 0.06 : -0.06);
+
+        const x = b.cx + Math.cos(a) * b.rx;
+        const z = b.cz + Math.sin(a) * b.rz + Math.sin(a * 2) * 0.22;
+        const y = b.baseY + Math.sin(timeSec * b.bobFreq + b.phase) * b.bobAmp;
+
+        const nx = b.cx + Math.cos(nextA) * b.rx;
+        const nz = b.cz + Math.sin(nextA) * b.rz + Math.sin(nextA * 2) * 0.22;
+
+        b.mesh.position.set(x, y, z);
+        const heading = Math.atan2(nx - x, nz - z);
+        // Khi lượn xuống thì xoè cánh trượt gió, khi bay lên thì vỗ cánh nhanh sinh động
+        const climbing = Math.cos(timeSec * b.bobFreq + b.phase) > -0.25;
+        const flap = climbing
+            ? Math.sin(timeSec * b.flapFreq + b.phase) * 0.68
+            : 0.14 + Math.sin(timeSec * 3.2 + b.phase) * 0.08;
+
+        b.mesh.rotation.set(0, heading, (b.angSpeed >= 0 ? -0.22 : 0.22));
+        b.mesh.userData.leftWingPivot.rotation.z = flap;
+        b.mesh.userData.rightWingPivot.rotation.z = -flap;
+    }
+
+    // 4. Thỏ rừng nhảy lò cò trên thảm cỏ, dừng lại ngửi cỏ rồi nhảy sang hướng mới
+    const showRabbits = nightSleep < 0.88;
+    for (const rb of wl.rabbits) {
+        rb.mesh.visible = showRabbits;
+        if (!showRabbits) continue;
+
+        if (rb.pauseTimer > 0) {
+            rb.pauseTimer -= dt * dayActivity;
+            rb.mesh.position.y = 0;
+            // Nhúc nhích nhẹ mũi/đầu khi đứng gặm cỏ
+            rb.mesh.userData.bodyPivot.rotation.x = Math.sin(timeSec * 7.5 + rb.seed) * 0.05;
+            if (rb.pauseTimer <= 0) {
+                rb.fromX = rb.mesh.position.x;
+                rb.fromZ = rb.mesh.position.z;
+                const nextAng = rb.heading + (Math.sin(timeSec * 2.7 + rb.seed) * 1.9);
+                const rad = (0.32 + 0.68 * Math.abs(Math.cos(timeSec * 1.3 + rb.seed))) * rb.roamR;
+                rb.toX = rb.homeX + Math.cos(nextAng) * rad;
+                rb.toZ = rb.homeZ + Math.sin(nextAng) * rad;
+                rb.heading = Math.atan2(rb.toX - rb.fromX, rb.toZ - rb.fromZ);
+                rb.hopTimer = 0;
+            }
+        } else {
+            rb.hopTimer += dt * dayActivity;
+            const u = Math.min(1, rb.hopTimer / rb.hopDuration);
+            const x = THREE.MathUtils.lerp(rb.fromX, rb.toX, u);
+            const z = THREE.MathUtils.lerp(rb.fromZ, rb.toZ, u);
+            const hopY = Math.sin(u * Math.PI) * 0.22;
+
+            rb.mesh.position.set(x, hopY, z);
+            rb.mesh.rotation.y = rb.heading;
+            rb.mesh.userData.bodyPivot.rotation.x = -Math.cos(u * Math.PI) * 0.28;
+
+            if (u >= 1) {
+                rb.mesh.position.y = 0;
+                rb.mesh.userData.bodyPivot.rotation.x = 0;
+                // Đôi khi nhảy liền 2 nhịp liên tiếp như thỏ thật, rồi mới dừng nghỉ 1–2.4 giây
+                const doubleHop = Math.sin(timeSec * 4.1 + rb.seed) > 0.25;
+                rb.pauseTimer = doubleHop ? 0.12 : (1.1 + Math.abs(Math.sin(timeSec + rb.seed)) * 1.5);
+            }
         }
     }
 }

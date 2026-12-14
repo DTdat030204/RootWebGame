@@ -1,5 +1,6 @@
 using System.Text;
 using Root.Core.Enums;
+using Root.Core.Factions;
 using Root.Core.Models;
 
 namespace Root.Web.Services;
@@ -76,16 +77,17 @@ public static class FactionTheme
         };
     }
 
-    /// <summary>Khi ảnh PNG (kể cả nền trong suốt) tải xong, gắn data-art-ok='1' trực tiếp lên &lt;img&gt; (không bị mất khi Blazor re-render class của nút cha) và ẩn emoji fallback.</summary>
+    /// <summary>Khi ảnh PNG (kể cả nền trong suốt) tải xong: giữ ẩn fallback, xoá cờ artErr (nếu trước đó thử bước 1 thất bại), gắn data-art-ok='1' lên &lt;img&gt; và gắn class has-art lên phần tử cha.</summary>
     public const string HideFallbackOnLoad =
-        "this.style.display='';this.dataset.artOk='1';if(this.previousElementSibling&&this.previousElementSibling.tagName==='SPAN'){this.previousElementSibling.style.display='none';if(this.parentElement)this.parentElement.classList.add('has-art');}else if(this.parentElement){this.parentElement.classList.add('has-deco-art');}";
+        "delete this.dataset.artErr;this.style.display='';this.dataset.artOk='1';if(this.parentElement){this.parentElement.classList.remove('has-art-err');}if(this.previousElementSibling&&this.previousElementSibling.tagName==='SPAN'){this.previousElementSibling.style.display='none';if(this.parentElement)this.parentElement.classList.add('has-art');}else if(this.parentElement){this.parentElement.classList.add('has-deco-art');}";
 
-    /// <summary>Nếu phe chưa có file riêng trong models/&lt;phe&gt;/ui/, tự động thử tiếp file dùng chung trong models/common/ui/ rồi mới ẩn ảnh &amp; hiện lại khung/emoji.</summary>
+    /// <summary>Nếu phe chưa có file riêng trong models/&lt;phe&gt;/ui/, tự động thử tiếp file dùng chung; chỉ khi cả hai đều 404 mới gắn data-art-err='1' để bật fallback lên.</summary>
     public static string FallbackToCommonOrHide(string commonUrl) =>
-        $"if(!this.dataset.triedCommon){{this.dataset.triedCommon='1';this.src='{commonUrl}';}}else{{delete this.dataset.artOk;this.style.display='none';if(this.parentElement){{this.parentElement.classList.remove('has-art','has-deco-art');}}if(this.previousElementSibling&&this.previousElementSibling.tagName==='SPAN')this.previousElementSibling.style.display='';}}";
+        $"if(!this.dataset.triedCommon){{this.dataset.triedCommon='1';this.src='{commonUrl}';}}else{{delete this.dataset.artOk;this.dataset.artErr='1';this.style.display='none';if(this.parentElement){{this.parentElement.classList.remove('has-art','has-deco-art');this.parentElement.classList.add('has-art-err');}}if(this.previousElementSibling&&this.previousElementSibling.tagName==='SPAN')this.previousElementSibling.style.display='';}}";
 
+    /// <summary>Chỉ khi ảnh báo lỗi 404 mới gắn data-art-err='1' để hiển thị chữ/emoji/nền fallback dự phòng.</summary>
     public const string HideImgOnError =
-        "delete this.dataset.artOk;this.style.display='none';if(this.parentElement){this.parentElement.classList.remove('has-art','has-deco-art');}if(this.previousElementSibling&&this.previousElementSibling.tagName==='SPAN')this.previousElementSibling.style.display='';";
+        "delete this.dataset.artOk;this.dataset.artErr='1';this.style.display='none';if(this.parentElement){this.parentElement.classList.remove('has-art','has-deco-art');this.parentElement.classList.add('has-art-err');}if(this.previousElementSibling&&this.previousElementSibling.tagName==='SPAN')this.previousElementSibling.style.display='';";
 
     // =========================================================================
     // 2. TÀI NGUYÊN RIÊNG CỦA PHE MÈO (wwwroot/models/cat/ui/)
@@ -341,6 +343,8 @@ public static class FactionTheme
 
         public static string MinisterArt(MinisterId id) => $"models/duchy/ui/min_{id}.png";
         public static string MinisterCardArt(MinisterId id) => $"models/duchy/ui/minister_card_{id}.png";
+        public static string MinisterCardFallbackArt(MinisterId id) =>
+            $"models/duchy/ui/minister_card_{MinisterCatalog.Get(id).Name}.png";
 
         /// <summary>Hình 7: Trả về đúng 1 trong 6 link icon xây nhà theo loại công trình và thứ tự cái số mấy (1..3).</summary>
         public static string BuildPickerIndexedArt(BuildingType type, int number1To3)
@@ -507,7 +511,7 @@ public static class FactionTheme
     public static string CardArtOnError(Card card)
     {
         string slugUrl = $"ui/cards/{Slug(card.Name)}.png";
-        return $"if(!this.dataset.triedSlug){{this.dataset.triedSlug='1';this.src='{slugUrl}';}}else{{this.style.display='none';}}";
+        return $"if(!this.dataset.triedSlug){{this.dataset.triedSlug='1';this.src='{slugUrl}';}}else{{this.dataset.artErr='1';this.style.display='none';if(this.parentElement)this.parentElement.classList.add('card-art-err');}}";
     }
 
     public static string Slug(string name)

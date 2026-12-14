@@ -4944,3 +4944,147 @@ html.has-banner-scroll-art .parchment-scroll-banner::after {
     .cpm-expose-grid { gap: 16px 28px; }
     .cpm-disc.xl { width: 96px; height: 96px; }
 }
+
+/* ============================================================================
+   CHỐNG CHỚP FALLBACK CŨ KHI ĐÃ CÓ ẢNH TUỲ CHỈNH (HIDDEN-FIRST FALLBACK)
+   - Mặc định ẩn toàn bộ emoji/chữ/nền/viền fallback cũ ngay từ frame đầu tiên (0ms)
+   - Chỉ khi ảnh thực sự báo lỗi 404 (onerror -> data-art-err="1" / has-bg-err)
+     mới bật lại giao diện fallback dự phòng!
+   ============================================================================ */
+
+/* 1. Ẩn sẵn chữ / emoji fallback nằm trước thẻ <img>; chỉ hiện khi <img> báo lỗi 404 */
+*:has(> span + img:not([data-art-err="1"])) > span:first-child {
+    opacity: 0 !important;
+    visibility: hidden !important;
+}
+
+/* 2. Giấu sẵn nền / viền CSS cũ của mọi ô icon / nút hành động đang tải <img> (chưa báo lỗi 404) */
+*:has(> span + img:not([data-art-err="1"])),
+*:has(> span + img:not([data-art-err="1"])):hover:not(:disabled),
+*:has(> span + img:not([data-art-err="1"])).active,
+*:has(> span + img:not([data-art-err="1"])).selected,
+*:has(> span + img:not([data-art-err="1"])).cancel-mode,
+*:has(> span + img:not([data-art-err="1"])).end-mode,
+*:has(> span + img:not([data-art-err="1"])):disabled {
+    background-color: transparent !important;
+    background-image: none !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+}
+*:has(> span + img:not([data-art-err="1"])) {
+    border-radius: 0 !important;
+    overflow: visible !important;
+}
+*:has(> span + img:not([data-art-err="1"])) > img {
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: contain !important;
+}
+.cpm-disc:has(> span + img:not([data-art-err="1"])) {
+    border-radius: 50% !important;
+}
+
+/* 3. Giấu sẵn nền / viền cũ của nút lớn Chuyển pha / Hủy & Mặt trời xoay đằng sau khung */
+*:has(> img.pas-img.is-active-phase:not([data-art-err="1"])),
+*:has(> img.pas-img.is-active-phase:not([data-art-err="1"])):hover:not(:disabled),
+*:has(> img.pas-img.is-active-phase:not([data-art-err="1"])):disabled,
+*:has(> img.pas-img.is-active-phase:not([data-art-err="1"])).cancel-mode,
+*:has(> img.pas-img.is-active-phase:not([data-art-err="1"])).end-mode {
+    background-color: transparent !important;
+    background-image: none !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    overflow: visible !important;
+}
+*:has(> img.pas-img.is-active-phase:not([data-art-err="1"])) > .cbs-skip-icon,
+*:has(> img.pas-img.is-active-phase:not([data-art-err="1"])) > .cbs-cancel-x {
+    display: none !important;
+}
+*:has(> img.pas-img.is-active-phase:not([data-art-err="1"])) > img.pas-img.is-active-phase:not([data-art-err="1"]) {
+    position: absolute;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: contain !important;
+}
+.common-phase-sun:has(> img.is-active-phase:not([data-art-err="1"])) {
+    background: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+}
+
+/* 4. Giấu sẵn nền / viền CSS cũ của ô điểm công trình & 4 ô Decree lớn của Chim */
+.cbm-sq:has(> .sq-tile-bg:not([data-art-err="1"])),
+.ebm-roost-sq:has(> .sq-tile-bg:not([data-art-err="1"])) {
+    background: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+}
+.cbm-sq:has(> .sq-tile-bg:not([data-art-err="1"])) .cbm-sq-num,
+.ebm-roost-sq:has(> .sq-tile-bg:not([data-art-err="1"])) .cbm-sq-num {
+    position: relative;
+    z-index: 4;
+    background: transparent !important;
+    border: none !important;
+    color: #ffffff !important;
+    font-size: 1.15rem;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, .85);
+}
+
+.bdo-box:has(> .bdo-box-frame:not([data-art-err="1"])) {
+    background: transparent;
+    border-color: transparent;
+}
+.bdo-box:has(> .bdo-box-frame:not([data-art-err="1"])) .bdo-corner {
+    display: none;
+}
+
+/* 5. Giấu sẵn nền / viền CSS cũ của mọi khung Panel / Tray / Board dùng background-image:url(...)
+      ngay từ lúc mới xuất hiện (chỉ bật lại nền CSS cũ nếu uiArtWatcher xác nhận file 404 -> .has-bg-err) */
+[style*="background-image"]:not(.has-bg-err):not(.parchment-scroll-banner) {
+    background-color: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    background-repeat: no-repeat !important;
+    background-position: center !important;
+    background-size: 100% 100%;
+    filter: drop-shadow(0 8px 18px rgba(0, 0, 0, .55));
+}
+.cat-board-modal[style*="background-image"]:not(.has-bg-err) {
+    --board-bg-w: 185%;
+    --board-bg-h: 196%;
+    --board-bg-pos: 50% 49%;
+    background-size: var(--board-bg-w) var(--board-bg-h) !important;
+    background-position: var(--board-bg-pos) !important;
+}
+.cat-laurel-vp[style*="background-image"]:not(.has-bg-err),
+.vp-badge[style*="background-image"]:not(.has-bg-err),
+.cbp-vp[style*="background-image"]:not(.has-bg-err),
+.dbm-laurel-plus[style*="background-image"]:not(.has-bg-err),
+.bdt-seal[style*="background-image"]:not(.has-bg-err) {
+    background-size: contain !important;
+    filter: drop-shadow(0 2px 5px rgba(0, 0, 0, .5));
+}
+
+/* 6. Lá bài 50 lá trên quạt bài / hộp thoại & 9 lá bài Bộ trưởng Chuột Chũi:
+      ẩn sẵn chữ/khung fallback bên dưới, chỉ hiện khi ảnh báo lỗi 404 */
+.fan-card:not(.card-art-err) .fan-suit-pos,
+.fan-card:not(.card-art-err) .fan-craft,
+.fan-card:not(.card-art-err) .fan-name,
+.fan-card:not(.card-art-err)::before {
+    visibility: hidden !important;
+    opacity: 0 !important;
+}
+.ccm-card-frame:not(.card-art-err) .ccm-card-fallback,
+.prs-card-frame:not(.card-art-err) .prs-card-fallback,
+.prs-minister-card:not(.minister-card-err) .prs-mc-fallback {
+    visibility: hidden !important;
+    opacity: 0 !important;
+}
+.prs-craft-hammer:has(> img:not([data-art-err="1"])) .prs-hammer-svg {
+    visibility: hidden !important;
+    opacity: 0 !important;
+}

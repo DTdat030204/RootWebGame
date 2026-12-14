@@ -25,8 +25,8 @@
                 <img class="prs-full-minister-img"
                      src="@FactionTheme.Duchy.MinisterCardArt(minId)"
                      alt="@info.Name"
-                     onload="this.dataset.artOk='1';this.parentElement.classList.add('has-full-minister-card');"
-                     onerror="delete this.dataset.artOk;this.style.display='none';" />
+                     onload="delete this.dataset.artErr;this.dataset.artOk='1';this.parentElement.classList.remove('minister-card-err');this.parentElement.classList.add('has-full-minister-card');"
+                     onerror="@MinisterCardOnError(minId)" />
 
                 @* Bố cục dự phòng chuẩn phong cách Hình 10 khi chưa chép đủ 9 file minister_card_*.png *@
                 <div class="prs-mc-fallback">
@@ -158,6 +158,12 @@
         _timerCts?.Cancel();
         _visible = false;
         _fadingOut = false;
+    }
+
+    private static string MinisterCardOnError(MinisterId id)
+    {
+        string altUrl = FactionTheme.Duchy.MinisterCardFallbackArt(id);
+        return $"if(!this.dataset.triedAltName&&'{altUrl}'!==this.getAttribute('src')){{this.dataset.triedAltName='1';this.src='{altUrl}';}}else{{delete this.dataset.artOk;this.dataset.artErr='1';this.style.display='none';this.parentElement.classList.add('minister-card-err');}}";
     }
 
     public void Dispose()
