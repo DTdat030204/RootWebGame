@@ -6560,11 +6560,10 @@ html.has-banner-scroll-art .parchment-scroll-banner::after {
     z-index: 36 !important;
 }
 .fan-card.craftable-now {
-    overflow: visible;
-    border-color: rgba(255, 250, 240, 0.96);
+    border: 3.5px solid #ffffff;
     box-shadow:
-        0 0 0 2.5px rgba(255, 255, 255, 0.92),
-        0 0 18px rgba(255, 248, 224, 0.8),
+        0 0 0 2px #1b1208,
+        0 0 18px rgba(255, 255, 255, 0.95),
         0 12px 26px rgba(0, 0, 0, 0.72);
 }
 .fan-card.craftable-now .fan-art {

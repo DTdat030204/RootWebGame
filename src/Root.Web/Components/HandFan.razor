@@ -98,15 +98,6 @@
                         <span class="fan-name">@card.Name</span>
                         <img class="fan-art" src="@FactionTheme.CardArtUrl(card)" alt="@card.Name"
                              onerror="@FactionTheme.CardArtOnError(card)" />
-                        @* Khi đang ở Giai đoạn Craft của tộc, bọc khung viền trắng score_current_frame.png quanh những lá bài có thể Craft được *@
-                        @if (isCraftableNow)
-                        {
-                            <img class="fan-craftable-frame"
-                                 src="@FactionTheme.Common.ScoreCurrentFrame"
-                                 alt=""
-                                 onload="this.dataset.artOk='1';"
-                                 onerror="this.dataset.artErr='1';this.style.display='none';" />
-                        }
                     </button>
                     @if (isCraftableNow)
                     {
