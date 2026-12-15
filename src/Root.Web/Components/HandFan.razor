@@ -1,68 +1,5 @@
 @* Bài trên tay xòe hình quạt ở giữa cạnh dưới: hiển thị đầy đủ hình 50 lá bài chuẩn từ ui/cards/1.png..50.png *@
 <div class="hand-fan-area">
-    @if (CanSeeCards && SelectedCard is Card sel)
-    {
-        bool hasCraft = CanInteract && IsCraftWindow && sel.IsCraftable;
-        bool hasLizardAct = CanInteract && !IsCraftWindow && State is LizardState lzCheck && Phase == TurnPhase.Daylight &&
-                            !lzCheck.RevealedCardIds.Contains(sel.Id) &&
-                            (sel.Suit == Suit.Bird || (lzCheck.GardensPlaced[sel.Suit] >= 2 && !lzCheck.ScoredSuitsThisTurn.Contains(sel.Suit)));
-
-        <div class="fan-quick-actions" @onclick:stopPropagation="true">
-            <SuitBadge Suit="sel.Suit" Size="sm" />
-            <span class="fqa-name">#@sel.Id · @sel.Name</span>
-            <button class="btn tiny" title="Phóng to xem hình &amp; chi tiết lá bài"
-                    @onclick="() => InspectCard(sel)">
-                🔍 Phóng to
-            </button>
-            @if (hasCraft)
-            {
-                bool itemExhausted = sel.CraftItem is ItemType reqIt &&
-                                     ItemSupply is not null &&
-                                     ItemSupply.GetValueOrDefault(reqIt, 0) <= 0;
-                bool canCraftRightNow = CraftableNowCardIds?.Contains(sel.Id) == true;
-                <button class="btn tiny @(canCraftRightNow && !itemExhausted ? "primary" : "")"
-                        disabled="@(!canCraftRightNow || itemExhausted)"
-                        title="@(itemExhausted ? $"Kho chung đã hết trang bị {sel.CraftItem} — không thể chế tạo thêm!" : !canCraftRightNow ? "Chưa đủ xưởng chế tạo đúng chất chưa dùng trong lượt này" : "Bấm để chế tạo ngay")"
-                        @onclick="() => OnCraftCard.InvokeAsync(sel.Id)">
-                    @if (sel.CraftItem is ItemType craftItem)
-                    {
-                        if (itemExhausted)
-                        {
-                            <span>🚫 Đã hết @craftItem trong kho</span>
-                        }
-                        else if (State is HundredsState)
-                        {
-                            <span>🛠 Craft @craftItem (vào Hoard)</span>
-                        }
-                        else
-                        {
-                            <span>🛠 Craft @craftItem (+@sel.CraftPoints VP)</span>
-                        }
-                    }
-                    else if (sel.IsImmediateFavor)
-                    {
-                        <span>🔥 Craft @sel.Name</span>
-                    }
-                    else
-                    {
-                        <span>📜 Craft @sel.Name</span>
-                    }
-                </button>
-            }
-            @if (CanInteract && !IsCraftWindow && State is LizardState lz && Phase == TurnPhase.Daylight && !lz.RevealedCardIds.Contains(sel.Id))
-            {
-                if (sel.Suit == Suit.Bird)
-                {
-                    <button class="btn tiny primary" @onclick="() => OnLizardSacrifice.InvokeAsync(sel.Id)">🙏 Sacrifice (+1 Acolyte)</button>
-                }
-                else if (lz.GardensPlaced[sel.Suit] >= 2 && !lz.ScoredSuitsThisTurn.Contains(sel.Suit))
-                {
-                    <button class="btn tiny primary" @onclick="() => OnLizardScore.InvokeAsync(sel.Id)">🌿 Score Gardens</button>
-                }
-            }
-        </div>
-    }
-
     <div class="hand-fan">
         @if (!CanSeeCards)
         {
@@ -98,17 +35,15 @@
                         <span class="fan-name">@card.Name</span>
                         <img class="fan-art" src="@FactionTheme.CardArtUrl(card)" alt="@card.Name"
                              onerror="@FactionTheme.CardArtOnError(card)" />
+                        @if (isCraftableNow || selected)
+                        {
+                            <img class="fan-card-white-frame"
+                                 src="@FactionTheme.Common.CardCraftableFrame"
+                                 alt=""
+                                 onload="this.dataset.artOk='1';if(this.parentElement)this.parentElement.classList.add('has-white-frame-art');"
+                                 onerror="this.dataset.artErr='1';this.style.display='none';if(this.parentElement)this.parentElement.classList.remove('has-white-frame-art');" />
+                        }
                     </button>
-                    @if (isCraftableNow)
-                    {
-                        <button type="button"
-                                class="fan-craft-now-pill"
-                                title="Rèn ngay #@card.Id @card.Name"
-                                @onclick:stopPropagation="true"
-                                @onclick="() => OnCraftCard.InvokeAsync(card.Id)">
-                            🛠 Craft
-                        </button>
-                    }
                     <button type="button"
                             class="fan-zoom-btn"
                             title="Phóng to xem thông tin #@card.Id @card.Name"

@@ -51,6 +51,7 @@ public static class FactionTheme
         public const string ScoreTileBg = "models/common/ui/score_tile_bg.png";
         public const string ScoreLaurel = "models/common/ui/score_laurel.png";
         public const string ScoreCurrentFrame = "models/common/ui/score_current_frame.png";
+        public const string CardCraftableFrame = "models/common/ui/card_craftable_frame.png";
         public const string ScoreBonusCard = "models/common/ui/score_bonus_card.png";
         public const string BannerScrollBg = "models/common/ui/banner_scroll_bg.png";
         public const string TooltipParchmentBg = "models/common/ui/tooltip_parchment_bg.png";
