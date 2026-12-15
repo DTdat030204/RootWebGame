@@ -57,6 +57,7 @@ else
                     bool lockedByPrev = !isAvailable && Hundreds.PreviousMood == mood;
 
                     <button type="button"
+                            @key="mood"
                             class="hmm-card @(isPicked ? "selected" : "") @(!isAvailable ? "locked" : "")"
                             disabled="@(!isAvailable || !CanControl)"
                             title="@CardTooltip(def, isAvailable, lockedByItem, lockedByPrev)"

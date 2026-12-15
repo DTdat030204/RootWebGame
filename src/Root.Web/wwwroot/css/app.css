@@ -5086,7 +5086,7 @@ html.has-banner-scroll-art .parchment-scroll-banner::after {
 }
 .prs-craft-hammer:has(> img:not([data-art-err="1"])) .prs-hammer-svg,
 .prs-incite-cross:has(> img:not([data-art-err="1"])) .prs-cross-svg,
-.hmm-card:not(.mood-card-err) .hmm-card-built {
+.hmm-card:has(> img.hmm-full-card-art:not([data-art-err="1"])) .hmm-card-built {
     visibility: hidden !important;
     opacity: 0 !important;
 }
@@ -6583,9 +6583,12 @@ html.has-banner-scroll-art .parchment-scroll-banner::after {
 }
 .fan-card-white-frame {
     position: absolute;
-    inset: -7px;
-    width: calc(100% + 14px);
-    height: calc(100% + 14px);
+    top: -14px;
+    right: -11px;
+    bottom: -14px;
+    left: -18px;
+    width: calc(100% + 29px);
+    height: calc(100% + 28px);
     object-fit: fill;
     pointer-events: none;
     z-index: 7;
