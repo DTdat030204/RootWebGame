@@ -398,6 +398,11 @@ public static class BattleResolver
             state.Log.Add("🦅 Despot: Chim phá công trình/token địch bằng Ambush ⇒ +1 VP thưởng!");
         }
         defState.VictoryPoints += ambushScored;
+        if (ambushScored > 0)
+        {
+            state.RecordFeedbackPopup(FeedbackPopupKind.VictoryPoints, session.Defender, ambushScored, $"+{ambushScored} VP · Phục kích Ambush tại Bãi #{session.ClearingId}", session.ClearingId);
+            emit?.Invoke(new VictoryPointsScoredEvent(session.Defender, ambushScored, $"Phục kích Ambush tại Bãi #{session.ClearingId}", session.ClearingId));
+        }
         session.AmbushHitsOnAttacker = 2;
         session.AmbushDefenderVpScored = ambushScored;
         session.DefenderVpScored += ambushScored;
@@ -671,6 +676,16 @@ public static class BattleResolver
 
         atkState.VictoryPoints += attackerScored;
         defState.VictoryPoints += defenderScoredFromRoll;
+        if (attackerScored > 0)
+        {
+            state.RecordFeedbackPopup(FeedbackPopupKind.VictoryPoints, session.Attacker, attackerScored, $"+{attackerScored} VP · Giao tranh tại Bãi #{c.Id}", c.Id);
+            emit?.Invoke(new VictoryPointsScoredEvent(session.Attacker, attackerScored, $"Giao tranh tại Bãi #{c.Id}", c.Id));
+        }
+        if (defenderScoredFromRoll > 0)
+        {
+            state.RecordFeedbackPopup(FeedbackPopupKind.VictoryPoints, session.Defender, defenderScoredFromRoll, $"+{defenderScoredFromRoll} VP · Phòng thủ tại Bãi #{c.Id}", c.Id);
+            emit?.Invoke(new VictoryPointsScoredEvent(session.Defender, defenderScoredFromRoll, $"Phòng thủ tại Bãi #{c.Id}", c.Id));
+        }
 
         // Kỹ năng Looters của Chuột Lửa: cuối trận nếu vẫn kiểm soát (Rule) bãi trống thì cướp 1 trang bị của phe Thủ đưa vào Hoard!
         if (session.IsLootingDeclared &&

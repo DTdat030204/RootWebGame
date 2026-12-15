@@ -6611,3 +6611,200 @@ html.has-banner-scroll-art .parchment-scroll-banner::after {
 .item-grid {
     cursor: pointer;
 }
+
+/* ============================================================================
+   Hiệu ứng cộng điểm VP (Hình 1 — Vòng tròn màu phe bọc bởi laurel_vp)
+   & Cộng gỗ trên Sawmill (Hình 2 — icon gỗ +1)
+   & Bảng thông báo diễn biến trận đấu (rút bài, cộng gỗ, ghi điểm...)
+   ============================================================================ */
+.board-floating-popups {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 6;
+}
+.bfp-item {
+    position: absolute;
+    pointer-events: none;
+    will-change: transform, opacity, left, top;
+}
+.bfp-vp-badge {
+    position: relative;
+    width: 66px;
+    height: 66px;
+    display: grid;
+    place-items: center;
+    filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.72));
+}
+.bfp-vp-badge.large {
+    width: 70px;
+    height: 70px;
+}
+.bfp-vp-fill {
+    position: absolute;
+    width: 68%;
+    height: 68%;
+    border-radius: 50%;
+    background: var(--fc, #e57b28);
+    border: 2.5px solid #1b1108;
+    box-shadow: inset 0 2px 5px rgba(255, 255, 255, 0.35), inset 0 -3px 6px rgba(0, 0, 0, 0.35);
+    z-index: 1;
+}
+.bfp-vp-laurel {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    z-index: 2;
+    pointer-events: none;
+}
+.bfp-vp-num {
+    position: relative;
+    z-index: 3;
+    font-family: var(--font-root-serif);
+    font-weight: 900;
+    font-size: 1.38rem;
+    color: #160d05;
+    text-shadow: 0 1px 0 rgba(255, 248, 224, 0.55);
+    line-height: 1;
+}
+
+.bfp-wood {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.78));
+}
+.bfp-wood-ico {
+    position: relative;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: rgba(24, 15, 8, 0.75);
+    border: 2px solid #1a0f06;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+}
+.bfp-wood-ico img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+.bfp-wood-fb {
+    font-size: 1.45rem;
+}
+.bfp-wood-num {
+    font-family: var(--font-root-serif);
+    font-weight: 900;
+    font-size: 1.55rem;
+    color: #ffffff;
+    -webkit-text-stroke: 1.5px #181008;
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+    line-height: 1;
+}
+
+/* Thông báo cộng VP toàn cục (Roosts, Oppress, Sway, Ministers, Score Gardens, Craft...) */
+.hud-vp-popup {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 16px 6px 8px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, rgba(244, 231, 198, 0.96) 0%, rgba(217, 196, 150, 0.96) 100%);
+    border: 2.5px solid #2b1a0c;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.52);
+    animation: hudVpPop .24s cubic-bezier(.2, .9, .3, 1.1);
+    pointer-events: none;
+}
+@keyframes hudVpPop {
+    from { opacity: 0; transform: translateY(10px) scale(.86); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+.hud-vp-reason {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    color: #24160a;
+    font-size: .84rem;
+    line-height: 1.2;
+}
+.hud-vp-reason strong {
+    font-size: .78rem;
+    text-transform: uppercase;
+    letter-spacing: .03em;
+    color: var(--fc, #5c3614);
+}
+
+/* Bảng thông báo diễn biến trận đấu (rút bài, cộng gỗ, VP, hành động...) */
+.activity-toast-stack {
+    position: absolute;
+    left: 14px;
+    bottom: 138px;
+    z-index: 13;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-width: min(360px, 42vw);
+    pointer-events: none;
+}
+.activity-toast {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px 6px 8px;
+    border-radius: 10px;
+    background: rgba(24, 18, 12, 0.88);
+    border: 1.8px solid rgba(214, 184, 124, 0.55);
+    border-left: 4px solid var(--fc, #e2b857);
+    color: #f6ebd4;
+    font-size: .8rem;
+    font-weight: 600;
+    line-height: 1.28;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.48);
+    animation: toastSlideIn .2s ease-out;
+}
+@keyframes toastSlideIn {
+    from { opacity: 0; transform: translateX(-14px); }
+    to   { opacity: 1; transform: translateX(0); }
+}
+.at-vp-mini {
+    position: relative;
+    width: 30px;
+    height: 30px;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+}
+.at-vp-mini .bfp-vp-fill {
+    width: 70%;
+    height: 70%;
+    border-width: 1.5px;
+}
+.at-vp-mini .bfp-vp-num {
+    font-size: .76rem;
+}
+.at-ico-mini {
+    position: relative;
+    width: 24px;
+    height: 24px;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+}
+.at-ico-mini img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+.at-dot {
+    color: #f2c14e;
+    font-size: .8rem;
+    flex-shrink: 0;
+}
+.at-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}

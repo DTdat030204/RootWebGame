@@ -234,7 +234,7 @@ public sealed class UndergroundDuchyLogic : IFactionLogic
         foreach (var card in cards) duchy.RevealedCardIds.Add(card.Id);
         duchy.SwayedMinisters.Add(s.Minister);
         duchy.CrownsRemaining[info.Rank]--;
-        duchy.VictoryPoints += info.CrownVictoryPoints;
+        engine.AwardVictoryPoints(Id, info.CrownVictoryPoints, $"Sway {info.Name} ({info.Rank})");
         duchy.SwayedThisTurn = true;
 
         engine.AddLog($"Chuột Chũi: Sway {info.Name} ({info.Rank}) ⇒ +{info.CrownVictoryPoints} VP.");
@@ -306,28 +306,28 @@ public sealed class UndergroundDuchyLogic : IFactionLogic
                     return ActionResult.Fail("Banker cần bỏ 1 lá bài chưa lộ trên tay để ghi +1 VP.");
                 duchy.Hand.Remove(spend);
                 engine.State.DiscardCard(spend);
-                duchy.VictoryPoints += 1;
+                engine.AwardVictoryPoints(Id, 1, "Banker");
                 engine.AddLog($"Chuột Chũi (Banker): bỏ {spend.Name} ⇒ +1 VP.");
                 return ActionResult.Ok();
 
             case MinisterId.DuchessOfMud:
                 if (duchy.TunnelsOnMap < DuchyState.MaxTunnels)
                     return ActionResult.Fail("Duchess of Mud yêu cầu cả 3 Tunnel đang có trên bản đồ.");
-                duchy.VictoryPoints += 2;
+                engine.AwardVictoryPoints(Id, 2, "Duchess of Mud (3 Tunnel)");
                 engine.AddLog("Chuột Chũi (Duchess of Mud): cả 3 Tunnel trên bàn ⇒ +2 VP.");
                 return ActionResult.Ok();
 
             case MinisterId.BaronOfDirt:
                 int markets = duchy.BuildingsPlaced[BuildingType.Market];
                 if (markets <= 0) return ActionResult.Fail("Chưa có Market nào trên bản đồ để Baron of Dirt ghi điểm.");
-                duchy.VictoryPoints += markets;
+                engine.AwardVictoryPoints(Id, markets, $"Baron of Dirt ({markets} Market)");
                 engine.AddLog($"Chuột Chũi (Baron of Dirt): +{markets} VP từ {markets} Market.");
                 return ActionResult.Ok();
 
             case MinisterId.EarlOfStone:
                 int citadels = duchy.BuildingsPlaced[BuildingType.Citadel];
                 if (citadels <= 0) return ActionResult.Fail("Chưa có Citadel nào trên bản đồ để Earl of Stone ghi điểm.");
-                duchy.VictoryPoints += citadels;
+                engine.AwardVictoryPoints(Id, citadels, $"Earl of Stone ({citadels} Citadel)");
                 engine.AddLog($"Chuột Chũi (Earl of Stone): +{citadels} VP từ {citadels} Citadel.");
                 return ActionResult.Ok();
 

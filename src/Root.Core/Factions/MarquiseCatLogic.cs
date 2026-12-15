@@ -34,6 +34,7 @@ public sealed class MarquiseCatLogic : IFactionLogic
     {
         var cat = engine.State.Marquise;
         int produced = 0;
+        var perClearing = new Dictionary<int, int>();
         foreach (var c in engine.Board.Clearings)
             foreach (var _ in c.Buildings.Where(b => b.Owner == Id && b.Type == BuildingType.Sawmill))
             {
@@ -41,8 +42,20 @@ public sealed class MarquiseCatLogic : IFactionLogic
                 c.Tokens.Add(new Token(Id, TokenType.Wood));
                 cat.WoodSupply--;
                 produced++;
+                perClearing[c.Id] = perClearing.GetValueOrDefault(c.Id, 0) + 1;
             }
-        if (produced > 0) engine.AddLog($"Mèo: Sawmill sản xuất {produced} gỗ.");
+        foreach (var (cid, amt) in perClearing)
+        {
+            engine.State.RecordFeedbackPopup(
+                FeedbackPopupKind.WoodProduced,
+                Id,
+                amt,
+                $"Sawmill sản xuất +{amt} Gỗ tại Bãi #{cid}",
+                clearingId: cid,
+                onSawmill: true);
+            engine.PublishEvent(new WoodProducedEvent(Id, cid, amt, "Sawmill"));
+        }
+        if (produced > 0) engine.AddLog($"Mèo: Sawmill sản xuất +{produced} gỗ.");
         return true; // Birdsong của Mèo hoàn toàn tự động.
     }
 
@@ -183,7 +196,7 @@ public sealed class MarquiseCatLogic : IFactionLogic
         int vp = BuildVictoryPoints[b.Building][cat.BuildingsPlaced[b.Building]];
         target.Buildings.Add(new Building(Id, b.Building));
         cat.BuildingsPlaced[b.Building]++;
-        cat.VictoryPoints += vp;
+        engine.AwardVictoryPoints(Id, vp, $"Xây {b.Building} tại Bãi #{b.ClearingId}", b.ClearingId);
         engine.AddLog($"Mèo: xây {b.Building} tại bãi {b.ClearingId} (−{cost} gỗ, +{vp} VP).");
         return ActionResult.Ok();
     }
@@ -230,6 +243,14 @@ public sealed class MarquiseCatLogic : IFactionLogic
         target.Tokens.Add(new Token(Id, TokenType.Wood));
         cat.WoodSupply--;
         engine.AddLog($"Mèo (Overwork): bỏ lá {card.Name} đặt +1 gỗ tại Sawmill bãi {ow.ClearingId}.");
+        engine.State.RecordFeedbackPopup(
+            FeedbackPopupKind.WoodProduced,
+            Id,
+            1,
+            $"Overwork +1 Gỗ tại Sawmill Bãi #{ow.ClearingId}",
+            clearingId: ow.ClearingId,
+            onSawmill: true);
+        engine.PublishEvent(new WoodProducedEvent(Id, ow.ClearingId, 1, "Overwork"));
         engine.PublishEvent(new PublicRevealEvent(engine.State.AnnouncePublicCard(Id, card, PublicRevealKind.CardPlayed, $"Overwork (+1 Gỗ bãi #{ow.ClearingId})")));
         return ActionResult.Ok();
     }

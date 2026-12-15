@@ -131,3 +131,15 @@ public sealed record MatchStartedEvent(
     FactionId FirstTurnFaction) : GameEvent;
 
 public sealed record PublicRevealEvent(PublicRevealEntry Reveal) : GameEvent;
+
+public sealed record VictoryPointsScoredEvent(
+    FactionId Faction,
+    int Points,
+    string Reason,
+    int? ClearingId = null) : GameEvent;
+
+public sealed record WoodProducedEvent(
+    FactionId Faction,
+    int ClearingId,
+    int Amount,
+    string Source) : GameEvent;

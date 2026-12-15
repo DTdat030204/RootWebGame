@@ -415,4 +415,44 @@ public class LordOfTheHundredsTests
         Assert.True(engine.TryApply(new EndPhaseAction(FactionId.UndergroundDuchy)).Success); // CraftWindow → Evening
         Assert.Equal(TurnPhase.Evening, engine.CurrentPhase);
     }
+
+    [Fact]
+    public void FeedbackPopups_RecordVictoryPoints_SawmillWood_AndCardDraws()
+    {
+        var map = TestMapFactory.Line(3);
+        map.Get(1).With(Cat, 3, BuildingType.Sawmill);
+        map.Get(2).With(FactionId.EyrieDynasty, 3, BuildingType.Roost);
+
+        var engine = new GameEngine(
+            map,
+            firstPlayer: Cat,
+            seed: 55,
+            activeFactions: new[] { Cat, FactionId.EyrieDynasty });
+        engine.State.Marquise.BuildingsPlaced[BuildingType.Sawmill] = 1;
+        engine.State.Marquise.BuildingsPlaced[BuildingType.Workshop] = 1;
+        engine.State.Eyrie.RoostsPlaced = 1;
+
+        // Birdsong của Mèo đã sinh gỗ từ Sawmill ở bãi 1 → có popup WoodProduced tại bãi 1 (onSawmill: true)
+        Assert.Contains(engine.State.RecentFeedbackPopups, p =>
+            p.Kind == FeedbackPopupKind.WoodProduced &&
+            p.Faction == Cat &&
+            p.ClearingId == 1 &&
+            p.OnSawmill &&
+            p.Amount == 1);
+
+        // Mèo xây Workshop đầu tiên (+2 VP) tại bãi 1 → có popup VictoryPoints tại bãi 1
+        Assert.True(engine.TryApply(new BuildAction(Cat, 1, BuildingType.Workshop)).Success);
+        Assert.Contains(engine.State.RecentFeedbackPopups, p =>
+            p.Kind == FeedbackPopupKind.VictoryPoints &&
+            p.Faction == Cat &&
+            p.ClearingId == 1 &&
+            p.Amount == 2);
+
+        // Kết thúc lượt Mèo → rút bài Evening tạo popup CardsDrawn + log rút bài
+        Assert.True(engine.TryApply(new EndPhaseAction(Cat)).Success);
+        Assert.Contains(engine.State.RecentFeedbackPopups, p =>
+            p.Kind == FeedbackPopupKind.CardsDrawn &&
+            p.Faction == Cat &&
+            p.Amount >= 1);
+    }
 }

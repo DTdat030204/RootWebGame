@@ -574,6 +574,23 @@
                     </div>
                 }
 
+                @* Thông báo cộng điểm VP toàn cục (Roosts, Oppress, Sway, Ministers, Score Gardens, Craft...) bằng vòng nguyệt quế màu phe *@
+                @if (_hudVpPopup is { } vpPop)
+                {
+                    <div class="hud-vp-popup faction-@vpPop.Faction" @key="vpPop.Sequence">
+                        <div class="bfp-vp-badge large">
+                            <span class="bfp-vp-fill"></span>
+                            <img class="bfp-vp-laurel" src="@FactionTheme.Common.LaurelVp" alt=""
+                                 onerror="@FactionTheme.HideImgOnError" />
+                            <span class="bfp-vp-num">+@vpPop.Amount</span>
+                        </div>
+                        <div class="hud-vp-reason">
+                            <strong>@ActionBar.ShortName(vpPop.Faction)</strong>
+                            <span>@vpPop.Message</span>
+                        </div>
+                    </div>
+                }
+
                 @if (Engine.MatchPhase == MatchPhase.BoardSetup ||
                      Engine.State.IsGameOver ||
                      (Session.CanLocalPlayerControl(Engine.CurrentTurn) &&
@@ -595,6 +612,45 @@
                                OnAutoSetupAll="AutoSetupAll"
                                OnEndPhase="EndPhase"
                                OnOpenMyBoard="OpenMyBoard" />
+                }
+            </div>
+        }
+
+        @* Bảng thông báo diễn biến trận đấu (rút bài, cộng gỗ, ghi điểm VP, xây nhà, lật Plot...) để mọi người theo kịp trận *@
+        @if (_activityToasts.Count > 0)
+        {
+            <div class="activity-toast-stack" aria-live="polite">
+                @foreach (var toast in _activityToasts)
+                {
+                    <div class="activity-toast @toast.CssClass" @key="toast.Id">
+                        @if (toast.Kind == ToastVisualKind.VictoryPoints && toast.Faction is FactionId vf)
+                        {
+                            <span class="at-vp-mini faction-@vf">
+                                <span class="bfp-vp-fill"></span>
+                                <img class="bfp-vp-laurel" src="@FactionTheme.Common.LaurelVp" alt="" onerror="@FactionTheme.HideImgOnError" />
+                                <span class="bfp-vp-num">+@toast.Amount</span>
+                            </span>
+                        }
+                        else if (toast.Kind == ToastVisualKind.WoodProduced)
+                        {
+                            <span class="at-ico-mini">
+                                <span>🪵</span>
+                                <img src="@FactionTheme.Cat.IconWood" alt="" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
+                            </span>
+                        }
+                        else if (toast.Kind == ToastVisualKind.CardsDrawn)
+                        {
+                            <span class="at-ico-mini">
+                                <span>🃏</span>
+                                <img src="@FactionTheme.Common.IconCards" alt="" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
+                            </span>
+                        }
+                        else
+                        {
+                            <span class="at-dot">✦</span>
+                        }
+                        <span class="at-text">@toast.Text</span>
+                    </div>
                 }
             </div>
         }
@@ -669,6 +725,23 @@
     private DuchyPopupKind _duchyPopup;
     private int _seenPriceOfFailureCount;
     private int _dismissedCombatId;
+    private int _lastFeedbackPopupSeq;
+    private int _lastSeenLogCount;
+    private int _toastSeq;
+    private BoardFeedbackPopup? _hudVpPopup;
+    private CancellationTokenSource? _hudVpCts;
+    private readonly List<ActivityToastItem> _activityToasts = new();
+    private readonly CancellationTokenSource _disposeCts = new();
+
+    private enum ToastVisualKind { General, VictoryPoints, WoodProduced, CardsDrawn }
+
+    private sealed record ActivityToastItem(
+        int Id,
+        ToastVisualKind Kind,
+        FactionId? Faction,
+        int Amount,
+        string Text,
+        string CssClass);
     private Card? _inspectedCard;
     private FactionState? _inspectedCardState;
     private bool _inspectedFromBoard;
@@ -770,6 +843,151 @@
         if (Engine is null) return;
         await Three.RenderStateAsync(ViewMapper.ToSnapshot(Engine.State, CanLocalViewerSeeHiddenPlots));
         await Three.HighlightAsync(_selected, Targets());
+        await FlushPendingBoardPopupsAsync();
+    }
+
+    private async Task FlushPendingBoardPopupsAsync()
+    {
+        if (Engine is null) return;
+        var pending = Engine.State.RecentFeedbackPopups
+            .Where(p => p.Sequence > _lastFeedbackPopupSeq)
+            .OrderBy(p => p.Sequence)
+            .ToList();
+
+        if (pending.Count == 0) return;
+        _lastFeedbackPopupSeq = pending[^1].Sequence;
+
+        var boardPopups = pending
+            .Where(p => p.ClearingId.HasValue && p.Kind is FeedbackPopupKind.VictoryPoints or FeedbackPopupKind.WoodProduced)
+            .Select(p => new BoardPopupView(
+                p.Kind.ToString(),
+                p.Faction.ToString(),
+                p.Amount,
+                p.ClearingId!.Value,
+                p.OnSawmill))
+            .ToList();
+
+        if (boardPopups.Count > 0)
+            await Three.SpawnBoardPopupsAsync(boardPopups);
+    }
+
+    private void ProcessFeedbackNotifications()
+    {
+        if (Engine is null) return;
+
+        var newPopups = Engine.State.RecentFeedbackPopups
+            .Where(p => p.Sequence > _lastFeedbackPopupSeq && !p.ClearingId.HasValue)
+            .ToList();
+        // Kiểm tra toàn bộ popup mới để đưa vào Toast feed và HUD VP badge (nếu là VP toàn cục)
+        var allNew = Engine.State.RecentFeedbackPopups
+            .Where(p => p.Sequence > _toastSyncedPopupSeq)
+            .OrderBy(p => p.Sequence)
+            .ToList();
+
+        if (allNew.Count > 0)
+        {
+            _toastSyncedPopupSeq = allNew[^1].Sequence;
+            foreach (var p in allNew)
+            {
+                if (p.Kind == FeedbackPopupKind.VictoryPoints && !p.ClearingId.HasValue)
+                {
+                    ShowHudVpPopup(p);
+                }
+
+                var tKind = p.Kind switch
+                {
+                    FeedbackPopupKind.VictoryPoints => ToastVisualKind.VictoryPoints,
+                    FeedbackPopupKind.WoodProduced => ToastVisualKind.WoodProduced,
+                    FeedbackPopupKind.CardsDrawn => ToastVisualKind.CardsDrawn,
+                    _ => ToastVisualKind.General
+                };
+                string label = p.Kind == FeedbackPopupKind.VictoryPoints
+                    ? $"{ActionBar.ShortName(p.Faction)} {p.Message}"
+                    : $"{ActionBar.ShortName(p.Faction)}: {p.Message}";
+                PushActivityToast(tKind, p.Faction, p.Amount, label, $"faction-{p.Faction}");
+            }
+        }
+
+        // Bổ sung các dòng log quan trọng khác (rút bài, lật plot, xây nhà, v.v.) nếu chưa trùng với popup
+        var logs = Engine.State.Log;
+        if (logs.Count < _lastSeenLogCount)
+            _lastSeenLogCount = 0;
+
+        if (logs.Count > _lastSeenLogCount)
+        {
+            for (int i = _lastSeenLogCount; i < logs.Count; i++)
+            {
+                string line = logs[i];
+                if (string.IsNullOrWhiteSpace(line)) continue;
+                // Tránh lặp lại log VP / Gỗ / Rút bài đã có popup riêng
+                if (line.Contains("VP)", StringComparison.Ordinal) ||
+                    line.Contains("⇒ +", StringComparison.Ordinal) ||
+                    line.StartsWith("🃏", StringComparison.Ordinal) ||
+                    line.Contains("Sawmill sản xuất", StringComparison.Ordinal) ||
+                    line.StartsWith("— Vòng", StringComparison.Ordinal))
+                {
+                    continue;
+                }
+                PushActivityToast(ToastVisualKind.General, null, 0, line, "is-log");
+            }
+            _lastSeenLogCount = logs.Count;
+        }
+    }
+
+    private int _toastSyncedPopupSeq;
+
+    private void ShowHudVpPopup(BoardFeedbackPopup popup)
+    {
+        _hudVpPopup = popup;
+        _hudVpCts?.Cancel();
+        _hudVpCts?.Dispose();
+        _hudVpCts = CancellationTokenSource.CreateLinkedTokenSource(_disposeCts.Token);
+        _ = AutoClearHudVpAsync(popup.Sequence, _hudVpCts.Token);
+    }
+
+    private async Task AutoClearHudVpAsync(int seq, CancellationToken token)
+    {
+        try
+        {
+            await Task.Delay(2600, token);
+            await InvokeAsync(() =>
+            {
+                if (_hudVpPopup?.Sequence == seq)
+                {
+                    _hudVpPopup = null;
+                    StateHasChanged();
+                }
+            });
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    private void PushActivityToast(ToastVisualKind kind, FactionId? faction, int amount, string text, string cssClass)
+    {
+        int id = ++_toastSeq;
+        _activityToasts.Add(new ActivityToastItem(id, kind, faction, amount, text, cssClass));
+        while (_activityToasts.Count > 4)
+            _activityToasts.RemoveAt(0);
+
+        _ = AutoDismissToastAsync(id, _disposeCts.Token);
+    }
+
+    private async Task AutoDismissToastAsync(int id, CancellationToken token)
+    {
+        try
+        {
+            await Task.Delay(3800, token);
+            await InvokeAsync(() =>
+            {
+                int idx = _activityToasts.FindIndex(t => t.Id == id);
+                if (idx >= 0)
+                {
+                    _activityToasts.RemoveAt(idx);
+                    StateHasChanged();
+                }
+            });
+        }
+        catch (OperationCanceledException) { }
     }
 
     private IEnumerable<int> Targets()
@@ -1970,6 +2188,11 @@
             {
                 _seenPriceOfFailureCount = 0;
                 _dismissedCombatId = 0;
+                _lastFeedbackPopupSeq = 0;
+                _toastSyncedPopupSeq = 0;
+                _lastSeenLogCount = Engine.State.Log.Count;
+                _hudVpPopup = null;
+                _activityToasts.Clear();
                 _duchyPopup = DuchyPopupKind.None;
                 _pinnedMyFaction = null;
             }
@@ -1979,6 +2202,7 @@
                 _moodModalClosedManually = false;
             SyncDefaultsForTurn();
         }
+        ProcessFeedbackNotifications();
     }
 
     private void SyncDefaultsForTurn()
@@ -2329,6 +2553,10 @@
     public async ValueTask DisposeAsync()
     {
         Session.StateChanged -= OnSessionStateChanged;
+        _disposeCts.Cancel();
+        _hudVpCts?.Cancel();
+        _hudVpCts?.Dispose();
+        _disposeCts.Dispose();
         await Three.DisposeAsync();
         _selfRef?.Dispose();
     }

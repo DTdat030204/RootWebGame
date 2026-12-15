@@ -176,7 +176,7 @@ public sealed class EyrieDynastyLogic : IFactionLogic
         if (eyrie.RoostsPlaced > 0)
         {
             int vp = RoostVictoryPoints[eyrie.RoostsPlaced - 1];
-            eyrie.VictoryPoints += vp;
+            engine.AwardVictoryPoints(Id, vp, $"{eyrie.RoostsPlaced} Roost (Evening)");
             if (vp > 0) engine.AddLog($"Chim: +{vp} VP từ {eyrie.RoostsPlaced} Roost.");
         }
         int drawCount = 1 + (eyrie.RoostsPlaced >= 3 ? 1 : 0) + (eyrie.RoostsPlaced >= 6 ? 1 : 0);

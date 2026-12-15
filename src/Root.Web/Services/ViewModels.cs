@@ -44,6 +44,13 @@ public sealed record BoardSnapshot(
     bool MatchStarted = true,
     string Phase = "Daylight");
 
+public sealed record BoardPopupView(
+    string Kind,
+    string Faction,
+    int Amount,
+    int ClearingId,
+    bool OnSawmill);
+
 public static class ViewMapper
 {
     public static MapView ToView(IEnumerable<Clearing> clearings, Clearing burrow) => new(

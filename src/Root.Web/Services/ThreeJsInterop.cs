@@ -15,7 +15,7 @@ public sealed class ThreeJsInterop(IJSRuntime js) : IAsyncDisposable
 
     public async Task InitAsync<T>(ElementReference host, MapView map, DotNetObjectReference<T> callback) where T : class
     {
-        _module ??= await js.InvokeAsync<IJSObjectReference>("import", "./js/board3d.js?v=12");
+        _module ??= await js.InvokeAsync<IJSObjectReference>("import", "./js/board3d.js?v=13");
         await _module.InvokeVoidAsync("initBoard", host, map, callback);
         IsInitialized = true;
     }
@@ -42,6 +42,14 @@ public sealed class ThreeJsInterop(IJSRuntime js) : IAsyncDisposable
     {
         if (_module is null || !IsInitialized) return;
         await _module.InvokeVoidAsync("resetCameraOverview");
+    }
+
+    public async Task SpawnBoardPopupsAsync(IEnumerable<BoardPopupView> popups)
+    {
+        if (_module is null || !IsInitialized) return;
+        var list = popups.ToArray();
+        if (list.Length == 0) return;
+        await _module.InvokeVoidAsync("spawnBoardPopups", list);
     }
 
     public async ValueTask DisposeAsync()

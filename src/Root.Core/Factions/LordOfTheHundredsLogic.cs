@@ -93,7 +93,7 @@ public sealed class LordOfTheHundredsLogic : IFactionLogic
         int vp = OppressVictoryPoints[Math.Min(oppressed, OppressVictoryPoints.Length - 1)];
         if (vp > 0)
         {
-            hundreds.VictoryPoints += vp;
+            engine.AwardVictoryPoints(Id, vp, $"Oppress {oppressed} bãi độc chiếm");
             engine.AddLog($"Chuột Lửa (Oppress): độc chiếm {oppressed} bãi trống ⇒ +{vp} VP.");
         }
         engine.PublishEvent(new OppressScoredEvent(oppressed, vp));
@@ -349,7 +349,7 @@ public sealed class LordOfTheHundredsLogic : IFactionLogic
 
             int totalTokensDestroyed = enemyTokens.Count + enemyPlots.Count;
             int vpGained = enemyBuildings.Count + totalTokensDestroyed;
-            hundreds.VictoryPoints += vpGained;
+            engine.AwardVictoryPoints(Id, vpGained, $"Mob Raze tại Bãi #{c.Id}", c.Id);
 
             var looted = new List<ItemType>();
 

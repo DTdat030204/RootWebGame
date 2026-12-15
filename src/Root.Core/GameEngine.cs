@@ -742,7 +742,28 @@ public class GameEngine
         }
 
         if (drawnIds.Count > 0)
+        {
+            AddLog($"🃏 {faction}: rút +{drawnIds.Count} lá bài{(reshuffled ? " (đã xáo lại chồng bài bỏ)" : "")}.");
+            State.RecordFeedbackPopup(
+                FeedbackPopupKind.CardsDrawn,
+                faction,
+                drawnIds.Count,
+                $"+{drawnIds.Count} lá bài{(reshuffled ? " (xáo lại bộ bài)" : "")}");
             PublishEvent(new CardsDrawnEvent(faction, drawnIds, State.Deck.Count, reshuffled));
+        }
+    }
+
+    public void AwardVictoryPoints(FactionId faction, int points, string reason, int? clearingId = null)
+    {
+        if (points <= 0) return;
+        State.Factions[faction].VictoryPoints += points;
+        State.RecordFeedbackPopup(
+            FeedbackPopupKind.VictoryPoints,
+            faction,
+            points,
+            $"+{points} VP · {reason}",
+            clearingId);
+        PublishEvent(new VictoryPointsScoredEvent(faction, points, reason, clearingId));
     }
 
     public void AddLog(string message)

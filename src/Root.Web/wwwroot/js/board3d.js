@@ -262,8 +262,14 @@ export async function initBoard(host, map, dotnetRef) {
     const tunnelLinks = new THREE.Group();
     scene.add(tunnelLinks);
 
+    const popupLayer = document.createElement('div');
+    popupLayer.className = 'board-floating-popups';
+    host.appendChild(popupLayer);
+
     ctx = {
         renderer, scene, camera, controls, host, dotnetRef,
+        popupLayer,
+        activePopups: [],
         hemiLight, sun, rimLight,
         waterMaterials: [],
         atmosphere: {
@@ -398,6 +404,7 @@ export async function initBoard(host, map, dotnetRef) {
         updateAtmosphere(dt, now * 0.001);
         updateRiverAndWildlife(dt, now * 0.001);
         updateStrategyCamera(dt);
+        updateFloatingPopups(now);
         renderer.render(scene, camera);
     };
     loop(performance.now());
@@ -469,9 +476,98 @@ export function highlight(selected, targets) {
     }
 }
 
+export function spawnBoardPopups(popups) {
+    if (!ctx || !ctx.popupLayer || !Array.isArray(popups) || popups.length === 0) return;
+    const now = performance.now();
+    popups.forEach((p, idx) => {
+        const c = ctx.clearings.get(p.clearingId);
+        if (!c) return;
+
+        let worldPos;
+        if (p.onSawmill && c.lastSawmillPos) {
+            worldPos = c.lastSawmillPos.clone().add(new THREE.Vector3(0, 0.72, 0));
+        } else {
+            worldPos = c.pos.clone().add(new THREE.Vector3(0, 1.15, 0));
+        }
+
+        const el = document.createElement('div');
+        el.className = 'bfp-item';
+
+        if (p.kind === 'WoodProduced') {
+            el.innerHTML = `
+                <div class="bfp-wood">
+                    <div class="bfp-wood-ico">
+                        <span class="bfp-wood-fb">🪵</span>
+                        <img src="models/cat/ui/icon_wood.png" alt=""
+                             onload="this.previousElementSibling.style.display='none'"
+                             onerror="this.style.display='none'" />
+                    </div>
+                    <span class="bfp-wood-num">+${p.amount}</span>
+                </div>`;
+        } else {
+            el.innerHTML = `
+                <div class="bfp-vp faction-${p.faction}">
+                    <div class="bfp-vp-badge">
+                        <span class="bfp-vp-fill"></span>
+                        <img class="bfp-vp-laurel" src="models/common/ui/laurel_vp.png" alt=""
+                             onerror="this.style.display='none'" />
+                        <span class="bfp-vp-num">+${p.amount}</span>
+                    </div>
+                </div>`;
+        }
+
+        el.style.opacity = '0';
+        ctx.popupLayer.appendChild(el);
+        ctx.activePopups.push({
+            el,
+            worldPos,
+            startTime: now + idx * 140,
+            durationMs: 2250,
+            offsetX: (idx % 3 - 1) * 10
+        });
+    });
+}
+
+function updateFloatingPopups(now) {
+    if (!ctx || !ctx.activePopups || ctx.activePopups.length === 0) return;
+    const w = ctx.renderer.domElement.clientWidth || ctx.host.clientWidth || 1;
+    const h = ctx.renderer.domElement.clientHeight || ctx.host.clientHeight || 1;
+    const proj = new THREE.Vector3();
+
+    for (let i = ctx.activePopups.length - 1; i >= 0; i--) {
+        const item = ctx.activePopups[i];
+        const elapsed = now - item.startTime;
+        if (elapsed < 0) continue;
+        if (elapsed >= item.durationMs) {
+            item.el.remove();
+            ctx.activePopups.splice(i, 1);
+            continue;
+        }
+
+        const t = elapsed / item.durationMs;
+        proj.copy(item.worldPos).project(ctx.camera);
+        if (proj.z > 1) {
+            item.el.style.opacity = '0';
+            continue;
+        }
+        const sx = (proj.x * 0.5 + 0.5) * w + item.offsetX;
+        const sy = (-proj.y * 0.5 + 0.5) * h;
+        const rise = t * 44;
+        const alpha = t < 0.14 ? t / 0.14 : (t > 0.72 ? (1 - t) / 0.28 : 1);
+        const scale = t < 0.14 ? (0.78 + 0.30 * (t / 0.14)) : (t < 0.25 ? (1.08 - 0.08 * ((t - 0.14) / 0.11)) : 1);
+
+        item.el.style.left = `${sx.toFixed(1)}px`;
+        item.el.style.top = `${(sy - rise).toFixed(1)}px`;
+        item.el.style.opacity = `${Math.max(0, Math.min(1, alpha)).toFixed(3)}`;
+        item.el.style.transform = `translate(-50%, -50%) scale(${scale.toFixed(3)})`;
+    }
+}
+
 export function disposeBoard() {
     if (!ctx) return;
     cancelAnimationFrame(ctx.frame);
+    ctx.popupLayer?.remove?.();
+    ctx.activePopups = [];
     ctx.disposers.forEach(d => d());
     ctx.controls.dispose();
     for (const variants of ctx.factionTemplates.values()) {
@@ -1812,9 +1908,11 @@ function placePieces(c, cs) {
     }
 
     // Công trình trên ô xây
+    c.lastSawmillPos = null;
     cs.buildings.forEach((b, i) => {
         const m = makeBuilding(b);
         m.position.copy(c.pos).add(slotOffset(i, c.slots)).setY(baseY + 0.008);
+        if (b.type === 'Sawmill') c.lastSawmillPos = m.position.clone();
         c.pieces.add(m);
     });
 

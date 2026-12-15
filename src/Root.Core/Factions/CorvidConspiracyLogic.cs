@@ -142,7 +142,7 @@ public sealed class CorvidConspiracyLogic : IFactionLogic
 
         // Ghi +1 VP cho mỗi Plot đang ngửa mặt trên toàn bản đồ (tính cả Plot vừa lật).
         int flipPoints = engine.Board.Clearings.Sum(cl => cl.Plots.Count(p => p.IsRevealed));
-        corvid.VictoryPoints += flipPoints;
+        engine.AwardVictoryPoints(Id, flipPoints, $"Lật Plot {plot.Type} tại Bãi #{c.Id}", c.Id);
 
         engine.AddLog($"Tộc Quạ: lật Plot {plot.Type} tại bãi {c.Id} (+{flipPoints} VP).");
         ResolveFlippedPlotEffect(engine, corvid, c, plot);
@@ -183,7 +183,7 @@ public sealed class CorvidConspiracyLogic : IFactionLogic
                     PieceRemoval.DestroyToken(state, c, t);
                     destroyedPoints++;
                 }
-                corvid.VictoryPoints += destroyedPoints;
+                engine.AwardVictoryPoints(Id, destroyedPoints, $"Bomb phá huỷ tại Bãi #{c.Id}", c.Id);
 
                 // Bomb tự thu hồi về kho sau khi phát nổ.
                 c.Plots.Remove(plot);
@@ -271,7 +271,7 @@ public sealed class CorvidConspiracyLogic : IFactionLogic
         if (facedownPlot.Type == expose.GuessedPlot)
         {
             PieceRemoval.DestroyPlot(engine.State, c, facedownPlot, byExposure: true, engine.PublishEvent);
-            exposerState.VictoryPoints += 1;
+            engine.AwardVictoryPoints(expose.Faction, 1, $"Expose đúng {expose.GuessedPlot} tại Bãi #{c.Id}", c.Id);
             engine.AddLog($"{expose.Faction} Expose ĐÚNG Plot {expose.GuessedPlot} tại bãi {c.Id} ⇒ gỡ Plot (+1 VP)!");
             engine.PublishEvent(new PublicRevealEvent(engine.State.AnnouncePublicCard(expose.Faction, card, PublicRevealKind.CardRevealed, $"Phán đoán ĐÚNG {expose.GuessedPlot} tại bãi #{c.Id} (+1 VP)")));
             engine.PublishEvent(new PlotExposedEvent(expose.Faction, c.Id, expose.GuessedPlot, GuessedCorrectly: true));

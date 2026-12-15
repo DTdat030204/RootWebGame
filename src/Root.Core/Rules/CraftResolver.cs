@@ -123,7 +123,7 @@ public static class CraftResolver
                 if (takePointsInsteadOfHoard)
                 {
                     pointsScored = card.CraftPoints;
-                    hundreds.VictoryPoints += pointsScored;
+                    engine.AwardVictoryPoints(faction, pointsScored, $"Contempt for Trade ({item})");
                     revealCaption = $"Contempt for Trade · Bỏ {item} lấy +{pointsScored} VP";
                     engine.AddLog($"Chuột Lửa (Contempt for Trade): chế tạo {item} từ lá {card.Name} và bỏ trang bị để nhận +{pointsScored} VP.");
                 }
@@ -140,7 +140,7 @@ public static class CraftResolver
                 pointsScored = faction == FactionId.EyrieDynasty && state.Eyrie.ActiveLeader != EyrieLeader.Builder
                     ? Math.Min(1, card.CraftPoints)
                     : card.CraftPoints;
-                fs.VictoryPoints += pointsScored;
+                engine.AwardVictoryPoints(faction, pointsScored, $"Chế tạo {item}");
                 engine.AddLog($"{faction}: chế tạo {item} từ lá {card.Name} (+{pointsScored} VP).");
             }
 
@@ -163,7 +163,7 @@ public static class CraftResolver
             };
 
             int vpGained = ResolveFavorCard(engine, faction, targetSuit);
-            fs.VictoryPoints += vpGained;
+            engine.AwardVictoryPoints(faction, vpGained, card.Name);
             engine.AddLog($"{faction}: chế tạo {card.Name} — quét sạch quân cờ đối phương tại mọi bãi {targetSuit} (+{vpGained} VP)!");
             var rev = state.AnnouncePublicCard(faction, card, PublicRevealKind.CardCrafted, $"Rèn {card.Name} (+{vpGained} VP)");
             engine.PublishEvent(new PublicRevealEvent(rev));
@@ -197,7 +197,7 @@ public static class CraftResolver
                 int ruled = engine.Board.Clearings.Count(c => c.GetRuler() == use.Faction);
                 fs.CraftedCards.Remove(card);
                 state.DiscardCard(card);
-                fs.VictoryPoints += ruled;
+                engine.AwardVictoryPoints(use.Faction, ruled, "Royal Claim");
                 engine.AddLog($"{use.Faction}: kích hoạt & bỏ Royal Claim ⇒ +{ruled} VP ({ruled} bãi đang kiểm soát).");
                 engine.PublishEvent(new PublicRevealEvent(state.AnnouncePublicCard(use.Faction, card, PublicRevealKind.CardPlayed, $"Kích hoạt Royal Claim (+{ruled} VP)")));
                 return ActionResult.Ok();
@@ -235,7 +235,7 @@ public static class CraftResolver
                 var stolen = victimHand[pickIdx];
                 victimHand.RemoveAt(pickIdx);
                 fs.Hand.Add(stolen);
-                state.Factions[victim].VictoryPoints += 1;
+                engine.AwardVictoryPoints(victim, 1, "Stand and Deliver!");
                 engine.AddLog($"{use.Faction}: kích hoạt Stand and Deliver! lấy ngẫu nhiên 1 lá từ {victim} ({victim} +1 VP).");
                 engine.PublishEvent(new PublicRevealEvent(state.AnnouncePublicCard(use.Faction, card, PublicRevealKind.CardPlayed, "Kích hoạt Stand and Deliver!")));
                 return ActionResult.Ok();

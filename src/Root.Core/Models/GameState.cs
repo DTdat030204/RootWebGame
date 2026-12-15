@@ -20,6 +20,22 @@ public sealed record PublicRevealEntry(
     MinisterId? Minister,
     string Caption);
 
+public enum FeedbackPopupKind
+{
+    VictoryPoints = 0,
+    WoodProduced = 1,
+    CardsDrawn = 2
+}
+
+public sealed record BoardFeedbackPopup(
+    int Sequence,
+    FeedbackPopupKind Kind,
+    FactionId Faction,
+    int Amount,
+    int? ClearingId,
+    string Message,
+    bool OnSawmill = false);
+
 /// <summary>Trạng thái chung của mọi phe.</summary>
 public abstract class FactionState
 {
@@ -361,6 +377,32 @@ public sealed class GameState
     {
         var entry = new PublicRevealEntry(++PublicRevealSequence, PublicRevealKind.MinisterActivated, faction, null, minister, caption);
         LastPublicReveal = entry;
+        return entry;
+    }
+
+    /// <summary>Hàng đợi thông báo nổi (+VP vòng nguyệt quế, +Gỗ trên Sawmill, +Bài rút) đồng bộ tất định cho mọi client.</summary>
+    public int FeedbackPopupSequence { get; set; }
+    public List<BoardFeedbackPopup> RecentFeedbackPopups { get; } = new();
+
+    public BoardFeedbackPopup RecordFeedbackPopup(
+        FeedbackPopupKind kind,
+        FactionId faction,
+        int amount,
+        string message,
+        int? clearingId = null,
+        bool onSawmill = false)
+    {
+        var entry = new BoardFeedbackPopup(
+            ++FeedbackPopupSequence,
+            kind,
+            faction,
+            amount,
+            clearingId,
+            message,
+            onSawmill);
+        RecentFeedbackPopups.Add(entry);
+        if (RecentFeedbackPopups.Count > 24)
+            RecentFeedbackPopups.RemoveAt(0);
         return entry;
     }
 

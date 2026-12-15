@@ -238,7 +238,7 @@ public sealed class LizardCultLogic : IFactionLogic
 
         lizard.Acolytes -= cost;
         PieceRemoval.DestroyBuilding(engine.State, c, enemyBuilding, engine.PublishEvent);
-        lizard.VictoryPoints += 1; // Phá công trình địch ghi +1 VP
+        engine.AwardVictoryPoints(Id, 1, $"Sanctify tại Bãi #{c.Id}", c.Id); // Phá công trình địch ghi +1 VP
 
         c.Buildings.Add(new Building(Id, BuildingType.Garden));
         lizard.GardensPlaced[c.Suit]++;
@@ -348,7 +348,7 @@ public sealed class LizardCultLogic : IFactionLogic
         lizard.Hand.Remove(card);
         engine.State.DiscardCard(card);
         lizard.ScoredSuitsThisTurn.Add(card.Suit);
-        lizard.VictoryPoints += vp;
+        engine.AwardVictoryPoints(Id, vp, $"Score Gardens ({card.Suit})");
 
         engine.AddLog($"Tộc Thằn Lằn (Score Gardens): bỏ {card.Name} ghi +{vp} VP từ {gardens} Garden ({card.Suit}).");
         engine.PublishEvent(new PublicRevealEvent(engine.State.AnnouncePublicCard(Id, card, PublicRevealKind.CardPlayed, $"Score Gardens (+{vp} VP)")));
