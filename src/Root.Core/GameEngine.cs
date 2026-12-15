@@ -355,7 +355,29 @@ public class GameEngine
                 return ActionResult.Fail($"Trên tay đang có {count}/{GameState.HandLimit} lá bài — hãy chọn lá bài muốn bỏ xuống còn {GameState.HandLimit} lá trước khi kết thúc lượt.");
             }
 
-            if (State.ManualPhaseFlow && State.CurrentPhase == TurnPhase.Daylight)
+            if (State.ManualPhaseFlow && State.CurrentTurn == FactionId.CorvidConspiracy && State.CurrentPhase == TurnPhase.Birdsong)
+            {
+                if (State.CurrentSubStep == TurnSubStep.CraftWindow)
+                {
+                    State.CurrentSubStep = TurnSubStep.CorvidFlip;
+                    AddLog("💥 Tộc Quạ: chuyển sang bước Lật Plot (Flip) trong Bình minh.");
+                    PublishEvent(new PhaseChangedEvent(State.CurrentTurn, TurnPhase.Birdsong, State.RoundNumber));
+                    result = ActionResult.Ok();
+                }
+                else if (State.CurrentSubStep == TurnSubStep.CorvidFlip)
+                {
+                    State.CurrentSubStep = TurnSubStep.CorvidRecruit;
+                    AddLog("🐦‍⬛ Tộc Quạ: chuyển sang bước Tuyển quân (Recruit) trong Bình minh.");
+                    PublishEvent(new PhaseChangedEvent(State.CurrentTurn, TurnPhase.Birdsong, State.RoundNumber));
+                    result = ActionResult.Ok();
+                }
+                else
+                {
+                    result = logic.TryEndPhase(this);
+                    if (result.Success) AdvancePhase();
+                }
+            }
+            else if (State.ManualPhaseFlow && State.CurrentPhase == TurnPhase.Daylight)
             {
                 var sched = CraftResolver.GetFactionCraftSchedule(State.CurrentTurn);
                 if (State.CurrentSubStep == TurnSubStep.CraftWindow && sched == (TurnPhase.Daylight, true))
@@ -406,6 +428,13 @@ public class GameEngine
                     return ActionResult.Fail("Hiện không phải giai đoạn Chế tạo (Craft) của phe bạn.");
                 if (action is not CraftAction && State.CurrentSubStep == TurnSubStep.CraftWindow)
                     return ActionResult.Fail("Đang ở giai đoạn Chế tạo (Craft) — hãy rèn các lá bài có viền trắng trên tay hoặc bấm nút tiếp tục ở góc phải dưới để sang bước tiếp theo.");
+                if (State.CurrentTurn == FactionId.CorvidConspiracy && State.CurrentPhase == TurnPhase.Birdsong)
+                {
+                    if (State.CurrentSubStep == TurnSubStep.CorvidFlip && action is not FlipPlotAction)
+                        return ActionResult.Fail("Đang ở bước Lật Plot (Bình minh) — hãy bấm vào bãi có Plot úp để lật hoặc bấm tiếp tục sang bước Tuyển quân.");
+                    if (State.CurrentSubStep == TurnSubStep.CorvidRecruit && action is not RecruitAction)
+                        return ActionResult.Fail("Đang ở bước Tuyển quân (Bình minh) — hãy bấm nút Tuyển quân hoặc bấm tiếp tục để sang Ban ngày.");
+                }
             }
             result = logic.TryExecute(this, action);
         }
@@ -442,7 +471,15 @@ public class GameEngine
     public PhaseAdvanceVisual GetAdvanceButtonVisual()
     {
         if (State.CurrentPhase == TurnPhase.Birdsong)
+        {
+            if (State.ManualPhaseFlow &&
+                State.CurrentTurn == FactionId.CorvidConspiracy &&
+                State.CurrentSubStep is TurnSubStep.CraftWindow or TurnSubStep.CorvidFlip)
+            {
+                return PhaseAdvanceVisual.ContinueOrEndTurn;
+            }
             return PhaseAdvanceVisual.ToDaylight;
+        }
 
         if (State.CurrentPhase == TurnPhase.Daylight)
         {
@@ -464,9 +501,17 @@ public class GameEngine
     {
         if (State.CurrentPhase == TurnPhase.Birdsong)
         {
-            return State.ManualPhaseFlow && State.CurrentSubStep == TurnSubStep.CraftWindow
-                ? "Xong giai đoạn Craft (Birdsong) — Chuyển sang ban ngày (Daylight)"
-                : "Sang Daylight: Kết thúc Birdsong và bắt đầu ban ngày";
+            if (State.ManualPhaseFlow && State.CurrentTurn == FactionId.CorvidConspiracy)
+            {
+                return State.CurrentSubStep switch
+                {
+                    TurnSubStep.CraftWindow => "Xong giai đoạn Craft — Tiếp tục sang bước Lật Plot (Flip)",
+                    TurnSubStep.CorvidFlip => "Xong bước Lật Plot — Tiếp tục sang bước Tuyển quân (Recruit)",
+                    TurnSubStep.CorvidRecruit => "Xong bước Tuyển quân — Chuyển sang Ban ngày (Daylight)",
+                    _ => "Sang Daylight: Kết thúc Birdsong và bắt đầu ban ngày"
+                };
+            }
+            return "Sang Daylight: Kết thúc Birdsong và bắt đầu ban ngày";
         }
 
         if (State.CurrentPhase == TurnPhase.Daylight)

@@ -2,18 +2,6 @@
    - Bên trái vạch kẻ dọc: 4 ô vuông (2x2) gồm Đặt Plot (kèm số nhỏ quân Quạ cần bỏ), Move, Battle, Trick (tráo Plot).
    - Bên phải vạch kẻ dọc: ô Exert (+1 Action) + Ô vuông lớn (Bỏ qua / Hủy X) + Vòng tròn bánh răng đếm số lượt Action còn lại ở phía trên. *@
 <div class="corvid-tray-wrap">
-    @* Nút nhanh Lật Plot (Flip) đầu pha Daylight khi có Plot úp mặt tại bãi có quân Quạ *@
-    @if (CanAct && FlippablePlotCount > 0)
-    {
-        <div class="corvid-top-tools">
-            <button class="corvid-tool-btn @(Mode == InteractionMode.FlipPlot ? "active" : "")"
-                    title="Lật Plot: Lật ngửa Plot úp mặt tại bãi có quân Quạ để ghi điểm & kích hoạt hiệu ứng (Miễn phí Action)"
-                    @onclick="() => ToggleMode(InteractionMode.FlipPlot)">
-                💥 Lật Plot (@FlippablePlotCount)
-            </button>
-        </div>
-    }
-
     @* 1. Khi chọn Đặt Plot: người chơi bấm vào bãi trống sáng xanh trên bản đồ để mở bảng chọn Plot tiếng Việt (Hình 1) *@
     @if (CanAct && Mode == InteractionMode.PlacePlot)
     {
@@ -52,7 +40,7 @@
         </div>
     }
 
-    @* 4. Khung hướng dẫn khi bấm Trick / FlipPlot / Recruit *@
+    @* 4. Khung hướng dẫn khi bấm Trick *@
     @if (CanAct && Mode == InteractionMode.Trick)
     {
         <div class="corvid-subpanel">
@@ -61,12 +49,6 @@
                     ? $"🔀 Đã chọn Plot tại Bãi #{first} — bấm bãi thứ hai (cùng úp hoặc cùng ngửa) để tráo!"
                     : "🔀 Bấm chọn bãi có Plot thứ nhất (đang sáng xanh) để tráo vị trí.")
             </div>
-        </div>
-    }
-    @if (CanAct && Mode == InteractionMode.FlipPlot)
-    {
-        <div class="corvid-subpanel">
-            <div class="csp-hint">💥 Bấm vào bãi có Plot úp mặt &amp; quân Quạ (đang sáng xanh) để lật ngửa và ghi điểm!</div>
         </div>
     }
 
@@ -125,12 +107,12 @@
         @* Đường thẳng kẻ dọc chia rõ 2 nửa khung *@
         <div class="corvid-tray-divider"></div>
 
-        @* Nửa bên phải vạch dọc: Cột dọc 2 ô (Tuyển quân act_corvid xếp trên Exert act_exert) + Nút vuông to Bỏ qua / Hủy X *@
+        @* Nửa bên phải vạch dọc: Cột dọc 2 ô (Tuyển quân Birdsong act_corvid xếp trên Exert Evening act_exert) + Nút vuông to Bỏ qua / Hủy X *@
         <div class="corvid-right-group">
             <div class="corvid-mid-col">
                 <button class="corvid-act-slot @(Mode == InteractionMode.Recruit ? "active" : "")"
-                        disabled="@(!CanAct || !CanRecruitByCard)"
-                        title="Recruit (Tuyển quân Quạ): Chọn 1 lá bài trên tay để bỏ và đặt 1 quân Quạ vào mọi bãi cùng chất (1 lần/lượt, miễn phí Action)"
+                        disabled="@(!CanRecruitByCard)"
+                        title="Tuyển quân (Bình minh): Chọn 1 lá bài trên tay để bỏ và đặt 1 quân Quạ vào mọi bãi cùng chất (chỉ dùng ở bước Tuyển quân trong Bình minh)"
                         @onclick="OnPromptRecruitCard">
                     <span class="cas-fb">🐦‍⬛</span>
                     <img src="@FactionTheme.Corvid.ActCorvid" alt="Recruit"
@@ -188,8 +170,9 @@
 
     private bool CanAct =>
         CanAdvance &&
-        Engine.CurrentPhase == TurnPhase.Daylight &&
-        !Engine.State.IsInCraftWindow;
+        !Engine.State.IsInCraftWindow &&
+        (Engine.CurrentPhase == TurnPhase.Daylight ||
+         (Engine.CurrentPhase == TurnPhase.Evening && Corvid.ExertedThisTurn));
 
     private bool CanAdvance =>
         CanControl &&
@@ -200,7 +183,6 @@
     private bool IsCancelState => Mode != InteractionMode.None;
     private bool HasActions => Corvid.ActionsRemaining > 0;
     private int PlotWarriorCost => CorvidConspiracyLogic.GetNextPlotWarriorCost(Corvid);
-    private int FlippablePlotCount => CorvidConspiracyLogic.GetValidFlipPlotClearings(Engine).Count;
 
     private IReadOnlyList<FactionId> EnemyFactions =>
         Engine.State.TurnOrder.Where(f => f != FactionId.CorvidConspiracy).ToList();
@@ -213,14 +195,24 @@
         CanAct && HasActions && CorvidConspiracyLogic.GetValidBattleClearings(Engine).Count > 0;
     private bool CanTrick =>
         CanAct && HasActions && CorvidConspiracyLogic.GetValidTrickClearings(Engine).Count >= 2;
-    private bool CanExert => CanAct && !Corvid.ExertedThisTurn;
+    private bool CanExert =>
+        CanAdvance &&
+        Engine.CurrentPhase == TurnPhase.Evening &&
+        !Corvid.ExertedThisTurn;
     private bool CanRecruitByCard =>
-        CanAct && !Corvid.RecruitedThisTurn && Corvid.WarriorSupply > 0 && Corvid.Hand.Count > 0;
+        CanAdvance &&
+        Engine.CurrentPhase == TurnPhase.Birdsong &&
+        Engine.State.CurrentSubStep == TurnSubStep.CorvidRecruit &&
+        !Corvid.RecruitedThisTurn &&
+        Corvid.WarriorSupply > 0 &&
+        Corvid.Hand.Count > 0;
 
     private string ExertTooltip =>
         Corvid.ExertedThisTurn
-            ? "Exert: Đã sử dụng trong lượt này (sẽ bỏ qua rút bài Evening)"
-            : "Exert: Nhận thêm +1 Action ngay bây giờ (đổi lại không rút bài ở cuối lượt Evening)";
+            ? "Exert: Đã sử dụng trong Buổi tối (đã mở khoá thêm +1 hành động và bỏ qua rút bài Evening)"
+            : Engine.CurrentPhase == TurnPhase.Evening
+                ? "Exert (Buổi tối): Nhận +1 hành động và mở khoá 4 ô hành động ngay trong Buổi tối (đổi lại không rút bài cuối lượt)"
+                : "Exert: Chỉ có thể kích hoạt khi đã sang Buổi tối (Evening)";
 
     private Task ToggleMode(InteractionMode target) =>
         ModeChanged.InvokeAsync(Mode == target ? InteractionMode.None : target);

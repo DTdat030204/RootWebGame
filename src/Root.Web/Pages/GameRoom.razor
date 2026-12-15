@@ -1007,21 +1007,27 @@
             };
         }
 
-        if (Engine.CurrentTurn == FactionId.CorvidConspiracy && Engine.CurrentPhase == TurnPhase.Daylight)
+        if (Engine.CurrentTurn == FactionId.CorvidConspiracy)
         {
-            return _mode switch
+            if (Engine.CurrentPhase == TurnPhase.Birdsong && Engine.State.CurrentSubStep == TurnSubStep.CorvidFlip)
+                return CorvidConspiracyLogic.GetValidFlipPlotClearings(Engine);
+
+            if (Engine.CurrentPhase == TurnPhase.Daylight ||
+                (Engine.CurrentPhase == TurnPhase.Evening && Engine.State.Corvid.ExertedThisTurn))
             {
-                InteractionMode.PlacePlot => CorvidConspiracyLogic.GetValidPlacePlotClearings(Engine),
-                InteractionMode.FlipPlot => CorvidConspiracyLogic.GetValidFlipPlotClearings(Engine),
-                InteractionMode.Trick => CorvidConspiracyLogic.GetValidTrickClearings(Engine, _selected),
-                InteractionMode.Move when _selected is int cFrom &&
-                                          Engine.Board.TryGet(cFrom, out var fc) &&
-                                          fc.Warriors[FactionId.CorvidConspiracy] > 0
-                    => CorvidConspiracyLogic.GetValidMoveTargets(Engine, cFrom, 1),
-                InteractionMode.Move => CorvidConspiracyLogic.GetValidMoveOrigins(Engine),
-                InteractionMode.Battle => CorvidConspiracyLogic.GetValidBattleClearings(Engine),
-                _ => Enumerable.Empty<int>()
-            };
+                return _mode switch
+                {
+                    InteractionMode.PlacePlot => CorvidConspiracyLogic.GetValidPlacePlotClearings(Engine),
+                    InteractionMode.Trick => CorvidConspiracyLogic.GetValidTrickClearings(Engine, _selected),
+                    InteractionMode.Move when _selected is int cFrom &&
+                                              Engine.Board.TryGet(cFrom, out var fc) &&
+                                              fc.Warriors[FactionId.CorvidConspiracy] > 0
+                        => CorvidConspiracyLogic.GetValidMoveTargets(Engine, cFrom, 1),
+                    InteractionMode.Move => CorvidConspiracyLogic.GetValidMoveOrigins(Engine),
+                    InteractionMode.Battle => CorvidConspiracyLogic.GetValidBattleClearings(Engine),
+                    _ => Enumerable.Empty<int>()
+                };
+            }
         }
 
         if (Engine.CurrentTurn == FactionId.LordOfTheHundreds)
@@ -1177,8 +1183,23 @@
             return Task.CompletedTask;
         }
 
-        // Tộc Chim trong pha Daylight: tự động thực thi bước Sắc lệnh (Decree) đang sáng mà không cần bấm chọn Mode thủ công
         var me = Engine.CurrentTurn;
+
+        // Tộc Quạ trong bước Lật Plot (Flip) ở Bình minh: bấm thẳng vào bãi có Plot úp & quân Quạ để lật ngửa
+        if (me == FactionId.CorvidConspiracy &&
+            Engine.CurrentPhase == TurnPhase.Birdsong &&
+            Engine.State.CurrentSubStep == TurnSubStep.CorvidFlip &&
+            Session.CanLocalPlayerControl(me) &&
+            _mode == InteractionMode.None &&
+            CorvidConspiracyLogic.GetValidFlipPlotClearings(Engine).Contains(clearingId))
+        {
+            Session.Apply(new FlipPlotAction(me, clearingId));
+            _selected = clearingId;
+            StateHasChanged();
+            return Task.CompletedTask;
+        }
+
+        // Tộc Chim trong pha Daylight: tự động thực thi bước Sắc lệnh (Decree) đang sáng mà không cần bấm chọn Mode thủ công
         if (me == FactionId.EyrieDynasty &&
             Engine.CurrentPhase == TurnPhase.Daylight &&
             !Engine.State.IsInCraftWindow &&
@@ -2425,6 +2446,31 @@
                 if (Engine.State.CraftsPerformedThisTurn > 0)
                     return $"✓ Giai đoạn Craft: Đã hết lá bài hoặc {pieces} có thể Craft thêm — hãy {advanceHint}!";
                 return $"🛠 Giai đoạn Craft: Hiện không có lá bài nào trên tay đủ điều kiện Craft — hãy {advanceHint}!";
+            }
+
+            if (Engine.CurrentTurn == FactionId.CorvidConspiracy && Engine.CurrentPhase == TurnPhase.Birdsong)
+            {
+                if (Engine.State.CurrentSubStep == TurnSubStep.CorvidFlip)
+                {
+                    int flipCount = CorvidConspiracyLogic.GetValidFlipPlotClearings(Engine).Count;
+                    return flipCount > 0
+                        ? $"💥 Bình minh (Lật Plot): Có {flipCount} Plot úp mặt có quân Quạ (đang sáng xanh) — bấm vào bãi để lật ngửa ghi điểm, hoặc bấm ▶ để sang bước Tuyển quân."
+                        : "💥 Bình minh (Lật Plot): Không có Plot úp mặt nào có quân Quạ để lật — hãy bấm ▶ góc phải dưới để sang bước Tuyển quân.";
+                }
+                if (Engine.State.CurrentSubStep == TurnSubStep.CorvidRecruit)
+                {
+                    return Engine.State.Corvid.RecruitedThisTurn
+                        ? "✓ Đã tuyển quân Quạ xong — bấm nút Sang Daylight ở góc phải dưới để bắt đầu Ban ngày!"
+                        : "🐦‍⬛ Bình minh (Tuyển quân): Bấm biểu tượng Quạ ở khay góc phải dưới để bỏ 1 lá bài tuyển quân, hoặc bấm Sang Daylight để qua Ban ngày.";
+                }
+            }
+            if (Engine.CurrentTurn == FactionId.CorvidConspiracy && Engine.CurrentPhase == TurnPhase.Evening && _mode == InteractionMode.None)
+            {
+                if (!Engine.State.Corvid.ExertedThisTurn)
+                    return "🌙 Buổi tối (Evening): Có thể bấm Exert ở khay góc phải dưới để nhận +1 hành động (không rút bài), hoặc bấm ▶ để rút bài và kết thúc lượt.";
+                return Engine.State.Corvid.ActionsRemaining > 0
+                    ? $"🌙 Đã kích hoạt Exert (còn {Engine.State.Corvid.ActionsRemaining} hành động mở khoá trong Buổi tối) — hãy thực hiện hành động hoặc bấm ▶ để kết thúc lượt."
+                    : "🌙 Đã dùng xong hành động Exert trong Buổi tối — bấm ▶ góc phải dưới để kết thúc lượt.";
             }
 
             if (Engine.CurrentTurn == FactionId.EyrieDynasty && Engine.CurrentPhase == TurnPhase.Birdsong)

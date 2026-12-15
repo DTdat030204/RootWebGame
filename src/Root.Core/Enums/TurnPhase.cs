@@ -9,7 +9,9 @@ public enum TurnPhase { Birdsong, Daylight, Evening }
 public enum TurnSubStep
 {
     Main = 0,
-    CraftWindow = 1
+    CraftWindow = 1,
+    CorvidFlip = 2,
+    CorvidRecruit = 3
 }
 
 /// <summary>

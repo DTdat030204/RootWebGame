@@ -355,18 +355,28 @@ public class LordOfTheHundredsTests
             seed: 123,
             activeFactions: new[] { FactionId.CorvidConspiracy, Cat, FactionId.UndergroundDuchy });
 
-        // 1. Quạ (Corvid Conspiracy): Giai đoạn Craft nằm ở Birdsong (hoạt động cuối trước Daylight → nút ToDaylight)
+        // 1. Quạ (Corvid Conspiracy): Birdsong gồm CraftWindow (ContinueOrEndTurn) → Flip (ContinueOrEndTurn) → Recruit (ToDaylight)
         Assert.Equal(FactionId.CorvidConspiracy, engine.CurrentTurn);
         Assert.Equal(TurnPhase.Birdsong, engine.CurrentPhase);
         Assert.True(engine.State.IsInCraftWindow);
-        Assert.Equal(PhaseAdvanceVisual.ToDaylight, engine.GetAdvanceButtonVisual());
+        Assert.Equal(PhaseAdvanceVisual.ContinueOrEndTurn, engine.GetAdvanceButtonVisual());
 
         var corvidBoot = new Card(5001, Suit.Fox, "Fox Boot", ItemType.Boot, Suit.Fox, 1, 1);
         engine.State.Corvid.Hand.Add(corvidBoot);
         Assert.Contains(corvidBoot.Id, Root.Core.Rules.CraftResolver.GetCraftableCardIdsNow(engine, FactionId.CorvidConspiracy));
         Assert.True(engine.TryApply(new CraftAction(FactionId.CorvidConspiracy, corvidBoot.Id)).Success);
 
-        Assert.True(engine.TryApply(new EndPhaseAction(FactionId.CorvidConspiracy)).Success); // Birdsong (CraftWindow) → Daylight (Main)
+        Assert.True(engine.TryApply(new EndPhaseAction(FactionId.CorvidConspiracy)).Success); // Birdsong CraftWindow → CorvidFlip
+        Assert.Equal(TurnPhase.Birdsong, engine.CurrentPhase);
+        Assert.Equal(TurnSubStep.CorvidFlip, engine.State.CurrentSubStep);
+        Assert.Equal(PhaseAdvanceVisual.ContinueOrEndTurn, engine.GetAdvanceButtonVisual());
+
+        Assert.True(engine.TryApply(new EndPhaseAction(FactionId.CorvidConspiracy)).Success); // Birdsong CorvidFlip → CorvidRecruit
+        Assert.Equal(TurnPhase.Birdsong, engine.CurrentPhase);
+        Assert.Equal(TurnSubStep.CorvidRecruit, engine.State.CurrentSubStep);
+        Assert.Equal(PhaseAdvanceVisual.ToDaylight, engine.GetAdvanceButtonVisual());
+
+        Assert.True(engine.TryApply(new EndPhaseAction(FactionId.CorvidConspiracy)).Success); // Birdsong CorvidRecruit → Daylight (Main)
         Assert.Equal(TurnPhase.Daylight, engine.CurrentPhase);
         Assert.False(engine.State.IsInCraftWindow);
         Assert.Equal(PhaseAdvanceVisual.ToEvening, engine.GetAdvanceButtonVisual());

@@ -528,7 +528,7 @@ export function spawnBoardPopups(popups) {
             el,
             worldPos,
             startTime: now + idx * 140,
-            durationMs: 2250,
+            durationMs: 3400,
             offsetX: (idx % 3 - 1) * 10
         });
     });
@@ -536,6 +536,7 @@ export function spawnBoardPopups(popups) {
 
 function updateFloatingPopups(now) {
     if (!ctx || !ctx.activePopups || ctx.activePopups.length === 0) return;
+    ctx.camera.updateMatrixWorld();
     const w = ctx.renderer.domElement.clientWidth || ctx.host.clientWidth || 1;
     const h = ctx.renderer.domElement.clientHeight || ctx.host.clientHeight || 1;
     const proj = new THREE.Vector3();

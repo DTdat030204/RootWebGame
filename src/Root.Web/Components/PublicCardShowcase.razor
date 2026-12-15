@@ -32,7 +32,7 @@
                 </div>
             </div>
         }
-        else
+        else if (!entry.Caption.StartsWith("Phán đoán ĐÚNG", StringComparison.Ordinal))
         {
             <div class="prs-caption-tag"
                  style="background-image:url('@FactionTheme.Common.TooltipParchmentBg')">

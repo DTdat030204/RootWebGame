@@ -55,15 +55,37 @@ public sealed class CorvidConspiracyLogic : IFactionLogic
         if (action is CraftAction craft && engine.State.CurrentPhase is TurnPhase.Birdsong or TurnPhase.Daylight)
             return CraftResolver.TryCraft(engine, Id, craft.CardId);
 
-        if (engine.State.CurrentPhase != TurnPhase.Daylight)
-            return ActionResult.Fail("Tộc Quạ chỉ thực hiện hành động chiến thuật trong pha Daylight (Craft ở pha Birdsong).");
-
         var corvid = engine.State.Corvid;
+        bool manual = engine.State.ManualPhaseFlow;
+
+        if (action is FlipPlotAction f)
+        {
+            if (manual ? engine.State.CurrentPhase != TurnPhase.Birdsong : engine.State.CurrentPhase is not (TurnPhase.Birdsong or TurnPhase.Daylight))
+                return ActionResult.Fail("Lật Plot (Flip) chỉ thực hiện được ở pha Bình minh (Birdsong).");
+            return FlipPlot(engine, corvid, f);
+        }
+
+        if (action is RecruitAction r)
+        {
+            if (manual ? engine.State.CurrentPhase != TurnPhase.Birdsong : engine.State.CurrentPhase is not (TurnPhase.Birdsong or TurnPhase.Daylight))
+                return ActionResult.Fail("Tuyển quân Quạ chỉ thực hiện được ở pha Bình minh (Birdsong), không được tuyển ở Ban ngày.");
+            return Recruit(engine, corvid, r);
+        }
+
+        if (action is ExertAction)
+        {
+            if (manual ? engine.State.CurrentPhase != TurnPhase.Evening : engine.State.CurrentPhase is not (TurnPhase.Daylight or TurnPhase.Evening))
+                return ActionResult.Fail("Exert chỉ thực hiện được khi đã sang Buổi tối (Evening).");
+            return Exert(engine, corvid);
+        }
+
+        bool canTactical = engine.State.CurrentPhase == TurnPhase.Daylight ||
+                           (engine.State.CurrentPhase == TurnPhase.Evening && corvid.ExertedThisTurn);
+        if (!canTactical)
+            return ActionResult.Fail("Hành động này chỉ thực hiện trong Ban ngày (Daylight) hoặc trong Buổi tối sau khi đã Exert.");
+
         return action switch
         {
-            FlipPlotAction f => FlipPlot(engine, corvid, f),
-            RecruitAction r => Recruit(engine, corvid, r),
-            ExertAction => Exert(engine, corvid),
             PlacePlotAction p => PlacePlot(engine, corvid, p),
             TrickAction t => Trick(engine, corvid, t),
             MoveAction m => Move(engine, corvid, m),
@@ -72,9 +94,22 @@ public sealed class CorvidConspiracyLogic : IFactionLogic
         };
     }
 
-    public ActionResult TryEndPhase(GameEngine engine) => ActionResult.Ok();
+    public ActionResult TryEndPhase(GameEngine engine)
+    {
+        if (engine.State.ManualPhaseFlow && engine.State.CurrentPhase == TurnPhase.Evening)
+        {
+            DrawEveningCardsIfNotExerted(engine);
+        }
+        return ActionResult.Ok();
+    }
 
     public void OnEvening(GameEngine engine)
+    {
+        if (engine.State.ManualPhaseFlow) return; // Ở chế độ thủ công, chờ hết Evening để người chơi có thể chọn Exert trước khi rút bài.
+        DrawEveningCardsIfNotExerted(engine);
+    }
+
+    private void DrawEveningCardsIfNotExerted(GameEngine engine)
     {
         if (engine.State.Corvid.ExertedThisTurn)
         {

@@ -6665,8 +6665,12 @@ html.has-banner-scroll-art .parchment-scroll-banner::after {
 .bfp-wood {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
-    filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.78));
+    gap: 6px;
+    padding: 3px 10px 3px 5px;
+    border-radius: 999px;
+    background: rgba(24, 15, 8, 0.72);
+    border: 2px solid #e6c68a;
+    filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.85));
 }
 .bfp-wood-ico {
     position: relative;
