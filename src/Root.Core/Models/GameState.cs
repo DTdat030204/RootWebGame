@@ -8,7 +8,8 @@ public enum PublicRevealKind
     CardPlayed = 0,
     CardRevealed = 1,
     CardCrafted = 2,
-    MinisterActivated = 3
+    MinisterActivated = 3,
+    CardIncited = 4
 }
 
 public sealed record PublicRevealEntry(
@@ -149,7 +150,7 @@ public sealed class DuchyState : FactionState
 
 public sealed class HundredsState : FactionState
 {
-    public const int MaxStrongholds = 4;
+    public const int MaxStrongholds = 6;
     public const int MaxMobs = 5;
     public const int MaxHoardTrackCapacity = 4;
 
@@ -160,6 +161,7 @@ public sealed class HundredsState : FactionState
 
     public int StrongholdsPlaced { get; set; }
     public int MobSupply { get; set; } = MaxMobs;
+    public int StrongholdSupply => Math.Max(0, MaxStrongholds - StrongholdsPlaced);
 
     /// <summary>Nhánh trang bị Command trên Hoard (Tea, Boot, Bag).</summary>
     public List<ItemType> CommandHoard { get; } = new();
@@ -167,18 +169,29 @@ public sealed class HundredsState : FactionState
     /// <summary>Nhánh trang bị Prowess trên Hoard (Sword, Crossbow, Hammer, Coin).</summary>
     public List<ItemType> ProwessHoard { get; } = new();
 
-    /// <summary>Số hành động Command (1..4) tỷ lệ thuận với số Item trong CommandHoard.</summary>
+    /// <summary>Số hành động Command (1..4) dựa trên số trang bị trong dòng Command của Hoard.</summary>
     public int Command => Math.Clamp(1 + CommandHoard.Count, 1, 4);
 
-    /// <summary>Sức tuyển quân Prowess (1..4) tỷ lệ thuận với số Item trong ProwessHoard.</summary>
+    /// <summary>Sức tuyển quân Prowess (1..4) dựa trên số trang bị trong dòng Prowess của Hoard.</summary>
     public int Prowess => Math.Clamp(1 + ProwessHoard.Count, 1, 4);
+
+    public bool CanAddAnyItemToHoard =>
+        CommandHoard.Count < MaxHoardTrackCapacity || ProwessHoard.Count < MaxHoardTrackCapacity;
 
     public MoodType? ActiveMood { get; set; }
     public MoodType? PreviousMood { get; set; }
     public bool MoodChosenThisTurn { get; set; }
 
+    /// <summary>Mood hiển thị đại diện cho chân dung Warlord trên giao diện (mới vào game mặc định là Stubborn).</summary>
+    public MoodType DisplayMood => ActiveMood ?? PreviousMood ?? MoodType.Stubborn;
+
     public int CommandActionsRemaining { get; set; }
     public int WarlordActionsRemaining { get; set; }
+
+    /// <summary>Thông tin lần quay xúc xắc Mob Die gần nhất (Hình 6) để đồng bộ hiển thị ở mọi người chơi.</summary>
+    public int MobDieRollSequence { get; set; }
+    public Suit? LastMobDieSuit { get; set; }
+    public int? LastMobDiePlacedClearingId { get; set; }
 
     public static bool IsCommandItem(ItemType item) =>
         item is ItemType.Tea or ItemType.Boot or ItemType.Bag;
@@ -286,9 +299,15 @@ public sealed class GameState
     /// <summary>PlayerId của chủ phòng (null nếu đang chơi chế độ Local Hot-Seat trên 1 máy).</summary>
     public string? HostPlayerId { get; set; }
 
-    /// <summary>Kho trang bị chung trên bàn cờ phục vụ hành động Craft.</summary>
-    public Dictionary<ItemType, int> ItemSupply { get; } =
-        Enum.GetValues<ItemType>().ToDictionary(i => i, _ => 2);
+    /// <summary>Số lượng trang bị tối đa trong kho chế tạo chung trên bàn cờ theo luật chuẩn Root (tổng 12 trang bị: Crossbow &amp; Hammer mỗi loại 1, các loại còn lại mỗi loại 2).</summary>
+    public static int GetInitialItemSupply(ItemType item) =>
+        item is ItemType.Crossbow or ItemType.Hammer ? 1 : 2;
+
+    public static Dictionary<ItemType, int> CreateDefaultItemSupply() =>
+        Enum.GetValues<ItemType>().ToDictionary(i => i, GetInitialItemSupply);
+
+    /// <summary>Kho trang bị chung trên bàn cờ phục vụ hành động Craft (hết item nào thì không phe nào được craft thêm item đó).</summary>
+    public Dictionary<ItemType, int> ItemSupply { get; } = CreateDefaultItemSupply();
 
     /// <summary>Các bãi trống đã dùng để Craft trong lượt hiện tại (reset mỗi lượt).</summary>
     public HashSet<int> CraftedClearingsThisTurn { get; } = new();
@@ -435,6 +454,14 @@ public sealed class GameState
                 foreach (var c in fs.Hand) Mix(c.Id);
                 Mix(fs.CraftedCards.Count);
                 foreach (var c in fs.CraftedCards) Mix(c.Id);
+                Mix(fs.Items.Count);
+                foreach (var it in fs.Items) Mix((int)it);
+            }
+
+            foreach (var it in Enum.GetValues<ItemType>())
+            {
+                Mix((int)it);
+                Mix(ItemSupply.GetValueOrDefault(it, 0));
             }
 
             return (int)hash;

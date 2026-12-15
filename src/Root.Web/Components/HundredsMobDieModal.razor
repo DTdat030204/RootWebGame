@@ -1,0 +1,142 @@
+@* Hiệu ứng quay xúc xắc Mob Die của Chuột Lửa (Hình 6):
+   - 2 ngọn đuốc cháy rực hai bên + Linh vật Chuột Lửa nổi giận ở trên + Băng cuộn giấy da "Mob Die"
+   - Khung vuông hoạ tiết zíc-zắc đỏ + Nhãn chất bài (Fox / Rabbit / Mouse) + Viên xúc xắc đá khắc hình chất bài *@
+@implements IDisposable
+
+@if (_visible && _suit is Suit rolledSuit)
+{
+    <div class="mob-die-backdrop @(_fadingOut ? "fade-out" : "pop-in")"
+         @key="_shownSeq"
+         @onclick="DismissNow">
+
+        <div class="mob-die-stage" @onclick="DismissNow">
+            @* Hai ngọn đuốc rực lửa hai bên *@
+            <div class="mds-torch left" aria-hidden="true">
+                <span class="mds-torch-fb">🔥</span>
+                <img src="@FactionTheme.Hundreds.MobTorch" alt=""
+                     onload="@FactionTheme.HideFallbackOnLoad"
+                     onerror="@FactionTheme.HideImgOnError" />
+            </div>
+            <div class="mds-torch right" aria-hidden="true">
+                <span class="mds-torch-fb">🔥</span>
+                <img src="@FactionTheme.Hundreds.MobTorch" alt=""
+                     onload="@FactionTheme.HideFallbackOnLoad"
+                     onerror="@FactionTheme.HideImgOnError" />
+            </div>
+
+            @* Linh vật Chuột Lửa ở đỉnh băng cuộn *@
+            <div class="mds-mascot">
+                <img src="@FactionTheme.Hundreds.MobMascot" alt="Lord of the Hundreds"
+                     onerror="@($"if(!this.dataset.triedRage){{this.dataset.triedRage='1';this.src='{FactionTheme.Hundreds.MoodMascotRage}';}}else if(!this.dataset.triedWr){{this.dataset.triedWr='1';this.src='{FactionTheme.Hundreds.MoodPortraitUrl(MoodType.Wrathful)}';}}else{{{FactionTheme.Hundreds.MoodPortraitOnError()}}}")" />
+            </div>
+
+            @* Băng cuộn giấy da lớn chữ Mob Die *@
+            <div class="mds-banner"
+                 style="background-image:url('@FactionTheme.Common.BannerScrollBg')">
+                <span>Mob Die</span>
+            </div>
+
+            @* Khung vuông nền đỏ zíc-zắc + Nhãn chất bài + Xúc xắc đá 3 mặt *@
+            <div class="mds-box"
+                 style="background-image:url('@FactionTheme.Hundreds.MobDieBg')">
+                <div class="mds-suit-tag">@rolledSuit</div>
+
+                <div class="mds-die-burst @(_rolling ? "is-rolling" : "is-landed")">
+                    <div class="mds-stone-die suit-@rolledSuit">
+                        <span class="mds-die-fb">
+                            <SuitBadge Suit="rolledSuit" Size="md" />
+                        </span>
+                        <img src="@FactionTheme.Hundreds.MobDieFaceUrl(rolledSuit)"
+                             alt="@rolledSuit"
+                             onload="@FactionTheme.HideFallbackOnLoad"
+                             onerror="@FactionTheme.HideImgOnError" />
+                    </div>
+                </div>
+
+                <div class="mds-result-caption">
+                    @if (_placedClearingId is int cid)
+                    {
+                        <span>🔥 Mob lan rộng sang <b>Bãi #@cid</b>!</span>
+                    }
+                    else
+                    {
+                        <span>Không có bãi kề chất @rolledSuit còn trống</span>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public int Sequence { get; set; }
+    [Parameter] public Suit? RolledSuit { get; set; }
+    [Parameter] public int? PlacedClearingId { get; set; }
+
+    private int _shownSeq;
+    private Suit? _suit;
+    private int? _placedClearingId;
+    private bool _visible;
+    private bool _rolling;
+    private bool _fadingOut;
+    private CancellationTokenSource? _cts;
+
+    protected override void OnParametersSet()
+    {
+        if (Sequence <= 0 || RolledSuit is null) return;
+        if (Sequence > _shownSeq)
+        {
+            TriggerRoll(Sequence, RolledSuit.Value, PlacedClearingId);
+        }
+    }
+
+    private void TriggerRoll(int seq, Suit suit, int? clearingId)
+    {
+        _shownSeq = seq;
+        _suit = suit;
+        _placedClearingId = clearingId;
+        _visible = true;
+        _rolling = true;
+        _fadingOut = false;
+
+        _cts?.Cancel();
+        _cts?.Dispose();
+        _cts = new CancellationTokenSource();
+        var token = _cts.Token;
+        _ = RunAnimationAsync(token);
+    }
+
+    private async Task RunAnimationAsync(CancellationToken token)
+    {
+        try
+        {
+            await Task.Delay(520, token);
+            _rolling = false;
+            await InvokeAsync(StateHasChanged);
+
+            await Task.Delay(1900, token);
+            _fadingOut = true;
+            await InvokeAsync(StateHasChanged);
+
+            await Task.Delay(260, token);
+            _visible = false;
+            _fadingOut = false;
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    private void DismissNow()
+    {
+        _cts?.Cancel();
+        _visible = false;
+        _rolling = false;
+        _fadingOut = false;
+    }
+
+    public void Dispose()
+    {
+        _cts?.Cancel();
+        _cts?.Dispose();
+    }
+}

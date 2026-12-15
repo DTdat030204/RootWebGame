@@ -1,0 +1,196 @@
+@* Giao diện chọn tính cách Warlord (Choose Mood — Hình 3):
+   - Chia 2 trang × 4 thẻ bài Mood (bấm mũi tên góc trên phải để lật trang 1/2)
+   - Lần đầu vào game chọn ai cũng được; các lượt sau khoá Mood vừa dùng lượt trước và Mood có trang bị tương ứng đang nằm trong Hoard
+   - Hỗ trợ nút Thu nhỏ góc dưới phải để ngó bàn cờ trước khi bấm Confirm *@
+@if (_peekingBoard)
+{
+    <div class="corvid-peek-bar">
+        <span>🔥 Đang tạm ẩn bảng <b>Choose Mood</b> để quan sát bàn cờ</span>
+        <button type="button" class="btn tiny primary" @onclick="() => _peekingBoard = false">
+            Mở lại Choose Mood
+        </button>
+    </div>
+}
+else
+{
+    <div class="board-modal-backdrop hundreds-mood-backdrop">
+        <section class="hundreds-mood-modal"
+                 style="background-image:url('@FactionTheme.Hundreds.MoodModalBg')"
+                 @onclick:stopPropagation="true">
+
+            @* Dải băng tiêu đề Choose Mood kèm 2 nhân vật Chuột hai bên *@
+            <header class="hmm-scroll-banner"
+                    style="background-image:url('@FactionTheme.Common.BannerScrollBg')">
+                <img class="hmm-mascot left"
+                     src="@FactionTheme.Hundreds.MoodPortraitUrl(Hundreds.PreviousMood ?? MoodType.Stubborn)"
+                     alt=""
+                     onerror="@FactionTheme.Hundreds.MoodPortraitOnError()" />
+                <h2>Choose Mood</h2>
+                <img class="hmm-mascot right"
+                     src="@FactionTheme.Hundreds.MoodMascotRage"
+                     alt=""
+                     onerror="@($"if(!this.dataset.triedW){{this.dataset.triedW='1';this.src='{FactionTheme.Hundreds.MoodPortraitUrl(MoodType.Wrathful)}';}}else{{{FactionTheme.Hundreds.MoodPortraitOnError()}}}")" />
+            </header>
+
+            @* Nút mũi tên góc trên phải để lật giữa Trang 1 (4 thẻ) và Trang 2 (4 thẻ) *@
+            <button type="button"
+                    class="hmm-page-btn"
+                    title="Chuyển trang thẻ Mood (Trang @(_page + 1)/2)"
+                    @onclick="TogglePage">
+                <span>@(_page == 0 ? "➡" : "⬅")</span>
+                <img class="@(_page == 1 ? "flip-x" : "")"
+                     src="@FactionTheme.Hundreds.MoodPageArrow"
+                     alt="Next Page"
+                     onload="@FactionTheme.HideFallbackOnLoad"
+                     onerror="@FactionTheme.HideImgOnError" />
+                <small>@(_page + 1)/2</small>
+            </button>
+
+            @* Lưới 4 thẻ bài Mood trên trang hiện tại *@
+            <div class="hmm-cards-grid">
+                @foreach (var def in PageMoods)
+                {
+                    var mood = def.Mood;
+                    bool isAvailable = AvailableSet.Contains(mood);
+                    bool isPicked = _pickedMood == mood;
+                    bool lockedByItem = MoodStateMachine.IsLockedByHoard(Hundreds, mood);
+                    bool lockedByPrev = !isAvailable && Hundreds.PreviousMood == mood;
+
+                    <button type="button"
+                            class="hmm-card @(isPicked ? "selected" : "") @(!isAvailable ? "locked" : "")"
+                            disabled="@(!isAvailable || !CanControl)"
+                            title="@CardTooltip(def, isAvailable, lockedByItem, lockedByPrev)"
+                            @onclick="() => PickCard(mood)"
+                            @ondblclick="() => DoubleClickConfirm(mood)">
+
+                        @* Nếu người dùng đã thêm nguyên ảnh lá bài mood_card_<slug>.png thì hiện full lá bài *@
+                        <img class="hmm-full-card-art"
+                             src="@FactionTheme.Hundreds.MoodCardUrl(mood)"
+                             alt="@def.Name"
+                             onload="delete this.dataset.artErr;this.dataset.artOk='1';this.parentElement.classList.remove('mood-card-err');this.parentElement.classList.add('has-full-mood-card');"
+                             onerror="delete this.dataset.artOk;this.dataset.artErr='1';this.style.display='none';this.parentElement.classList.add('mood-card-err');" />
+
+                        @* Khung lá bài dựng sẵn đúng chuẩn Hình 3 (dải đỏ hồng + vòng tròn Item + chân dung Chuột + giấy da mô tả) *@
+                        <div class="hmm-card-built">
+                            <div class="hmm-card-top">
+                                @if (def.AssociatedItem is ItemType assocItem)
+                                {
+                                    <span class="hmm-item-badge" title="Khoá khi có @assocItem trong Hoard">
+                                        <span>@FactionTheme.ItemEmoji(assocItem)</span>
+                                        <img src="@FactionTheme.ItemIconUrl(assocItem)" alt="@assocItem"
+                                             onload="@FactionTheme.HideFallbackOnLoad"
+                                             onerror="@FactionTheme.ItemIconOnError(assocItem)" />
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="hmm-item-spacer"></span>
+                                }
+                                <span class="hmm-card-name">@def.Name</span>
+                            </div>
+
+                            <div class="hmm-card-portrait">
+                                <img src="@FactionTheme.Hundreds.MoodPortraitUrl(mood)"
+                                     alt="@def.Name"
+                                     onerror="@FactionTheme.Hundreds.MoodPortraitOnError()" />
+                            </div>
+
+                            <div class="hmm-card-parchment">
+                                <p>@def.Description</p>
+                            </div>
+                        </div>
+
+                        @if (!isAvailable)
+                        {
+                            <div class="hmm-lock-ribbon">
+                                @(lockedByPrev ? "Vừa dùng lượt trước" : $"Đang giữ {def.AssociatedItem}")
+                            </div>
+                        }
+                    </button>
+                }
+            </div>
+
+            <footer class="hmm-footer">
+                <button type="button"
+                        class="hmm-confirm-btn"
+                        style="background-image:url('@FactionTheme.Common.ModalBtnBg')"
+                        disabled="@(!CanConfirm)"
+                        @onclick="ConfirmSelection">
+                    Confirm
+                </button>
+
+                <button type="button"
+                        class="hmm-peek-btn"
+                        title="Tạm ẩn bảng để quan sát bản đồ"
+                        @onclick="() => _peekingBoard = true">
+                    <span>🗺</span>
+                    <img src="@FactionTheme.Common.ModalPeekBtn" alt="Peek Map"
+                         onload="@FactionTheme.HideFallbackOnLoad"
+                         onerror="@FactionTheme.HideImgOnError" />
+                </button>
+            </footer>
+        </section>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public HundredsState Hundreds { get; set; } = default!;
+    [Parameter] public bool CanControl { get; set; } = true;
+    [Parameter] public EventCallback<MoodType> OnConfirmMood { get; set; }
+
+    private int _page;
+    private MoodType? _pickedMood;
+    private bool _peekingBoard;
+
+    private HashSet<MoodType> AvailableSet =>
+        MoodStateMachine.GetAvailableMoods(Hundreds).ToHashSet();
+
+    private IEnumerable<MoodDefinition> PageMoods =>
+        MoodStateMachine.OrderedList.Skip(_page * 4).Take(4);
+
+    private bool CanConfirm =>
+        CanControl && _pickedMood.HasValue && AvailableSet.Contains(_pickedMood.Value);
+
+    protected override void OnParametersSet()
+    {
+        var avail = AvailableSet;
+        if (!_pickedMood.HasValue || !avail.Contains(_pickedMood.Value))
+        {
+            _pickedMood = MoodStateMachine.OrderedList.FirstOrDefault(d => avail.Contains(d.Mood))?.Mood;
+            if (_pickedMood.HasValue)
+            {
+                int idx = MoodStateMachine.OrderedList.ToList().FindIndex(d => d.Mood == _pickedMood.Value);
+                if (idx >= 4 && !MoodStateMachine.OrderedList.Take(4).Any(d => avail.Contains(d.Mood)))
+                    _page = 1;
+            }
+        }
+    }
+
+    private void TogglePage() => _page = _page == 0 ? 1 : 0;
+
+    private void PickCard(MoodType mood)
+    {
+        if (AvailableSet.Contains(mood))
+            _pickedMood = mood;
+    }
+
+    private async Task DoubleClickConfirm(MoodType mood)
+    {
+        if (!CanControl || !AvailableSet.Contains(mood)) return;
+        _pickedMood = mood;
+        await OnConfirmMood.InvokeAsync(mood);
+    }
+
+    private Task ConfirmSelection() =>
+        CanConfirm && _pickedMood is MoodType m
+            ? OnConfirmMood.InvokeAsync(m)
+            : Task.CompletedTask;
+
+    private static string CardTooltip(MoodDefinition def, bool available, bool lockedByItem, bool lockedByPrev)
+    {
+        if (available) return $"{def.Name}: {def.Description}";
+        if (lockedByPrev) return $"{def.Name}: Không thể chọn lại Mood vừa dùng ở lượt trước.";
+        if (lockedByItem) return $"{def.Name}: Đang bị khoá vì Hoard đang giữ trang bị {def.AssociatedItem}.";
+        return def.Description;
+    }
+}

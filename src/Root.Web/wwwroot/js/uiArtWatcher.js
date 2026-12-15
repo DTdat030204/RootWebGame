@@ -370,6 +370,15 @@
         'models/duchy/ui/action_tray_bg.png',
         'models/duchy/ui/build_picker_bg.png',
         'models/duchy/ui/board_bg..png',
+        // Chuột Đỏ (Lord of the Hundreds)
+        'models/hundreds/ui/left_panel_bg.png',
+        'models/hundreds/ui/action_tray_bg.png',
+        'models/hundreds/ui/board_bg.png',
+        'models/hundreds/ui/mood_modal_bg.png',
+        'models/hundreds/ui/loot_modal_bg.png',
+        'models/hundreds/ui/mob_die_bg.png',
+        'models/combat/theme_hundreds.png',
+        'models/combat/score_bg_hundreds.png',
         // Thằn Lằn
         'models/combat/theme_lizard.png',
         'models/combat/score_bg_lizard.png'
@@ -398,6 +407,13 @@
         'models/common/ui/move_btn_plus.png',
         'models/common/ui/move_boot_icon.png',
         'models/common/ui/craft_hammer.png',
+        'models/common/ui/item_bag.png',
+        'models/common/ui/item_boot.png',
+        'models/common/ui/item_crossbow.png',
+        'models/common/ui/item_hammer.png',
+        'models/common/ui/item_sword.png',
+        'models/common/ui/item_tea.png',
+        'models/common/ui/item_coin.png',
         // Mèo
         'models/cat/ui/cat_portrait.png',
         'models/cat/ui/icon_warrior.png',
@@ -503,7 +519,26 @@
         'models/combat/portrait_cat.png',
         'models/combat/portrait_bird.png',
         'models/combat/portrait_corvid.png',
-        'models/combat/portrait_lizard.png'
+        'models/combat/portrait_hundreds.png',
+        'models/combat/portrait_lizard.png',
+        // Chuột Đỏ (Lord of the Hundreds)
+        'models/hundreds/ui/hundreds_portrait.png',
+        'models/hundreds/ui/icon_warrior.png',
+        'models/hundreds/ui/icon_oppress.png',
+        'models/hundreds/ui/icon_stronghold.png',
+        'models/hundreds/ui/icon_mob.png',
+        'models/hundreds/ui/icon_command.png',
+        'models/hundreds/ui/icon_prowess.png',
+        'models/hundreds/ui/act_build.png',
+        'models/hundreds/ui/mood_portrait_grandiose.png',
+        'models/hundreds/ui/mood_portrait_stubborn.png',
+        'models/hundreds/ui/mood_portrait_bitter.png',
+        'models/hundreds/ui/mood_portrait_lavish.png',
+        'models/hundreds/ui/mood_portrait_relentless.png',
+        'models/hundreds/ui/mood_portrait_rowdy.png',
+        'models/hundreds/ui/mood_portrait_wrathful.png',
+        'models/hundreds/ui/mood_portrait_jubilant.png',
+        'models/hundreds/ui/mob_torch.png'
     ];
 
     let preloadStarted = false;

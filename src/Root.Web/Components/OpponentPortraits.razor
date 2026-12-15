@@ -13,7 +13,7 @@
                     title="Bấm để xem bảng phe @TopBanner.FactionName(f) (@SeatLabel(f))"
                     @onclick="() => OnOpenBoard.InvokeAsync(faction)">
                 <div class="opp-portrait">
-                    <img @key="@($"{f}:{(fs is EyrieState eyOpp ? eyOpp.ActiveLeader.ToString() : "")}")"
+                    <img @key="@($"{f}:{(fs is EyrieState eyOpp ? eyOpp.ActiveLeader.ToString() : fs is HundredsState ratOpp ? ratOpp.DisplayMood.ToString() : "")}")"
                          src="@FactionTheme.PortraitUrl(Engine.State, f)"
                          alt="@f"
                          onerror="@FactionTheme.PortraitOnError(Engine.State, f)" />
@@ -91,7 +91,24 @@
                                 </span>
                                 break;
                             case HundredsState hs:
-                                <span title="Mood hiện tại">🔥@(hs.ActiveMood?.ToString() ?? "—")</span>
+                                <span class="opp-stat-chip" title="Command / Prowess (The Hoard)">
+                                    <span class="cm-icon mini">
+                                        <span class="cm-fb">🚩</span>
+                                        <img src="@FactionTheme.Hundreds.IconCommand" alt=""
+                                             onload="@FactionTheme.HideFallbackOnLoad"
+                                             onerror="@FactionTheme.HideImgOnError" />
+                                    </span>
+                                    @hs.Command
+                                </span>
+                                <span class="opp-stat-chip" title="Prowess & Mood hiện tại: @(hs.ActiveMood?.ToString() ?? "Chưa chọn")">
+                                    <span class="cm-icon mini">
+                                        <span class="cm-fb">💍</span>
+                                        <img src="@FactionTheme.Hundreds.IconProwess" alt=""
+                                             onload="@FactionTheme.HideFallbackOnLoad"
+                                             onerror="@FactionTheme.HideImgOnError" />
+                                    </span>
+                                    @hs.Prowess
+                                </span>
                                 break;
                             case CorvidState corvid:
                                 <span title="Plot còn trong kho">🎭@corvid.PlotSupply.Values.Sum()</span>

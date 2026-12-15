@@ -36,6 +36,10 @@ public sealed class LordOfTheHundredsLogic : IFactionLogic
         var hundreds = engine.State.Hundreds;
         SyncWarlordLocation(engine);
         ResolveAllMobRazes(engine, hundreds);
+        if (engine.Board.Clearings.Any(c => c.HasToken(Id, TokenType.Mob)))
+        {
+            RollAndSpreadMobDie(engine, hundreds);
+        }
         MoodStateMachine.BeginBirdsong(hundreds);
         return false; // Chờ người chơi chọn Mood (và tuỳ chọn Anoint nếu Warlord đã chết)
     }
@@ -43,7 +47,7 @@ public sealed class LordOfTheHundredsLogic : IFactionLogic
     public void OnDaylight(GameEngine engine)
     {
         var hundreds = engine.State.Hundreds;
-        hundreds.CommandActionsRemaining = hundreds.Command + (hundreds.ActiveMood == MoodType.Relentless ? 1 : 0);
+        hundreds.CommandActionsRemaining = hundreds.Command + (hundreds.ActiveMood is MoodType.Relentless or MoodType.Grandiose ? 1 : 0);
         hundreds.WarlordActionsRemaining = 1 + (hundreds.ActiveMood == MoodType.Lavish ? 1 : 0);
     }
 
@@ -51,7 +55,8 @@ public sealed class LordOfTheHundredsLogic : IFactionLogic
     {
         TurnPhase.Birdsong => ExecuteBirdsong(engine, action),
         TurnPhase.Daylight => ExecuteDaylight(engine, action),
-        _ => ActionResult.Fail("Không thể hành động trong Evening.")
+        TurnPhase.Evening => ExecuteEvening(engine, action),
+        _ => ActionResult.Fail("Pha hiện tại không hợp lệ.")
     };
 
     public ActionResult TryEndPhase(GameEngine engine)
@@ -110,6 +115,117 @@ public sealed class LordOfTheHundredsLogic : IFactionLogic
 
     public static int CountOppressedClearings(IEnumerable<Clearing> clearings) =>
         clearings.Count(IsOppressedByHundreds);
+
+    public static int GetCurrentOppressVp(IEnumerable<Clearing> clearings)
+    {
+        int count = CountOppressedClearings(clearings);
+        return OppressVictoryPoints[Math.Min(count, OppressVictoryPoints.Length - 1)];
+    }
+
+    // ---------------------------------------------------------------- Helpers gợi ý bãi trống hợp lệ cho giao diện
+
+    public static IReadOnlyList<int> GetValidMoveOrigins(GameEngine engine)
+    {
+        var h = engine.State.Hundreds;
+        if (h.CommandActionsRemaining <= 0 && h.WarlordActionsRemaining <= 0)
+            return Array.Empty<int>();
+
+        return engine.Board.Clearings
+            .Where(c =>
+            {
+                if (c.EffectiveWarriors(FactionId.LordOfTheHundreds) <= 0) return false;
+                if (h.CommandActionsRemaining <= 0 && !c.HasWarlord) return false;
+                return engine.Board.Neighbors(c.Id)
+                    .Any(dst => engine.Board.CanMove(FactionId.LordOfTheHundreds, c.Id, dst.Id, 1).Success);
+            })
+            .Select(c => c.Id)
+            .ToList();
+    }
+
+    public static IReadOnlyList<int> GetValidMoveTargets(GameEngine engine, int fromId, int count = 1) =>
+        engine.Board.Neighbors(fromId)
+            .Where(dst => engine.Board.CanMove(FactionId.LordOfTheHundreds, fromId, dst.Id, count).Success)
+            .Select(dst => dst.Id)
+            .ToList();
+
+    public static IReadOnlyList<int> GetValidBattleClearings(GameEngine engine)
+    {
+        var h = engine.State.Hundreds;
+        if (h.CommandActionsRemaining <= 0 && h.WarlordActionsRemaining <= 0)
+            return Array.Empty<int>();
+
+        return engine.Board.Clearings
+            .Where(c =>
+            {
+                if (c.EffectiveWarriors(FactionId.LordOfTheHundreds) <= 0) return false;
+                if (h.CommandActionsRemaining <= 0 && !c.HasWarlord) return false;
+                return engine.State.TurnOrder.Any(f => f != FactionId.LordOfTheHundreds && c.HasAnyPiece(f));
+            })
+            .Select(c => c.Id)
+            .ToList();
+    }
+
+    public static IReadOnlyList<int> GetValidBuildClearings(GameEngine engine)
+    {
+        var h = engine.State.Hundreds;
+        if ((h.CommandActionsRemaining <= 0 && h.WarlordActionsRemaining <= 0) ||
+            h.StrongholdsPlaced >= HundredsState.MaxStrongholds)
+        {
+            return Array.Empty<int>();
+        }
+
+        return engine.Board.Clearings
+            .Where(c =>
+            {
+                if (h.CommandActionsRemaining <= 0 && !c.HasWarlord) return false;
+                return c.FreeSlots > 0 &&
+                       !c.HasBuilding(FactionId.LordOfTheHundreds, BuildingType.Stronghold) &&
+                       !c.HasToken(FactionId.MarquiseCat, TokenType.Keep) &&
+                       !c.IsLockedBySnareFor(FactionId.LordOfTheHundreds) &&
+                       engine.Board.Rules(FactionId.LordOfTheHundreds, c.Id);
+            })
+            .Select(c => c.Id)
+            .ToList();
+    }
+
+    /// <summary>
+    /// Các bãi trống đủ điều kiện đặt token Mob (Incite):
+    /// có ít nhất 1 quân Chuột Lửa (tính cả Warlord), chưa có token Mob, không bị chặn bởi Keep/Snare, và trên tay còn lá bài khớp màu bãi đó.
+    /// </summary>
+    public static IReadOnlyList<int> GetValidInciteClearings(GameEngine engine, int? selectedCardId = null)
+    {
+        var h = engine.State.Hundreds;
+        if (h.MobSupply <= 0 || h.Hand.Count == 0)
+            return Array.Empty<int>();
+
+        Card? preselected = selectedCardId.HasValue
+            ? h.Hand.FirstOrDefault(x => x.Id == selectedCardId.Value)
+            : null;
+
+        return engine.Board.Clearings
+            .Where(c =>
+                c.EffectiveWarriors(FactionId.LordOfTheHundreds) > 0 &&
+                !c.HasToken(FactionId.LordOfTheHundreds, TokenType.Mob) &&
+                !c.HasToken(FactionId.MarquiseCat, TokenType.Keep) &&
+                !c.IsLockedBySnareFor(FactionId.LordOfTheHundreds) &&
+                (preselected is not null ? preselected.Matches(c.Suit) : h.Hand.Any(card => card.Matches(c.Suit))))
+            .Select(c => c.Id)
+            .ToList();
+    }
+
+    public static IReadOnlyList<int> GetValidAnointClearings(GameEngine engine)
+    {
+        if (engine.Board.Clearings.Any(c => c.HasWarlord))
+            return Array.Empty<int>();
+
+        bool anyWarriors = engine.Board.Clearings.Any(c => c.Warriors[FactionId.LordOfTheHundreds] > 0);
+        return engine.Board.Clearings
+            .Where(c => anyWarriors
+                ? c.Warriors[FactionId.LordOfTheHundreds] > 0
+                : !c.HasToken(FactionId.MarquiseCat, TokenType.Keep) && !c.IsLockedBySnareFor(FactionId.LordOfTheHundreds))
+            .Select(c => c.Id)
+            .ToList();
+    }
 
     // ---------------------------------------------------------------- Birdsong: Raze, Anoint & Moods
 
@@ -270,6 +386,60 @@ public sealed class LordOfTheHundredsLogic : IFactionLogic
         }
     }
 
+    /// <summary>
+    /// Quay xúc xắc Mob Die 3 mặt (Fox / Rabbit / Mouse — Hình 6) bằng mã băm tất định (không làm lệch seed bài hay xúc xắc giao tranh)
+    /// và tự lan thêm 1 token Mob sang bãi trống kề có cùng chất vừa đổ (nếu còn token Mob trong kho).
+    /// </summary>
+    public void RollAndSpreadMobDie(GameEngine engine, HundredsState hundreds)
+    {
+        int seq = ++hundreds.MobDieRollSequence;
+        uint h = 2166136261u;
+        unchecked
+        {
+            h = (h ^ (uint)engine.State.DeckSeed) * 16777619u;
+            h = (h ^ (uint)engine.State.RoundNumber) * 16777619u;
+            h = (h ^ (uint)seq) * 16777619u;
+        }
+
+        Suit[] faces = { Suit.Fox, Suit.Rabbit, Suit.Mouse };
+        Suit rolledSuit = faces[h % 3];
+        hundreds.LastMobDieSuit = rolledSuit;
+        hundreds.LastMobDiePlacedClearingId = null;
+
+        if (hundreds.MobSupply > 0)
+        {
+            var mobClearings = engine.Board.Clearings
+                .Where(c => c.HasToken(Id, TokenType.Mob))
+                .ToList();
+
+            var candidate = mobClearings
+                .SelectMany(mc => engine.Board.Neighbors(mc.Id))
+                .DistinctBy(adj => adj.Id)
+                .Where(adj =>
+                    !adj.IsBurrow &&
+                    adj.Suit == rolledSuit &&
+                    !adj.HasToken(Id, TokenType.Mob) &&
+                    !adj.HasToken(FactionId.MarquiseCat, TokenType.Keep) &&
+                    !adj.IsLockedBySnareFor(Id))
+                .OrderByDescending(adj => adj.Buildings.Count(b => b.Owner != Id) + adj.Tokens.Count(t => t.Owner != Id))
+                .ThenBy(adj => adj.Id)
+                .FirstOrDefault();
+
+            if (candidate is not null)
+            {
+                candidate.Tokens.Add(new Token(Id, TokenType.Mob));
+                hundreds.MobSupply--;
+                hundreds.LastMobDiePlacedClearingId = candidate.Id;
+                engine.AddLog($"🎲 Chuột Lửa — Mob Die ra chất [{rolledSuit}] ⇒ Mob lan rộng sang bãi {candidate.Id}!");
+                engine.PublishEvent(new MobDieRolledEvent(rolledSuit, candidate.Id));
+                return;
+            }
+        }
+
+        engine.AddLog($"🎲 Chuột Lửa — Mob Die ra chất [{rolledSuit}] (không có bãi kề chất {rolledSuit} trống để lan thêm Mob).");
+        engine.PublishEvent(new MobDieRolledEvent(rolledSuit, null));
+    }
+
     // ---------------------------------------------------------------- Daylight: Command, Warlord & Incite Mob
 
     private ActionResult ExecuteDaylight(GameEngine engine, GameAction action)
@@ -332,7 +502,11 @@ public sealed class LordOfTheHundredsLogic : IFactionLogic
         if (!CanSpendAction(hundreds, canUseWarlordPool: atWarlord))
             return ActionResult.Fail("Đã hết hành động trong lượt.");
         if (hundreds.StrongholdsPlaced >= HundredsState.MaxStrongholds)
-            return ActionResult.Fail("Đã xây tối đa 4 Stronghold.");
+            return ActionResult.Fail($"Đã xây tối đa {HundredsState.MaxStrongholds} Stronghold.");
+        if (target.HasToken(FactionId.MarquiseCat, TokenType.Keep))
+            return ActionResult.Fail("Không thể xây Stronghold tại bãi có pháo đài Keep của Mèo.");
+        if (target.IsLockedBySnareFor(Id))
+            return ActionResult.Fail("Bãi trống đang bị khoá bởi bẫy Snare của Tộc Quạ.");
         if (!engine.Board.Rules(Id, b.ClearingId))
             return ActionResult.Fail("Phải kiểm soát bãi trống để xây Stronghold.");
         if (target.FreeSlots <= 0)
@@ -347,30 +521,52 @@ public sealed class LordOfTheHundredsLogic : IFactionLogic
         return ActionResult.Ok();
     }
 
+    private ActionResult ExecuteEvening(GameEngine engine, GameAction action)
+    {
+        var hundreds = engine.State.Hundreds;
+        SyncWarlordLocation(engine);
+
+        return action switch
+        {
+            InciteMobAction m => InciteMob(engine, hundreds, m),
+            _ => ActionResult.Fail("Trong pha Evening (Hoàng hôn), Chuột Lửa chỉ thực hiện Incite (bỏ bài khớp màu ô đất để đặt token Mob) hoặc Kết thúc lượt.")
+        };
+    }
+
     private ActionResult InciteMob(GameEngine engine, HundredsState hundreds, InciteMobAction m)
     {
-        if (!engine.Board.TryGet(m.ClearingId, out var target))
+        if (!engine.Board.TryGet(m.ClearingId, out var target) || target.IsBurrow)
             return ActionResult.Fail("Bãi trống không tồn tại.");
-        if (target.Presence(Id) <= 0)
-            return ActionResult.Fail("Cần có quân lính, Warlord hoặc Stronghold tại bãi trống để kích động Mob.");
+        if (target.EffectiveWarriors(Id) <= 0)
+            return ActionResult.Fail("Ô đất phải có ít nhất 1 quân Chuột (tính cả Warlord) của bạn để đặt token Mob.");
         if (target.HasToken(Id, TokenType.Mob))
-            return ActionResult.Fail("Bãi trống này đã có token Mob.");
+            return ActionResult.Fail("Ô đất này đã có token Mob rồi.");
+        if (target.HasToken(FactionId.MarquiseCat, TokenType.Keep))
+            return ActionResult.Fail("Không thể đặt token Mob tại bãi có pháo đài Keep của Mèo.");
+        if (target.IsLockedBySnareFor(Id))
+            return ActionResult.Fail("Bãi trống đang bị khoá bởi bẫy Snare của Tộc Quạ.");
         if (hundreds.MobSupply <= 0)
-            return ActionResult.Fail("Đã đặt hết 5 token Mob trên bản đồ.");
+            return ActionResult.Fail("Không còn token Mob trong kho (tối đa 5 Mob).");
 
         Card? card = m.CardId.HasValue
             ? hundreds.Hand.FirstOrDefault(c => c.Id == m.CardId.Value && c.Matches(target.Suit))
             : hundreds.Hand.Where(c => c.Matches(target.Suit)).OrderBy(c => c.Suit == Suit.Bird ? 1 : 0).FirstOrDefault();
 
         if (card is null)
-            return ActionResult.Fail($"Cần bỏ 1 lá bài khớp chất {target.Suit} để đặt token Mob.");
+            return ActionResult.Fail($"Cần bỏ 1 lá bài khớp màu chất {target.Suit} để đặt token Mob.");
 
         hundreds.Hand.Remove(card);
         engine.State.DiscardCard(card);
         target.Tokens.Add(new Token(Id, TokenType.Mob));
         hundreds.MobSupply--;
-        engine.AddLog($"Chuột Lửa: bỏ {card.Name} đặt token Mob tại bãi {target.Id}.");
-        engine.PublishEvent(new PublicRevealEvent(engine.State.AnnouncePublicCard(Id, card, PublicRevealKind.CardPlayed, $"Đặt token Mob tại bãi #{target.Id}")));
+        engine.AddLog($"Chuột Lửa (Incite): tiêu lá [{card.Name}] đặt 1 token Mob tại bãi {target.Id}.");
+        engine.PublishEvent(new PublicRevealEvent(engine.State.AnnouncePublicCard(Id, card, PublicRevealKind.CardIncited, $"Incite · Đặt Mob tại bãi #{target.Id}")));
+
+        if (hundreds.ActiveMood == MoodType.Jubilant && hundreds.MobSupply > 0)
+        {
+            RollAndSpreadMobDie(engine, hundreds);
+        }
+
         return ActionResult.Ok();
     }
 

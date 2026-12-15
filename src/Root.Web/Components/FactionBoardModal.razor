@@ -131,8 +131,11 @@
 
                 <div class="cbm-right">
                     <div class="cbm-slot-group">
-                        <div class="cbm-slot-label">Crafted Items</div>
-                        <div class="cbm-wood-bar">
+                        <div class="cbm-slot-label cbm-items-head">
+                            <span>Crafted Items</span>
+                            <button type="button" class="cbm-items-open-btn" title="Mở Kho Trang Bị chung của ván đấu" @onclick="OnOpenItemsModal">🎒 Xem kho</button>
+                        </div>
+                        <div class="cbm-wood-bar clickable-bar" title="Bấm để xem chi tiết Trang bị đang có &amp; Kho chung" @onclick="OnOpenItemsModal">
                             @if (cat.Items.Count == 0)
                             {
                                 <span class="cbm-bar-empty">—</span>
@@ -141,9 +144,9 @@
                             {
                                 @foreach (var it in cat.Items)
                                 {
-                                    <span class="cbm-crafted-chip" title="@it">
+                                    <span class="cbm-crafted-chip" title="@FactionTheme.ItemNameVi(it)">
                                         <span>@FactionTheme.ItemEmoji(it)</span>
-                                        <img src="@FactionTheme.ItemIconUrl(it)" alt="@it" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
+                                        <img src="@FactionTheme.ItemIconUrl(it)" alt="@it" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.ItemIconOnError(it)" />
                                     </span>
                                 }
                             }
@@ -371,8 +374,11 @@
                     <div class="ebm-lower-right">
                         <div class="ebm-crafted-col">
                             <div class="cbm-slot-group">
-                                <div class="cbm-slot-label">Crafted Items</div>
-                                <div class="ebm-navy-bar" style="background-image:url('@FactionTheme.Bird.CraftedSlotBg')">
+                                <div class="cbm-slot-label cbm-items-head">
+                                    <span>Crafted Items</span>
+                                    <button type="button" class="cbm-items-open-btn" title="Mở Kho Trang Bị chung của ván đấu" @onclick="OnOpenItemsModal">🎒 Xem kho</button>
+                                </div>
+                                <div class="ebm-navy-bar clickable-bar" style="background-image:url('@FactionTheme.Bird.CraftedSlotBg')" title="Bấm để xem chi tiết Trang bị đang có &amp; Kho chung" @onclick="OnOpenItemsModal">
                                     @if (eyrie.Items.Count == 0)
                                     {
                                         <span class="cbm-bar-empty">—</span>
@@ -381,9 +387,9 @@
                                     {
                                         @foreach (var it in eyrie.Items)
                                         {
-                                            <span class="cbm-crafted-chip" title="@it">
+                                            <span class="cbm-crafted-chip" title="@FactionTheme.ItemNameVi(it)">
                                                 <span>@FactionTheme.ItemEmoji(it)</span>
-                                                <img src="@FactionTheme.ItemIconUrl(it)" alt="@it" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
+                                                <img src="@FactionTheme.ItemIconUrl(it)" alt="@it" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.ItemIconOnError(it)" />
                                             </span>
                                         }
                                     }
@@ -587,8 +593,11 @@
                 <div class="dbm-right-col">
                     <div class="ebm-crafted-col">
                         <div class="cbm-slot-group">
-                            <div class="cbm-slot-label">Crafted Items</div>
-                            <div class="dbm-brown-bar">
+                            <div class="cbm-slot-label cbm-items-head">
+                                <span>Crafted Items</span>
+                                <button type="button" class="cbm-items-open-btn" title="Mở Kho Trang Bị chung của ván đấu" @onclick="OnOpenItemsModal">🎒 Xem kho</button>
+                            </div>
+                            <div class="dbm-brown-bar clickable-bar" title="Bấm để xem chi tiết Trang bị đang có &amp; Kho chung" @onclick="OnOpenItemsModal">
                                 @if (duchy.Items.Count == 0)
                                 {
                                     <span class="cbm-bar-empty">—</span>
@@ -597,9 +606,9 @@
                                 {
                                     @foreach (var it in duchy.Items)
                                     {
-                                        <span class="cbm-crafted-chip" title="@it">
+                                        <span class="cbm-crafted-chip" title="@FactionTheme.ItemNameVi(it)">
                                             <span>@FactionTheme.ItemEmoji(it)</span>
-                                            <img src="@FactionTheme.ItemIconUrl(it)" alt="@it" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
+                                            <img src="@FactionTheme.ItemIconUrl(it)" alt="@it" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.ItemIconOnError(it)" />
                                         </span>
                                     }
                                 }
@@ -755,8 +764,11 @@
 
                 <div class="cbm-right">
                     <div class="cbm-slot-group">
-                        <div class="cbm-slot-label">Crafted Items</div>
-                        <div class="vbm-purple-bar">
+                        <div class="cbm-slot-label cbm-items-head">
+                            <span>Crafted Items</span>
+                            <button type="button" class="cbm-items-open-btn" title="Mở Kho Trang Bị chung của ván đấu" @onclick="OnOpenItemsModal">🎒 Xem kho</button>
+                        </div>
+                        <div class="vbm-purple-bar clickable-bar" title="Bấm để xem chi tiết Trang bị đang có &amp; Kho chung" @onclick="OnOpenItemsModal">
                             @if (corvid.Items.Count == 0)
                             {
                                 <span class="cbm-bar-empty">—</span>
@@ -765,9 +777,9 @@
                             {
                                 @foreach (var it in corvid.Items)
                                 {
-                                    <span class="cbm-crafted-chip" title="@it">
+                                    <span class="cbm-crafted-chip" title="@FactionTheme.ItemNameVi(it)">
                                         <span>@FactionTheme.ItemEmoji(it)</span>
-                                        <img src="@FactionTheme.ItemIconUrl(it)" alt="@it" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
+                                        <img src="@FactionTheme.ItemIconUrl(it)" alt="@it" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.ItemIconOnError(it)" />
                                     </span>
                                 }
                             }
@@ -796,6 +808,261 @@
                                 <img src="@FactionTheme.Common.IconCards" alt="" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
                             </span>
                             <span class="cbm-badge-plaque purple">@corvid.Hand.Count</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            @if (Factions.Count > 1)
+            {
+                <div class="bm-dots">
+                    @foreach (var f in Factions)
+                    {
+                        var target = f;
+                        <button class="bm-dot @(f == Faction ? "active" : "")" title="Xem bảng @TopBanner.FactionName(f)"
+                                @onclick="() => FactionChanged.InvokeAsync(target)">
+                            <img src="@FactionTheme.PortraitUrl(GameState, f)" alt="@f" onerror="@FactionTheme.PortraitOnError(GameState, f)" />
+                        </button>
+                    }
+                </div>
+            }
+        </section>
+    }
+    else if (State is HundredsState hundreds)
+    {
+        @* Bảng chơi chung đầy đủ của Chuột Đỏ (Lord of the Hundreds — đúng y bố cục Hình 4) *@
+        int oppressedCount = GameState is not null ? LordOfTheHundredsLogic.CountOppressedClearings(GameState.Clearings.Values) : 0;
+        int oppressVp = GameState is not null ? LordOfTheHundredsLogic.GetCurrentOppressVp(GameState.Clearings.Values) : 0;
+        bool warlordAlive = hundreds.WarlordClearingId.HasValue;
+        bool canPickMoodNow = IsOwnedByLocal && IsCurrentTurnFaction && CurrentPhase == TurnPhase.Birdsong && !hundreds.MoodChosenThisTurn;
+
+        <section class="hundreds-board-modal"
+                 style="background-image:url('@FactionTheme.Hundreds.BoardBg')"
+                 @onclick:stopPropagation="true">
+            <button class="bm-close" title="Đóng bảng phe" @onclick="OnClose">✕</button>
+
+            @if (Factions.Count > 1)
+            {
+                <button class="bm-arrow left" title="Xem bảng phe trước" @onclick="() => Cycle(-1)">◀</button>
+                <button class="bm-arrow right" title="Xem bảng phe kế tiếp" @onclick="() => Cycle(1)">▶</button>
+            }
+
+            @* Header: Chân dung Warlord theo Mood + Protect the Warlord ☑ + Tiêu đề Lord of the Hundreds + 3 kỹ năng *@
+            <header class="hbm-header">
+                <div class="hbm-hero-col">
+                    <div class="cbm-hero hbm-hero">
+                        <img @key="hundreds.DisplayMood"
+                             src="@FactionTheme.Hundreds.MoodPortraitUrl(hundreds.DisplayMood)"
+                             alt="@hundreds.DisplayMood"
+                             onerror="@FactionTheme.Hundreds.MoodPortraitOnError()" />
+                    </div>
+                    <div class="hbm-protect-row"
+                         title="@(warlordAlive ? $"Warlord đang chỉ huy tại Bãi #{hundreds.WarlordClearingId}" : "Warlord đã tử trận — sẽ được phong mới (Anoint) ở Birdsong")">
+                        <span>Protect the Warlord</span>
+                        <span class="hbm-check @(warlordAlive ? "alive" : "dead")">@(warlordAlive ? "✔" : "")</span>
+                    </div>
+                </div>
+
+                <div class="cbm-heading">
+                    <div class="cbm-title-line">
+                        <h2>Lord of the Hundreds</h2>
+                        <span class="hbm-vp-pill">@hundreds.VictoryPoints / @GameState.VictoryPointsToWin VP · @SeatLabel</span>
+                        @if (canPickMoodNow)
+                        {
+                            <button type="button" class="btn tiny primary" @onclick="OnRequestMoodSelection">
+                                🔥 Chọn Mood
+                            </button>
+                        }
+                    </div>
+
+                    <div class="vbm-traits-three hbm-traits">
+                        <div class="cbm-trait">
+                            <div class="cbm-trait-head">
+                                <span class="cbm-trait-ico crimson">
+                                    <span>👑</span>
+                                    <img src="@FactionTheme.Hundreds.TraitWarlord" alt="" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
+                                </span>
+                                <strong>The Warlord</strong>
+                            </div>
+                            <p>Warlord là chiến binh đặc biệt không thể bị loại ngoài giao tranh, không bị ép di chuyển ngoài lượt của bạn, và được phong lại qua Anoint.</p>
+                        </div>
+
+                        <div class="cbm-trait">
+                            <div class="cbm-trait-head">
+                                <span class="cbm-trait-ico crimson">
+                                    <span>📜</span>
+                                    <img src="@FactionTheme.Hundreds.TraitContempt" alt="" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
+                                </span>
+                                <strong>Contempt for Trade</strong>
+                            </div>
+                            <p>Khi chế tạo trang bị, bạn đưa trang bị vào The Hoard (không nhận điểm VP ghi trên lá bài) để nâng cấp sức mạnh Command &amp; Prowess.</p>
+                        </div>
+
+                        <div class="cbm-trait">
+                            <div class="cbm-trait-head">
+                                <span class="cbm-trait-ico crimson">
+                                    <span>🔥</span>
+                                    <img src="@FactionTheme.Hundreds.TraitLooters" alt="" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
+                                </span>
+                                <strong>Looters</strong>
+                            </div>
+                            <p>Đầu trận đánh, có thể tuyên bố cướp đồ (Looters): bạn không gây sát thương từ xúc xắc; cuối trận nếu kiểm soát bãi đó sẽ lấy 1 trang bị từ phe Thủ.</p>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            @* Dãy giữa: 8 ô chân dung Moods (Hình 4) — Mood đang chọn bọc viền vàng nổi bật *@
+            <div class="hbm-moods-section">
+                <h3 class="hbm-sec-title">Moods</h3>
+                <div class="hbm-moods-strip">
+                    @foreach (var mood in MoodStateMachine.BoardOrder)
+                    {
+                        var def = MoodStateMachine.Definitions[mood];
+                        bool isActive = hundreds.ActiveMood == mood || (!hundreds.ActiveMood.HasValue && hundreds.DisplayMood == mood);
+                        bool lockedByItem = MoodStateMachine.IsLockedByHoard(hundreds, mood);
+
+                        <button type="button"
+                                class="hbm-mood-cell @(isActive ? "is-active" : "") @(lockedByItem ? "is-locked" : "")"
+                                title="@($"{def.Name}{(def.AssociatedItem.HasValue ? $" (Trang bị: {def.AssociatedItem})" : "")}: {def.Description}{(lockedByItem ? " — Đang bị khoá bởi trang bị trong Hoard" : "")}")"
+                                @onclick="() => { if (canPickMoodNow) OnRequestMoodSelection.InvokeAsync(); }">
+                            <span>🐀</span>
+                            <img src="@FactionTheme.Hundreds.MoodPortraitUrl(mood)" alt="@def.Name"
+                                 onload="@FactionTheme.HideFallbackOnLoad"
+                                 onerror="@FactionTheme.Hundreds.MoodPortraitOnError()" />
+                            @if (lockedByItem && def.AssociatedItem is ItemType lockItem)
+                            {
+                                <span class="hbm-mood-lock-pip" title="Đã giữ @lockItem trong Hoard">
+                                    <img src="@FactionTheme.ItemIconUrl(lockItem)" alt="@lockItem"
+                                         onload="@FactionTheme.HideFallbackOnLoad"
+                                         onerror="@FactionTheme.ItemIconOnError(lockItem)" />
+                                </span>
+                            }
+                        </button>
+                    }
+                </div>
+            </div>
+
+            <div class="hbm-divider-h"></div>
+
+            @* Nửa dưới chia 2 cột: Trái là The Hoard (Command & Prowess + 4x2 ô trang bị + Oppressed Spaces); Phải là Crafted Cards & 4 huy hiệu (Bài, Quân, Stronghold, Mob) *@
+            <div class="hbm-bottom">
+                <div class="hbm-hoard-col">
+                    <div class="hbm-hoard-head">
+                        <h3 class="hbm-sec-title">The Hoard</h3>
+                        <button type="button" class="cbm-items-open-btn" title="Mở Kho Trang Bị chung trên bàn cờ" @onclick="OnOpenItemsModal">🎒 Kho chung</button>
+                    </div>
+
+                    <div class="hbm-hoard-row">
+                        <span class="hbm-hoard-label">Command</span>
+                        <span class="hbm-hoard-ico" title="Command hiện tại: @hundreds.Command">
+                            <span>🚩</span>
+                            <img src="@FactionTheme.Hundreds.IconCommand" alt="Command"
+                                 onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
+                        </span>
+                        <div class="hbm-hoard-slots">
+                            @for (int i = 0; i < HundredsState.MaxHoardTrackCapacity; i++)
+                            {
+                                bool filled = i < hundreds.CommandHoard.Count;
+                                <div class="hbm-hoard-sq @(filled ? "filled" : "empty")"
+                                     style="background-image:url('@FactionTheme.Hundreds.HoardCommandSlot')"
+                                     title="@(filled ? $"Command Hoard #{i + 1}: {FactionTheme.ItemNameVi(hundreds.CommandHoard[i])}" : $"Ô Command #{i + 1} trống (nhận Boot, Bag, Tea)")"
+                                     @onclick="OnOpenItemsModal">
+                                    @if (filled)
+                                    {
+                                        var it = hundreds.CommandHoard[i];
+                                        <span>@FactionTheme.ItemEmoji(it)</span>
+                                        <img src="@FactionTheme.ItemIconUrl(it)" alt="@it"
+                                             onload="@FactionTheme.HideFallbackOnLoad"
+                                             onerror="@FactionTheme.ItemIconOnError(it)" />
+                                    }
+                                </div>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="hbm-hoard-row">
+                        <span class="hbm-hoard-label">Prowess</span>
+                        <span class="hbm-hoard-ico" title="Prowess hiện tại: @hundreds.Prowess">
+                            <span>💍</span>
+                            <img src="@FactionTheme.Hundreds.IconProwess" alt="Prowess"
+                                 onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
+                        </span>
+                        <div class="hbm-hoard-slots">
+                            @for (int i = 0; i < HundredsState.MaxHoardTrackCapacity; i++)
+                            {
+                                bool filled = i < hundreds.ProwessHoard.Count;
+                                <div class="hbm-hoard-sq @(filled ? "filled" : "empty")"
+                                     style="background-image:url('@FactionTheme.Hundreds.HoardProwessSlot')"
+                                     title="@(filled ? $"Prowess Hoard #{i + 1}: {FactionTheme.ItemNameVi(hundreds.ProwessHoard[i])}" : $"Ô Prowess #{i + 1} trống (nhận Sword, Crossbow, Hammer, Coin)")"
+                                     @onclick="OnOpenItemsModal">
+                                    @if (filled)
+                                    {
+                                        var it = hundreds.ProwessHoard[i];
+                                        <span>@FactionTheme.ItemEmoji(it)</span>
+                                        <img src="@FactionTheme.ItemIconUrl(it)" alt="@it"
+                                             onload="@FactionTheme.HideFallbackOnLoad"
+                                             onerror="@FactionTheme.ItemIconOnError(it)" />
+                                    }
+                                </div>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="hbm-hoard-scale">
+                        <span>2</span><span>2</span><span>3</span><span>4</span>
+                    </div>
+
+                    <div class="hbm-oppressed-note">
+                        Oppressed Spaces: <strong>@oppressedCount</strong> <small>(+@oppressVp VP ở Evening)</small>
+                    </div>
+                </div>
+
+                <div class="hbm-divider-v"></div>
+
+                <div class="hbm-right-col">
+                    <div class="cbm-slot-group">
+                        <div class="cbm-slot-label">Crafted Cards</div>
+                        <div class="hbm-crimson-bar">
+                            @RenderCraftedCardsBarContent()
+                        </div>
+                    </div>
+
+                    <div class="hbm-stats-grid">
+                        <div class="cbm-badge" title="Số thẻ bài đang cầm trên tay">
+                            <span class="cbm-badge-ico crimson">
+                                <span>🃏</span>
+                                <img src="@FactionTheme.Common.IconCards" alt="Cards"
+                                     onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
+                            </span>
+                            <span class="cbm-badge-plaque crimson">@hundreds.Hand.Count</span>
+                        </div>
+
+                        <div class="cbm-badge" title="Số quân Chuột còn trong kho dự bị">
+                            <span class="cbm-badge-ico crimson">
+                                <span>🐀</span>
+                                <img src="@FactionTheme.Hundreds.IconWarrior" alt="Warriors"
+                                     onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
+                            </span>
+                            <span class="cbm-badge-plaque crimson">@hundreds.WarriorSupply</span>
+                        </div>
+
+                        <div class="cbm-badge" title="Số thành Stronghold còn trên bảng">
+                            <span class="cbm-badge-ico crimson">
+                                <span>🏯</span>
+                                <img src="@FactionTheme.Hundreds.IconStronghold" alt="Strongholds"
+                                     onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
+                            </span>
+                            <span class="cbm-badge-plaque crimson">@hundreds.StrongholdSupply</span>
+                        </div>
+
+                        <div class="cbm-badge" title="Số token Mob còn trong kho">
+                            <span class="cbm-badge-ico crimson">
+                                <span>🔥</span>
+                                <img src="@FactionTheme.Hundreds.IconMob" alt="Mobs"
+                                     onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
+                            </span>
+                            <span class="cbm-badge-plaque crimson">@hundreds.MobSupply</span>
                         </div>
                     </div>
                 </div>
@@ -904,17 +1171,23 @@
 
                 <aside class="bm-side">
                     <div class="bm-box">
-                        <div class="bm-box-title">🎒 Trang bị đã chế tạo</div>
+                        <div class="bm-box-title cbm-items-head">
+                            <span>🎒 Trang bị đã chế tạo</span>
+                            <button type="button" class="cbm-items-open-btn" @onclick="OnOpenItemsModal">Xem kho</button>
+                        </div>
                         @if (State.Items.Count == 0)
                         {
                             <div class="bm-empty">Chưa có trang bị nào</div>
                         }
                         else
                         {
-                            <div class="bm-items">
+                            <div class="bm-items" @onclick="OnOpenItemsModal" style="cursor:pointer">
                                 @foreach (var it in State.Items)
                                 {
-                                    <span class="bm-item" title="@it">@FactionTheme.ItemEmoji(it) @it</span>
+                                    <span class="cbm-crafted-chip" title="@FactionTheme.ItemNameVi(it)">
+                                        <span>@FactionTheme.ItemEmoji(it)</span>
+                                        <img src="@FactionTheme.ItemIconUrl(it)" alt="@it" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.ItemIconOnError(it)" />
+                                    </span>
                                 }
                             </div>
                         }
@@ -988,6 +1261,8 @@
     [Parameter] public EventCallback<int> OnUseCraftedCard { get; set; }
     [Parameter] public EventCallback<(Card Card, bool IsCraftedOnBoard)> OnInspectCard { get; set; }
     [Parameter] public EventCallback OnRequestLeaderSelection { get; set; }
+    [Parameter] public EventCallback OnRequestMoodSelection { get; set; }
+    [Parameter] public EventCallback OnOpenItemsModal { get; set; }
     [Parameter] public EventCallback<FactionId> FactionChanged { get; set; }
     [Parameter] public EventCallback OnClose { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
@@ -1047,12 +1322,20 @@
                 anyRendered = true;
                 var handCardRef = c;
                 var cardId = c.Id;
-                string suffix = c.CraftItem.HasValue ? $" (+{c.CraftPoints} VP)" : "";
+                bool itemExhausted = c.CraftItem is ItemType reqItem &&
+                                     GameState is not null &&
+                                     GameState.ItemSupply.GetValueOrDefault(reqItem, 0) <= 0;
+                string suffix = itemExhausted
+                    ? $" (Hết {c.CraftItem} trong kho)"
+                    : c.CraftItem.HasValue
+                        ? (State is HundredsState ? " (vào Hoard)" : $" (+{c.CraftPoints} VP)")
+                        : "";
                 <div class="cbm-crafted-wrap">
-                    <button type="button" class="btn tiny primary"
-                            title="Chế tạo #@c.Id @c.Name — @c.Description"
+                    <button type="button" class="btn tiny @(itemExhausted ? "" : "primary")"
+                            disabled="@itemExhausted"
+                            title="@(itemExhausted ? $"Kho chung đã hết trang bị {c.CraftItem} — không thể chế tạo thêm!" : $"Chế tạo #{c.Id} {c.Name} — {c.Description}")"
                             @onclick="() => OnCraftCard.InvokeAsync(cardId)">
-                        🛠 @c.Name@suffix
+                        @(itemExhausted ? "🚫" : "🛠") @c.Name@suffix
                     </button>
                     <button type="button"
                             class="cbm-crafted-zoom"

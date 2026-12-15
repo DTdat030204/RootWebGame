@@ -1,0 +1,197 @@
+@* Khung hành động góc phải dưới của Loài Chuột (Lord of the Hundreds — Hình 2):
+   - Lưới trái gồm Move (Chiếc ủng), Battle (Thanh kiếm), Build Stronghold (Chiếc búa)
+   - Trong pha Evening (Hoàng hôn — Hình 7): hiện nút Incite (Ngọn đuốc & Đinh ba) để bỏ bài khớp màu đặt token Mob không giới hạn số lần
+   - Ô vuông lớn bên phải: Hủy hành động (X) hoặc Chuyển pha / Kết thúc lượt (▶)
+   - Mặt trời / Trăng xoay tròn đằng sau khung + Ô đếm số lệnh còn lại ở góc trái trên *@
+<div class="cat-tray-wrap hundreds-tray-wrap">
+    @* Khung phụ chọn phe phòng thủ khi bấm Battle *@
+    @if (CanActDaylight && Mode == InteractionMode.Battle)
+    {
+        <div class="cat-subpanel hundreds-subpanel">
+            <div class="csp-row">
+                <span>⚔ Mục tiêu:</span>
+                @foreach (var enemy in EnemyFactions)
+                {
+                    var target = enemy;
+                    <button type="button" class="btn tiny @(TargetDefender == target ? "active" : "")"
+                            @onclick="() => TargetDefenderChanged.InvokeAsync(target)">
+                        @ActionBar.ShortName(target)
+                    </button>
+                }
+            </div>
+            <div class="csp-hint">👉 Bấm vào bãi trống đang sáng vàng để giao tranh (nếu phe Thủ có Item sẽ được hỏi Looters!).</div>
+        </div>
+    }
+
+    @* Khung nhắc nhở Anoint ở Birdsong khi Warlord tử trận *@
+    @if (CanAdvance && Engine.CurrentPhase == TurnPhase.Birdsong && !Hundreds.WarlordClearingId.HasValue)
+    {
+        <div class="cat-subpanel hundreds-subpanel">
+            <div class="csp-row">
+                <span>👑 Warlord đã tử trận!</span>
+                <button type="button" class="btn tiny primary @(Mode == InteractionMode.Anoint ? "active" : "")"
+                        @onclick="() => ToggleMode(InteractionMode.Anoint)">
+                    Chọn bãi Phong Tướng (Anoint)
+                </button>
+            </div>
+        </div>
+    }
+
+    @* Khung hướng dẫn Incite ở pha Evening (Hoàng hôn — Hình 7) *@
+    @if (CanActEvening && (Mode == InteractionMode.InciteMob || ValidInciteSpots > 0))
+    {
+        <div class="cat-subpanel hundreds-subpanel evening-incite">
+            <div class="csp-hint">
+                🔥 <b>Incite (Hoàng hôn):</b> Bấm vào ô đất sáng vàng có quân Chuột/Warlord để bỏ 1 lá bài khớp màu và đặt <b>1 token Mob</b> (còn <b>@Hundreds.MobSupply</b> Mob — đặt bao nhiêu lần tùy thích!).
+            </div>
+        </div>
+    }
+
+    <div class="tray-stage">
+        <PhaseSunBehind CurrentPhase="Engine.CurrentPhase" />
+
+        <div class="hundreds-action-tray @(!CanAdvance ? "locked" : "")"
+             style="background-image:url('@FactionTheme.Hundreds.ActionTrayBg')">
+
+            @if (Engine.CurrentPhase == TurnPhase.Daylight)
+            {
+                <div class="cat-action-count hundreds-action-count"
+                     title="@($"Số lượt hành động còn lại: Command = {Hundreds.CommandActionsRemaining}, Warlord = {Hundreds.WarlordActionsRemaining}")">
+                    @TotalActionsRemaining
+                </div>
+            }
+
+            @* Lưới 2x2 bên trái đúng y Hình 2: Hàng 1 = [Move] [Battle], Hàng 2 = [Build] [Incite ở Evening / trống ở Daylight] *@
+            <div class="hundreds-small-grid">
+                @* Ô 1 (trên trái): Chiếc ủng — Move *@
+                <button type="button"
+                        class="cat-act-slot hundreds-slot @(Mode == InteractionMode.Move ? "active" : "")"
+                        disabled="@(!CanMove)"
+                        title="@($"Move: Di chuyển quân Chuột / Hành quân Warlord (Command còn {Hundreds.CommandActionsRemaining}, Warlord còn {Hundreds.WarlordActionsRemaining})")"
+                        @onclick="() => ToggleMode(InteractionMode.Move)">
+                    <span class="cas-fb">🥾</span>
+                    <img src="@FactionTheme.Hundreds.ActMove" alt="Move"
+                         onload="@FactionTheme.HideFallbackOnLoad"
+                         onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.Common.ActMove)" />
+                </button>
+
+                @* Ô 2 (trên phải): Thanh kiếm — Battle *@
+                <button type="button"
+                        class="cat-act-slot hundreds-slot @(Mode == InteractionMode.Battle ? "active" : "")"
+                        disabled="@(!CanBattle)"
+                        title="Battle: Giao tranh tại bãi có quân Chuột hoặc Warlord (có thể dùng Looters cướp trang bị)"
+                        @onclick="() => ToggleMode(InteractionMode.Battle)">
+                    <span class="cas-fb">🗡</span>
+                    <img src="@FactionTheme.Hundreds.ActBattle" alt="Battle"
+                         onload="@FactionTheme.HideFallbackOnLoad"
+                         onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.Common.ActBattle)" />
+                </button>
+
+                @* Ô 3 (dưới trái): Chiếc búa — Build Stronghold *@
+                <button type="button"
+                        class="cat-act-slot hundreds-slot @(Mode == InteractionMode.Build ? "active" : "")"
+                        disabled="@(!CanBuild)"
+                        title="@BuildTooltip"
+                        @onclick="() => ToggleMode(InteractionMode.Build)">
+                    <span class="cas-fb">🔨</span>
+                    <img src="@FactionTheme.Hundreds.ActBuild" alt="Build Stronghold"
+                         onload="@FactionTheme.HideFallbackOnLoad"
+                         onerror="@FactionTheme.HideImgOnError" />
+                </button>
+
+                @* Ô 4 (dưới phải): Ở Daylight để trống đúng y Hình 2; sang Evening (Hoàng hôn) bật nút Incite đặt Mob *@
+                @if (Engine.CurrentPhase == TurnPhase.Evening)
+                {
+                    <button type="button"
+                            class="cat-act-slot hundreds-slot incite-slot @(Mode == InteractionMode.InciteMob ? "active" : "")"
+                            disabled="@(ValidInciteSpots == 0)"
+                            title="@InciteTooltip"
+                            @onclick="() => ToggleMode(InteractionMode.InciteMob)">
+                        <span class="cas-fb">🔥</span>
+                        <img src="@FactionTheme.Hundreds.ActIncite" alt="Incite Mob"
+                             onload="@FactionTheme.HideFallbackOnLoad"
+                             onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.Hundreds.IconMob)" />
+                    </button>
+                }
+                else
+                {
+                    <div class="hundreds-empty-cell" aria-hidden="true"></div>
+                }
+            </div>
+
+            @* Ô vuông lớn bên phải: Hủy hành động đang chọn (dấu X) hoặc Chuyển pha / Kết thúc lượt (▶) *@
+            <button type="button"
+                    class="cat-big-slot @(IsCancelState ? "cancel-mode" : "end-mode")"
+                    disabled="@(!CanAdvance)"
+                    title="@(IsCancelState ? "Hủy hành động đang chọn" : FactionTheme.PhaseAdvanceAlt(Engine.CurrentPhase))"
+                    @onclick="OnBigSlotClicked">
+                <PhaseAdvanceSlotContent IsCancel="IsCancelState" CurrentPhase="Engine.CurrentPhase" />
+            </button>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public GameEngine Engine { get; set; } = default!;
+    [Parameter] public bool CanControl { get; set; } = true;
+    [Parameter] public InteractionMode Mode { get; set; }
+    [Parameter] public EventCallback<InteractionMode> ModeChanged { get; set; }
+    [Parameter] public int? SelectedCardId { get; set; }
+    [Parameter] public FactionId TargetDefender { get; set; }
+    [Parameter] public EventCallback<FactionId> TargetDefenderChanged { get; set; }
+    [Parameter] public EventCallback OnOpenMoodModal { get; set; }
+    [Parameter] public EventCallback OnEndTurn { get; set; }
+
+    private HundredsState Hundreds => Engine.State.Hundreds;
+
+    private bool CanAdvance =>
+        CanControl &&
+        Engine.MatchPhase == MatchPhase.InProgress &&
+        Engine.CurrentTurn == FactionId.LordOfTheHundreds &&
+        !Engine.State.IsGameOver;
+
+    private bool CanActDaylight => CanAdvance && Engine.CurrentPhase == TurnPhase.Daylight;
+    private bool CanActEvening => CanAdvance && Engine.CurrentPhase == TurnPhase.Evening;
+
+    private int TotalActionsRemaining => Hundreds.CommandActionsRemaining + Hundreds.WarlordActionsRemaining;
+    private bool IsCancelState => Mode != InteractionMode.None;
+
+    private IEnumerable<FactionId> EnemyFactions =>
+        Engine.State.TurnOrder.Where(f => f != FactionId.LordOfTheHundreds);
+
+    private bool CanMove => CanActDaylight && LordOfTheHundredsLogic.GetValidMoveOrigins(Engine).Count > 0;
+    private bool CanBattle => CanActDaylight && LordOfTheHundredsLogic.GetValidBattleClearings(Engine).Count > 0;
+    private bool CanBuild => CanActDaylight && LordOfTheHundredsLogic.GetValidBuildClearings(Engine).Count > 0;
+    private int ValidInciteSpots => CanActEvening ? LordOfTheHundredsLogic.GetValidInciteClearings(Engine, SelectedCardId).Count : 0;
+
+    private string BuildTooltip =>
+        Hundreds.StrongholdSupply <= 0
+            ? $"Build: Đã xây tối đa {HundredsState.MaxStrongholds} Stronghold"
+            : $"Build Stronghold: Dựng thành tại bãi bạn kiểm soát còn ô trống (còn {Hundreds.StrongholdSupply} thành trong kho)";
+
+    private string InciteTooltip =>
+        Hundreds.MobSupply <= 0
+            ? "Incite: Đã đặt hết 5 token Mob trong kho"
+            : ValidInciteSpots == 0
+                ? "Incite: Cần có bài khớp màu với ô đất đang có quân Chuột/Warlord (và chưa có Mob)"
+                : $"Incite (Evening): Bỏ 1 lá bài khớp màu ô đất có quân Chuột/Warlord để đặt token Mob ({ValidInciteSpots} ô hợp lệ)";
+
+    private Task ToggleMode(InteractionMode target) =>
+        ModeChanged.InvokeAsync(Mode == target ? InteractionMode.None : target);
+
+    private async Task OnBigSlotClicked()
+    {
+        if (!CanAdvance) return;
+        if (IsCancelState)
+        {
+            await ModeChanged.InvokeAsync(InteractionMode.None);
+            return;
+        }
+        if (Engine.CurrentPhase == TurnPhase.Birdsong && !Hundreds.MoodChosenThisTurn)
+        {
+            await OnOpenMoodModal.InvokeAsync();
+            return;
+        }
+        await OnEndTurn.InvokeAsync();
+    }
+}

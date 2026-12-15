@@ -1,0 +1,212 @@
+@* Giao diện xem Trang bị (Crafted Items & Kho Trang Bị Chung) dùng chung cho TẤT CẢ các tộc:
+   - Xem danh sách trang bị phe mình (hoặc bất kỳ phe nào trong trận) đang sở hữu
+   - Xem trực quan số lượng từng loại trang bị còn lại trong Kho Chung (ItemSupply) — món nào đã hết (0) sẽ đóng dấu ĐÃ HẾT và không phe nào được Craft thêm *@
+<div class="board-modal-backdrop items-showcase-backdrop" @onclick="OnClose">
+    <section class="items-showcase-modal"
+             style="background-image:url('@FactionTheme.Common.ItemsModalBg')"
+             @onclick:stopPropagation="true">
+        <button type="button" class="bm-close" title="Đóng bảng Trang bị (Esc)" @onclick="OnClose">✕</button>
+
+        <header class="ism-header">
+            <div class="ism-title-row">
+                <h3>🎒 Trang Bị &amp; Kho Chế Tạo Chung</h3>
+                <span class="ism-supply-pill">
+                    Kho Craft còn <b>@TotalRemainingInSupply</b> / @TotalInitialSupply món
+                    @if (RuinItemsOnMapCount > 0)
+                    {
+                        <span> · Phế tích trên bản đồ còn <b>@RuinItemsOnMapCount</b> món</span>
+                    }
+                </span>
+            </div>
+
+            @if (State.TurnOrder.Count > 0)
+            {
+                <div class="ism-faction-tabs">
+                    @foreach (var f in State.TurnOrder)
+                    {
+                        var target = f;
+                        var fs = State.Factions[f];
+                        bool active = _selectedFaction == f;
+                        <button type="button"
+                                class="ism-tab faction-@f @(active ? "active" : "")"
+                                @onclick="() => _selectedFaction = target">
+                            <img src="@FactionTheme.PortraitUrl(State, f)" alt="@f"
+                                 onerror="@FactionTheme.PortraitOnError(State, f)" />
+                            <span>@ActionBar.ShortName(f)</span>
+                            <b>@fs.Items.Count</b>
+                        </button>
+                    }
+                </div>
+            }
+        </header>
+
+        @* Phần 1: Trang bị đang sở hữu của phe đang xem *@
+        @if (SelectedFactionState is FactionState curFs)
+        {
+            <div class="ism-owned-section">
+                <div class="ism-sec-head">
+                    <h4>Trang bị của @TopBanner.FactionName(curFs.Id) (@curFs.Items.Count món)</h4>
+                    @if (curFs is HundredsState hsHead)
+                    {
+                        <span class="ism-hoard-summary">
+                            Command: <b>@hsHead.Command</b> · Prowess: <b>@hsHead.Prowess</b>
+                        </span>
+                    }
+                </div>
+
+                @if (curFs is HundredsState hs)
+                {
+                    <div class="ism-hoard-tracks">
+                        <div class="ism-hoard-box">
+                            <div class="ism-hb-label">🚩 Dòng Command (@hs.CommandHoard.Count / 4)</div>
+                            <div class="ism-owned-grid">
+                                @if (hs.CommandHoard.Count == 0)
+                                {
+                                    <span class="ism-empty-note">Chưa có trang bị Command (Boot, Bag, Tea)</span>
+                                }
+                                else
+                                {
+                                    @foreach (var it in hs.CommandHoard)
+                                    {
+                                        <div class="ism-item-card owned">
+                                            <div class="ism-item-art">
+                                                <span>@FactionTheme.ItemEmoji(it)</span>
+                                                <img src="@FactionTheme.ItemIconUrl(it)" alt="@it"
+                                                     onload="@FactionTheme.HideFallbackOnLoad"
+                                                     onerror="@FactionTheme.ItemIconOnError(it)" />
+                                            </div>
+                                            <strong>@FactionTheme.ItemNameVi(it)</strong>
+                                        </div>
+                                    }
+                                }
+                            </div>
+                        </div>
+
+                        <div class="ism-hoard-box">
+                            <div class="ism-hb-label">💍 Dòng Prowess (@hs.ProwessHoard.Count / 4)</div>
+                            <div class="ism-owned-grid">
+                                @if (hs.ProwessHoard.Count == 0)
+                                {
+                                    <span class="ism-empty-note">Chưa có trang bị Prowess (Sword, Crossbow, Hammer, Coin)</span>
+                                }
+                                else
+                                {
+                                    @foreach (var it in hs.ProwessHoard)
+                                    {
+                                        <div class="ism-item-card owned">
+                                            <div class="ism-item-art">
+                                                <span>@FactionTheme.ItemEmoji(it)</span>
+                                                <img src="@FactionTheme.ItemIconUrl(it)" alt="@it"
+                                                     onload="@FactionTheme.HideFallbackOnLoad"
+                                                     onerror="@FactionTheme.ItemIconOnError(it)" />
+                                            </div>
+                                            <strong>@FactionTheme.ItemNameVi(it)</strong>
+                                        </div>
+                                    }
+                                }
+                            </div>
+                        </div>
+                    </div>
+                }
+                else if (curFs.Items.Count == 0)
+                {
+                    <div class="ism-empty-banner">
+                        Phe này hiện chưa chế tạo được trang bị nào. Hãy rèn (Craft) từ các lá bài trang bị trên tay trong pha Daylight!
+                    </div>
+                }
+                else
+                {
+                    <div class="ism-owned-grid">
+                        @foreach (var grp in curFs.Items.GroupBy(x => x))
+                        {
+                            var it = grp.Key;
+                            int cnt = grp.Count();
+                            <div class="ism-item-card owned">
+                                <div class="ism-item-art">
+                                    <span>@FactionTheme.ItemEmoji(it)</span>
+                                    <img src="@FactionTheme.ItemIconUrl(it)" alt="@it"
+                                         onload="@FactionTheme.HideFallbackOnLoad"
+                                         onerror="@FactionTheme.ItemIconOnError(it)" />
+                                    @if (cnt > 1)
+                                    {
+                                        <span class="ism-qty-badge">×@cnt</span>
+                                    }
+                                </div>
+                                <strong>@FactionTheme.ItemNameVi(it)</strong>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        }
+
+        <div class="ism-divider"></div>
+
+        @* Phần 2: Kho Trang Bị Chế Tạo Chung trên bàn cờ (giới hạn số lượng, hết là khóa Craft cho mọi phe) *@
+        <div class="ism-supply-section">
+            <div class="ism-sec-head">
+                <h4>🛠 Kho Trang Bị Chung Trên Bàn Cờ (Craft Supply)</h4>
+                <small>Khi một loại trang bị về 0, không phe nào có thể Craft thêm trang bị đó nữa.</small>
+            </div>
+
+            <div class="ism-supply-grid">
+                @foreach (var item in AllItemTypes)
+                {
+                    int remaining = State.ItemSupply.GetValueOrDefault(item, 0);
+                    int initial = GameState.GetInitialItemSupply(item);
+                    bool exhausted = remaining <= 0;
+
+                    <div class="ism-supply-tile @(exhausted ? "exhausted" : "available")"
+                         title="@(exhausted ? $"{FactionTheme.ItemNameVi(item)}: Đã hết trong kho chung — không thể Craft thêm!" : $"{FactionTheme.ItemNameVi(item)}: Còn {remaining}/{initial} cái trong kho chung")">
+                        <div class="ism-item-art lg">
+                            <span>@FactionTheme.ItemEmoji(item)</span>
+                            <img src="@FactionTheme.ItemIconUrl(item)" alt="@item"
+                                 onload="@FactionTheme.HideFallbackOnLoad"
+                                 onerror="@FactionTheme.ItemIconOnError(item)" />
+                        </div>
+                        <div class="ism-supply-name">@FactionTheme.ItemNameVi(item)</div>
+                        <div class="ism-supply-count @(exhausted ? "zero" : "")">
+                            @(exhausted ? "ĐÃ HẾT (0/" + initial + ")" : $"Còn {remaining} / {initial}")
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </section>
+</div>
+
+@code {
+    private static readonly ItemType[] AllItemTypes =
+    {
+        ItemType.Bag,
+        ItemType.Boot,
+        ItemType.Crossbow,
+        ItemType.Hammer,
+        ItemType.Sword,
+        ItemType.Tea,
+        ItemType.Coin
+    };
+
+    [Parameter, EditorRequired] public GameState State { get; set; } = default!;
+    [Parameter] public FactionId? InitialFaction { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private FactionId? _selectedFaction;
+
+    protected override void OnParametersSet()
+    {
+        if (_selectedFaction is null || !State.TurnOrder.Contains(_selectedFaction.Value))
+        {
+            _selectedFaction = InitialFaction.HasValue && State.TurnOrder.Contains(InitialFaction.Value)
+                ? InitialFaction.Value
+                : State.TurnOrder.FirstOrDefault();
+        }
+    }
+
+    private FactionState? SelectedFactionState =>
+        _selectedFaction is FactionId f && State.Factions.TryGetValue(f, out var fs) ? fs : null;
+
+    private int TotalRemainingInSupply => State.ItemSupply.Values.Sum();
+    private int TotalInitialSupply => AllItemTypes.Sum(GameState.GetInitialItemSupply);
+    private int RuinItemsOnMapCount => State.Clearings.Values.Sum(c => c.Items.Count);
+}

@@ -52,8 +52,13 @@
                                OnToggleExposePlot="ToggleExposePlotMode"
                                OnOpenDuchyRevealed="() => _duchyPopup = DuchyPopupKind.RevealedCards" />
 
-            @* Hiển thị lá bài công khai / Bộ trưởng vừa kích hoạt / Búa rèn Craft ~2 giây cho mọi người cùng thấy (Hình 10 & Hình 12) *@
+            @* Hiển thị lá bài công khai / Bộ trưởng vừa kích hoạt / Búa rèn Craft / Incite gạch chéo đỏ X ~2 giây cho mọi người cùng thấy *@
             <PublicCardShowcase Reveal="Engine.State.LastPublicReveal" />
+
+            @* Hiệu ứng quay xúc xắc Mob Die của Chuột Đỏ (Hình 6) đồng bộ cho mọi người chơi *@
+            <HundredsMobDieModal Sequence="Engine.State.Hundreds.MobDieRollSequence"
+                                 RolledSuit="Engine.State.Hundreds.LastMobDieSuit"
+                                 PlacedClearingId="Engine.State.Hundreds.LastMobDiePlacedClearingId" />
 
             @if (MyFaction is FactionId my)
             {
@@ -74,6 +79,7 @@
                                 BurrowWarriors="@Engine.Board.Burrow.Warriors[FactionId.UndergroundDuchy]"
                                 WoodOnBoard="@woodOnBoard"
                                 OnOpenBoard="() => OpenBoard(my)"
+                                OnOpenItemsModal="() => _showItemsModal = true"
                                 OnOpenDuchyRevealed="() => _duchyPopup = DuchyPopupKind.RevealedCards"
                                 OnOpenDuchyMinisters="() => _duchyPopup = DuchyPopupKind.Ministers"
                                 OnActivateDuchyMinister="ActivateDuchyMinisterFromRack" />
@@ -81,6 +87,7 @@
                 @* Giữa cạnh dưới: các lá bài đang cầm xòe hình quạt *@
                 <HandFan Cards="myState.Hand"
                          State="myState"
+                         ItemSupply="Engine.State.ItemSupply"
                          Phase="Engine.CurrentPhase"
                          CanSeeCards="@Session.CanLocalPlayerControl(my)"
                          CanInteract="canInteractMyCards"
@@ -168,6 +175,16 @@
                                       OnPromptRecruitCard="PromptCorvidRecruitCard"
                                       OnEndTurn="EndPhase" />
                 }
+                else if (my == FactionId.LordOfTheHundreds)
+                {
+                    <HundredsActionTray Engine="Engine"
+                                        CanControl="@Session.CanLocalPlayerControl(FactionId.LordOfTheHundreds)"
+                                        Mode="_mode" ModeChanged="SetMode"
+                                        SelectedCardId="_activeHandCardId"
+                                        @bind-TargetDefender="_targetDefender"
+                                        OnOpenMoodModal="() => _moodModalClosedManually = false"
+                                        OnEndTurn="EndPhase" />
+                }
                 else
                 {
                     int? remActions = myState switch
@@ -176,7 +193,11 @@
                         HundredsState hs => hs.CommandActionsRemaining + hs.WarlordActionsRemaining,
                         _ => null
                     };
-                    <ItemTray Items="myState.Items" Faction="my" ActionsRemaining="remActions" CurrentPhase="Engine.CurrentPhase" />
+                    <ItemTray Items="myState.Items"
+                              Faction="my"
+                              ActionsRemaining="remActions"
+                              CurrentPhase="Engine.CurrentPhase"
+                              OnOpenItemsModal="() => _showItemsModal = true" />
                 }
                 </div>
             }
@@ -269,6 +290,14 @@
                                         OnSelectLeader="SelectEyrieLeader" />
             }
 
+            @* Màn hình chọn thẻ tính cách Warlord (Choose Mood — Hình 3) đầu mỗi lượt Birdsong của Chuột Đỏ *@
+            @if (ShowHundredsMoodPicker)
+            {
+                <HundredsMoodModal Hundreds="Engine.State.Hundreds"
+                                   CanControl="@Session.CanLocalPlayerControl(FactionId.LordOfTheHundreds)"
+                                   OnConfirmMood="SelectMood" />
+            }
+
             @* Hộp thoại cảnh báo Price of Failure! khi Chuột Chũi mất công trình và bị bãi nhiệm Bộ trưởng *@
             @if (Engine.State.TurnOrder.Contains(FactionId.UndergroundDuchy) &&
                  Engine.State.Duchy.PriceOfFailureCount > _seenPriceOfFailureCount &&
@@ -302,9 +331,12 @@
                                    OnUseCraftedCard="UseCraftedCard"
                                    OnInspectCard="@(args => OpenCardInspector(args.Card, boardState, args.IsCraftedOnBoard, args.IsCraftedOnBoard ? "Kỹ năng đã chế tạo" : "Lá bài trên tay"))"
                                    OnRequestLeaderSelection="CloseBoard"
+                                   OnRequestMoodSelection="OpenMoodModalFromBoard"
+                                   OnOpenItemsModal="() => _showItemsModal = true"
                                    FactionChanged="OpenBoard"
                                    OnClose="CloseBoard">
                     <FactionHud State="boardState"
+                                ItemSupply="Engine.State.ItemSupply"
                                 ShowHeader="false"
                                 PlayerNumber="@pNum"
                                 SeatLabel="@Engine.State.GetSeatDisplayLabel(pNum)"
@@ -396,6 +428,7 @@
 
                 <CardInspectorModal Card="inspectedCard"
                                     OwnerState="_inspectedCardState"
+                                    ItemSupply="Engine.State.ItemSupply"
                                     Phase="Engine.CurrentPhase"
                                     CanInteract="inspectorOwnerControls"
                                     IsCraftedOnBoard="_inspectedFromBoard"
@@ -410,9 +443,22 @@
                                     OnClose="CloseCardInspector" />
             }
 
-            @* Góc phải trên: nút cuộn Nhật ký gọn gàng + thẻ chi tiết ô khi bấm vào Clearing *@
+            @* Giao diện xem Trang bị đang có & Kho Trang Bị Chung cho tất cả các tộc *@
+            @if (_showItemsModal)
+            {
+                <ItemsShowcaseModal State="Engine.State"
+                                    InitialFaction="@(_boardFaction ?? MyFaction)"
+                                    OnClose="() => _showItemsModal = false" />
+            }
+
+            @* Góc phải trên: nút mở Kho Trang Bị chung + nút cuộn Nhật ký + nút mở Bảng phe + thẻ chi tiết ô khi bấm vào Clearing *@
             <div class="hud-top-right">
                 <div class="tr-tools">
+                    <button class="tr-icon-btn @(_showItemsModal ? "active" : "")"
+                            title="Mở giao diện Trang bị đang có &amp; Kho Trang Bị Chung của ván đấu"
+                            @onclick="() => _showItemsModal = !_showItemsModal">
+                        🎒
+                    </button>
                     <button class="tr-icon-btn @(_showLog ? "active" : "")"
                             title="Bật / tắt Nhật ký ván đấu"
                             @onclick="() => _showLog = !_showLog">
@@ -505,7 +551,7 @@
                 @if (Engine.MatchPhase == MatchPhase.BoardSetup ||
                      Engine.State.IsGameOver ||
                      (Session.CanLocalPlayerControl(Engine.CurrentTurn) &&
-                      Engine.CurrentTurn is not (FactionId.MarquiseCat or FactionId.EyrieDynasty or FactionId.UndergroundDuchy or FactionId.CorvidConspiracy)))
+                      Engine.CurrentTurn is not (FactionId.MarquiseCat or FactionId.EyrieDynasty or FactionId.UndergroundDuchy or FactionId.CorvidConspiracy or FactionId.LordOfTheHundreds)))
                 {
                     <ActionBar Engine="Engine"
                                CanControlActiveFaction="@Session.CanLocalPlayerControl(Engine.CurrentTurn)"
@@ -588,7 +634,9 @@
     private FactionId? _pinnedMyFaction;
     private bool _showLog;
     private bool _showDiscardModal;
+    private bool _showItemsModal;
     private bool _birdDecreeCollapsed;
+    private bool _moodModalClosedManually;
     private bool _choosingMayorCopy;
     private DuchyPopupKind _duchyPopup;
     private int _seenPriceOfFailureCount;
@@ -783,6 +831,33 @@
             };
         }
 
+        if (Engine.CurrentTurn == FactionId.LordOfTheHundreds)
+        {
+            if (Engine.CurrentPhase == TurnPhase.Birdsong && _mode == InteractionMode.Anoint)
+                return LordOfTheHundredsLogic.GetValidAnointClearings(Engine);
+
+            if (Engine.CurrentPhase == TurnPhase.Daylight)
+            {
+                return _mode switch
+                {
+                    InteractionMode.Move when _selected is int hFrom &&
+                                              Engine.Board.TryGet(hFrom, out var hfc) &&
+                                              hfc.EffectiveWarriors(FactionId.LordOfTheHundreds) > 0
+                        => LordOfTheHundredsLogic.GetValidMoveTargets(Engine, hFrom, 1),
+                    InteractionMode.Move => LordOfTheHundredsLogic.GetValidMoveOrigins(Engine),
+                    InteractionMode.Battle => LordOfTheHundredsLogic.GetValidBattleClearings(Engine),
+                    InteractionMode.Build => LordOfTheHundredsLogic.GetValidBuildClearings(Engine),
+                    InteractionMode.InciteMob => LordOfTheHundredsLogic.GetValidInciteClearings(Engine, _activeHandCardId),
+                    _ => Enumerable.Empty<int>()
+                };
+            }
+
+            if (Engine.CurrentPhase == TurnPhase.Evening)
+            {
+                return LordOfTheHundredsLogic.GetValidInciteClearings(Engine, _activeHandCardId);
+            }
+        }
+
         if ((_mode == InteractionMode.Move || _mode == InteractionMode.Crusade) && _selected is int from)
             return Engine.Board.NeighborsFor(from, Engine.CurrentTurn).Select(n => n.Id);
 
@@ -859,6 +934,7 @@
             _dismissedCombatId = resolvedCombat.BattleId;
         _inspectedCard = null;
         _showDiscardModal = false;
+        _showItemsModal = false;
         _pendingOpponentCard = null;
         _pendingMove = null;
         _pendingPlacePlotClearingId = null;
@@ -920,6 +996,18 @@
             return Task.CompletedTask;
         }
 
+        // Chuột Đỏ ở pha Evening (Hoàng hôn — Hình 7): cho phép bấm thẳng vào ô đất đang sáng vàng có quân Chuột/Warlord để bỏ bài đặt Mob ngay!
+        if (me == FactionId.LordOfTheHundreds &&
+            Engine.CurrentPhase == TurnPhase.Evening &&
+            Session.CanLocalPlayerControl(me) &&
+            _mode == InteractionMode.None &&
+            LordOfTheHundredsLogic.GetValidInciteClearings(Engine, _activeHandCardId).Contains(clearingId))
+        {
+            HandleHundredsInciteMobAtClearing(clearingId);
+            StateHasChanged();
+            return Task.CompletedTask;
+        }
+
         // Nếu không phải lượt của phe mình sở hữu: chỉ cho phép click xem thông tin bãi trống nếu chưa bật mode hành động
         if (_mode == InteractionMode.None)
         {
@@ -956,7 +1044,7 @@
             case InteractionMode.Battle:
                 if (Session.Apply(new BattleAction(me, clearingId, PickDefenderAt(clearingId, me))))
                 {
-                    if (me is FactionId.MarquiseCat or FactionId.UndergroundDuchy or FactionId.CorvidConspiracy)
+                    if (me is FactionId.MarquiseCat or FactionId.UndergroundDuchy or FactionId.CorvidConspiracy or FactionId.LordOfTheHundreds)
                         _mode = InteractionMode.None;
                 }
                 _selected = clearingId;
@@ -1015,7 +1103,7 @@
                 else
                 {
                     if (Session.Apply(new BuildAction(me, clearingId, type)) &&
-                        me is FactionId.MarquiseCat or FactionId.UndergroundDuchy)
+                        me is FactionId.MarquiseCat or FactionId.UndergroundDuchy or FactionId.LordOfTheHundreds)
                         _mode = InteractionMode.None;
                     _selected = clearingId;
                 }
@@ -1237,7 +1325,7 @@
             else
             {
                 _selected = null;
-                if (p.Faction is FactionId.MarquiseCat or FactionId.UndergroundDuchy or FactionId.CorvidConspiracy)
+                if (p.Faction is FactionId.MarquiseCat or FactionId.UndergroundDuchy or FactionId.CorvidConspiracy or FactionId.LordOfTheHundreds)
                     _mode = InteractionMode.None;
             }
         }
@@ -1639,7 +1727,9 @@
     {
         if (Engine is null || !Engine.Board.TryGet(clearingId, out var c)) return;
         var hundreds = Engine.State.Hundreds;
-        if (c.Presence(FactionId.LordOfTheHundreds) <= 0 || c.HasToken(FactionId.LordOfTheHundreds, TokenType.Mob) || hundreds.MobSupply <= 0)
+        if (c.EffectiveWarriors(FactionId.LordOfTheHundreds) <= 0 ||
+            c.HasToken(FactionId.LordOfTheHundreds, TokenType.Mob) ||
+            hundreds.MobSupply <= 0)
         {
             Session.Apply(new InciteMobAction(FactionId.LordOfTheHundreds, clearingId, _activeHandCardId));
             return;
@@ -1660,10 +1750,10 @@
         _selected = clearingId;
         _pendingCardChoice = new PendingCardChoicePrompt(
             PendingCardPurpose.HundredsInciteMob,
-            "Kích động Đám đông (Incite Mob)",
-            $"Chọn 1 lá bài khớp chất Bãi #{clearingId} ({c.Suit}) để bỏ và đặt token Mob:",
+            "Incite — Đặt Token Mob (Hoàng hôn)",
+            $"Chọn 1 lá bài khớp màu Bãi #{clearingId} ({c.Suit}) để tiêu đi và đặt 1 token Mob vào bãi đó:",
             cards,
-            ActionVerb: "Bỏ đặt Mob",
+            ActionVerb: "Tiêu bài đặt Mob",
             ClearingId: clearingId);
     }
 
@@ -1839,6 +1929,8 @@
             }
             if (Engine.CurrentTurn == FactionId.EyrieDynasty && Engine.CurrentPhase == TurnPhase.Birdsong)
                 _birdDecreeCollapsed = false;
+            if (Engine.CurrentTurn == FactionId.LordOfTheHundreds && Engine.CurrentPhase == TurnPhase.Birdsong)
+                _moodModalClosedManually = false;
             SyncDefaultsForTurn();
         }
     }
@@ -1875,8 +1967,17 @@
         ActivateDuchyMinisterFromRack(minister);
     }
 
-    private void SelectMood(MoodType mood) =>
-        Session.Apply(new SelectMoodAction(FactionId.LordOfTheHundreds, mood));
+    private void SelectMood(MoodType mood)
+    {
+        if (Session.Apply(new SelectMoodAction(FactionId.LordOfTheHundreds, mood)))
+            _moodModalClosedManually = true;
+    }
+
+    private void OpenMoodModalFromBoard()
+    {
+        CloseBoard();
+        _moodModalClosedManually = false;
+    }
 
     private void CraftCard(int cardId)
     {
@@ -1990,6 +2091,18 @@
         Engine.State.Eyrie.NeedsLeaderSelection &&
         Session.CanLocalPlayerControl(FactionId.EyrieDynasty);
 
+    private bool ShowHundredsMoodPicker =>
+        Engine is not null &&
+        Engine.MatchPhase == MatchPhase.InProgress &&
+        !Engine.State.IsGameOver &&
+        ActiveCombat is null &&
+        !ShowEyrieLeaderPicker &&
+        Engine.CurrentTurn == FactionId.LordOfTheHundreds &&
+        Engine.CurrentPhase == TurnPhase.Birdsong &&
+        !Engine.State.Hundreds.MoodChosenThisTurn &&
+        !_moodModalClosedManually &&
+        Session.CanLocalPlayerControl(FactionId.LordOfTheHundreds);
+
     private void SelectEyrieLeader(EyrieLeader leader)
     {
         if (Session.Apply(new SelectEyrieLeaderAction(FactionId.EyrieDynasty, leader)))
@@ -2090,8 +2203,15 @@
             if (Engine.CurrentTurn == FactionId.LordOfTheHundreds && Engine.CurrentPhase == TurnPhase.Birdsong)
             {
                 return Engine.State.Hundreds.MoodChosenThisTurn
-                    ? "Đã chọn Mood — bấm Xong Birdsong để tuyển quân theo Prowess."
-                    : "Mở Bảng phe và chọn 1 thẻ Mood cho Warlord.";
+                    ? "Đã chọn Mood — bấm nút lớn ▶ góc phải dưới để sang Daylight (tuyển quân theo Prowess)!"
+                    : "Choose Mood: Chọn 1 thẻ tính cách (Mood) cho Warlord trong lượt này.";
+            }
+            if (Engine.CurrentTurn == FactionId.LordOfTheHundreds && Engine.CurrentPhase == TurnPhase.Evening)
+            {
+                int inciteSpots = LordOfTheHundredsLogic.GetValidInciteClearings(Engine, _activeHandCardId).Count;
+                return inciteSpots > 0
+                    ? $"Hoàng hôn (Incite): Bấm vào ô đất sáng vàng có quân Chuột/Warlord để bỏ 1 lá bài khớp màu đặt Mob ({inciteSpots} ô hợp lệ), hoặc bấm ▶ để kết thúc lượt."
+                    : "Hoàng hôn (Evening): Đã ghi điểm Oppress & rút bài — bấm nút lớn ▶ góc phải dưới để kết thúc lượt.";
             }
             return _mode switch
             {

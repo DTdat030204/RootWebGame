@@ -49,12 +49,21 @@
 
                         @if (Card.CraftItem is ItemType item)
                         {
+                            int rem = ItemSupply?.GetValueOrDefault(item, GameState.GetInitialItemSupply(item)) ?? GameState.GetInitialItemSupply(item);
                             <div class="cim-craft-row">
                                 <span class="cim-label">Trang bị &amp; Điểm:</span>
                                 <span class="cim-reward-pill">
-                                    <img src="@FactionTheme.ItemIconUrl(item)" alt="@item" onerror="@FactionTheme.HideImgOnError" />
+                                    <img src="@FactionTheme.ItemIconUrl(item)" alt="@item" onerror="@FactionTheme.ItemIconOnError(item)" />
                                     <strong>@ItemNameVi(item)</strong>
-                                    <span class="cim-vp-tag">+@Card.CraftPoints VP</span>
+                                    @if (OwnerState is HundredsState)
+                                    {
+                                        <span class="cim-vp-tag">Vào Hoard</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="cim-vp-tag">+@Card.CraftPoints VP</span>
+                                    }
+                                    <small style="opacity:0.85">(@(rem <= 0 ? "Đã hết trong kho" : $"Kho còn {rem}"))</small>
                                 </span>
                             </div>
                         }
@@ -90,8 +99,24 @@
                     <div class="cim-actions">
                         @if (CanCraftHere)
                         {
-                            <button class="btn primary" @onclick="CraftAndClose">
-                                🛠 Chế tạo @(Card.CraftItem.HasValue ? $"(+{Card.CraftPoints} VP)" : "kỹ năng")
+                            bool itemExhausted = Card.CraftItem is ItemType reqIt &&
+                                                 ItemSupply is not null &&
+                                                 ItemSupply.GetValueOrDefault(reqIt, 0) <= 0;
+                            <button class="btn @(itemExhausted ? "" : "primary")"
+                                    disabled="@itemExhausted"
+                                    @onclick="CraftAndClose">
+                                @if (itemExhausted)
+                                {
+                                    <span>🚫 Đã hết @Card.CraftItem trong kho chung</span>
+                                }
+                                else if (Card.CraftItem.HasValue && OwnerState is HundredsState)
+                                {
+                                    <span>🛠 Chế tạo @Card.CraftItem (đưa vào The Hoard)</span>
+                                }
+                                else
+                                {
+                                    <span>🛠 Chế tạo @(Card.CraftItem.HasValue ? $"(+{Card.CraftPoints} VP)" : "kỹ năng")</span>
+                                }
                             </button>
                         }
 
@@ -135,6 +160,7 @@
 @code {
     [Parameter, EditorRequired] public Card Card { get; set; } = default!;
     [Parameter] public FactionState? OwnerState { get; set; }
+    [Parameter] public IReadOnlyDictionary<ItemType, int>? ItemSupply { get; set; }
     [Parameter] public TurnPhase Phase { get; set; }
     [Parameter] public bool CanInteract { get; set; }
     [Parameter] public bool IsCraftedOnBoard { get; set; }

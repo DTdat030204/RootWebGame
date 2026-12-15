@@ -4,7 +4,10 @@
     <div class="tray-stage">
         <PhaseSunBehind CurrentPhase="CurrentPhase" />
 
-        <div class="item-tray faction-@Faction" style="background-image:url('@FactionTheme.TrayUrl(Faction)')">
+        <div class="item-tray faction-@Faction"
+             style="background-image:url('@FactionTheme.TrayUrl(Faction)')"
+             title="Bấm để mở Kho Trang Bị chung"
+             @onclick="OnOpenItemsModal">
             @if (ActionsRemaining is int rem)
             {
                 <div class="generic-action-counter" title="Số lượt hành động còn lại trong ngày">
@@ -21,7 +24,7 @@
                             <span class="item-emoji">@FactionTheme.ItemEmoji(item)</span>
                             <img src="@FactionTheme.ItemIconUrl(item)" alt="@item"
                                  onload="@FactionTheme.HideFallbackOnLoad"
-                                 onerror="@FactionTheme.HideImgOnError" />
+                                 onerror="@FactionTheme.ItemIconOnError(item)" />
                         </div>
                     }
                     else
@@ -39,6 +42,7 @@
     [Parameter] public FactionId Faction { get; set; }
     [Parameter] public int? ActionsRemaining { get; set; }
     [Parameter] public TurnPhase CurrentPhase { get; set; } = TurnPhase.Daylight;
+    [Parameter] public EventCallback OnOpenItemsModal { get; set; }
 
     private int SlotCount => Math.Max(6, (Items.Count + 2) / 3 * 3);
 }

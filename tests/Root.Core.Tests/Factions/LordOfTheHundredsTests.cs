@@ -130,15 +130,21 @@ public class LordOfTheHundredsTests
         Assert.True(engine.TryApply(new BattleAction(Hundreds, 1, Cat)));
         Assert.Equal(hundredsBefore, map.Get(1).Warriors[Hundreds]);
 
-        // Edge case "đã cạn": nếu Hoard khoá cả 5 Mood còn lại thì lượt kế ĐƯỢC phép chọn lại Stubborn!
+        // Khi Hoard giữ cả 6 trang bị gắn với 6 thẻ Mood (Tea, Hammer, Bag, Boot, Sword, Crossbow),
+        // cả 6 Mood đó đều bị khoá; Stubborn vừa dùng lượt trước nên chỉ còn Lavish mở!
         engine.State.Hundreds.Items.AddRange(new[]
         {
-            ItemType.Sword, ItemType.Boot, ItemType.Crossbow, ItemType.Bag, ItemType.Coin
+            ItemType.Tea, ItemType.Hammer, ItemType.Bag, ItemType.Boot, ItemType.Sword, ItemType.Crossbow
         });
         Assert.True(engine.TryApply(new EndPhaseAction(Hundreds)));
         Assert.True(engine.TryApply(new EndPhaseAction(Cat)));
         Assert.True(engine.TryApply(new EndPhaseAction(Duchy)));
-        Assert.True(engine.TryApply(new SelectMoodAction(Hundreds, MoodType.Stubborn)).Success);
+
+        var available = MoodStateMachine.GetAvailableMoods(engine.State.Hundreds);
+        Assert.Single(available);
+        Assert.Equal(MoodType.Lavish, available[0]);
+        Assert.False(engine.TryApply(new SelectMoodAction(Hundreds, MoodType.Stubborn)).Success);
+        Assert.True(engine.TryApply(new SelectMoodAction(Hundreds, MoodType.Lavish)).Success);
     }
 
     [Fact]
@@ -210,5 +216,100 @@ public class LordOfTheHundredsTests
 
         Assert.Equal(LordOfTheHundredsLogic.OppressVictoryPoints[3], engine.State.Hundreds.VictoryPoints);
         Assert.Equal(2, engine.State.Hundreds.VictoryPoints);
+    }
+
+    [Fact]
+    public void Looters_DealsNoRolledHits_AndStealsChosenDefenderItem_WhenHundredsRuleAfterBattle()
+    {
+        var (engine, map) = CreateHundredsAtClearing1((3, 0));
+        map.Get(1).With(Cat, 1);
+        engine.State.Marquise.Items.Add(ItemType.Tea);
+        engine.State.Marquise.Items.Add(ItemType.Coin);
+        engine.State.ManualPhaseFlow = true;
+
+        Assert.True(engine.TryApply(new SelectMoodAction(Hundreds, MoodType.Stubborn)));
+        Assert.True(engine.TryApply(new EndPhaseAction(Hundreds))); // Birdsong → Daylight
+
+        // Mở giao tranh tại bãi 1: Mèo đang có trang bị nên tạm dừng hỏi "Loot the Defender?" (Hình 5)
+        Assert.True(engine.TryApply(new BattleAction(Hundreds, 1, Cat)));
+        Assert.NotNull(engine.State.PendingCombat);
+        Assert.Equal(CombatStage.AttackerDeclareLooters, engine.State.PendingCombat!.Stage);
+
+        // Chọn Yes và nhắm cướp Coin: xúc xắc 3 không gây rolled hit nào lên quân Mèo, nhưng Chuột Lửa vẫn Rule bãi 1 nên cướp được Coin vào ProwessHoard!
+        Assert.True(engine.TryApply(new RespondCombatAction(Hundreds, DeclareLooters: true, TargetLootItem: ItemType.Coin)));
+        Assert.Null(engine.State.PendingCombat);
+        Assert.Equal(1, map.Get(1).Warriors[Cat]); // Không nhận rolled hit nào
+        Assert.DoesNotContain(ItemType.Coin, engine.State.Marquise.Items);
+        Assert.Contains(ItemType.Coin, engine.State.Hundreds.ProwessHoard);
+        Assert.Equal(2, engine.State.Hundreds.Prowess);
+    }
+
+    [Fact]
+    public void EveningIncite_AllowsUnlimitedPlacementsWithMatchingCards_AndRequiresHundredsWarriors()
+    {
+        var (engine, map) = CreateHundredsAtClearing1();
+        map.Get(2).With(Hundreds, 1); // Bãi 2 (Rabbit): có 1 quân Chuột
+        engine.State.ManualPhaseFlow = true;
+
+        Assert.True(engine.TryApply(new SelectMoodAction(Hundreds, MoodType.Relentless)));
+        Assert.True(engine.TryApply(new EndPhaseAction(Hundreds))); // → Daylight
+        // Đặt Stronghold vào Bãi 3 sau bước tuyển quân Birdsong để Bãi 3 chỉ có nhà, KHÔNG có quân Chuột hay Warlord
+        map.Get(3).Buildings.Add(new Building(Hundreds, BuildingType.Stronghold));
+        Assert.True(engine.TryApply(new EndPhaseAction(Hundreds))); // → Evening (dừng ở Hoàng hôn để thực hiện Incite!)
+        Assert.Equal(TurnPhase.Evening, engine.CurrentPhase);
+
+        var foxCard = new Card(3101, Suit.Fox, "Fox Incite");
+        var rabbitCard = new Card(3102, Suit.Rabbit, "Rabbit Incite");
+        var birdCard = new Card(3103, Suit.Bird, "Bird Incite");
+        engine.State.Hundreds.Hand.Clear();
+        engine.State.Hundreds.Hand.AddRange(new[] { foxCard, rabbitCard, birdCard });
+
+        // Đặt liên tiếp 2 token Mob ở Bãi 1 (có Warlord + quân) và Bãi 2 (có 1 quân Chuột) trong cùng pha Evening
+        Assert.True(engine.TryApply(new InciteMobAction(Hundreds, 1, foxCard.Id)).Success);
+        Assert.True(engine.TryApply(new InciteMobAction(Hundreds, 2, rabbitCard.Id)).Success);
+        Assert.True(map.Get(1).HasToken(Hundreds, TokenType.Mob));
+        Assert.True(map.Get(2).HasToken(Hundreds, TokenType.Mob));
+
+        // Không được đặt thêm Mob vào Bãi 1 đã có Mob, và không được đặt vào Bãi 3 không có quân Chuột/Warlord
+        Assert.False(engine.TryApply(new InciteMobAction(Hundreds, 1, birdCard.Id)).Success);
+        Assert.False(engine.TryApply(new InciteMobAction(Hundreds, 3, birdCard.Id)).Success);
+    }
+
+    [Fact]
+    public void ItemSupply_BlocksOtherFactionsFromCraftingDepletedItem()
+    {
+        var map = TestMapFactory.Line(3);
+        map.Get(1).HasWarlord = true;
+        map.Get(1).With(Hundreds, 2, BuildingType.Stronghold);
+        map.Get(2).With(Cat, 2, BuildingType.Workshop);
+
+        var engine = new GameEngine(
+            map,
+            firstPlayer: Hundreds,
+            seed: 99,
+            activeFactions: new[] { Hundreds, Cat });
+        engine.State.Hundreds.WarlordClearingId = 1;
+        engine.State.Hundreds.StrongholdsPlaced = 1;
+
+        // Crossbow chỉ có đúng 1 cái trong kho chung (GameState.GetInitialItemSupply(Crossbow) == 1)
+        Assert.Equal(1, engine.State.ItemSupply[ItemType.Crossbow]);
+
+        var crossbowCard1 = new Card(8, Suit.Bird, "Crossbow", ItemType.Crossbow, Suit.Fox, 1, 1);
+        var crossbowCard2 = new Card(45, Suit.Mouse, "Crossbow", ItemType.Crossbow, Suit.Rabbit, 1, 1);
+
+        Assert.True(engine.TryApply(new SelectMoodAction(Hundreds, MoodType.Relentless)));
+        Assert.True(engine.TryApply(new EndPhaseAction(Hundreds))); // → Daylight của Chuột Lửa
+
+        engine.State.Hundreds.Hand.Add(crossbowCard1);
+        Assert.True(engine.TryApply(new CraftAction(Hundreds, crossbowCard1.Id)).Success);
+        Assert.Equal(0, engine.State.ItemSupply[ItemType.Crossbow]);
+
+        // Qua lượt Mèo: kho chung đã hết Crossbow (0 cái) nên Mèo KHÔNG thể craft ra Crossbow nữa!
+        Assert.True(engine.TryApply(new EndPhaseAction(Hundreds)));
+        Assert.Equal(Cat, engine.CurrentTurn);
+        engine.State.Marquise.Hand.Add(crossbowCard2);
+        var failedCraft = engine.TryApply(new CraftAction(Cat, crossbowCard2.Id));
+        Assert.False(failedCraft.Success);
+        Assert.DoesNotContain(ItemType.Crossbow, engine.State.Marquise.Items);
     }
 }

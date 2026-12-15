@@ -73,6 +73,10 @@ public sealed record MobRazedEvent(
 
 public sealed record OppressScoredEvent(int OppressedClearings, int PointsScored) : GameEvent;
 
+public sealed record MobDieRolledEvent(Suit RolledSuit, int? PlacedClearingId) : GameEvent;
+
+public sealed record LootersStolenEvent(FactionId Defender, ItemType Item, int ClearingId) : GameEvent;
+
 // --- Corvid Conspiracy Events ---
 public sealed record PlotPlacedEvent(int ClearingId, PlotType PlotType, int WarriorsSacrificed) : GameEvent;
 

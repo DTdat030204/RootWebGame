@@ -16,10 +16,27 @@
             </button>
             @if (hasCraft)
             {
-                <button class="btn tiny primary" @onclick="() => OnCraftCard.InvokeAsync(sel.Id)">
+                bool itemExhausted = sel.CraftItem is ItemType reqIt &&
+                                     ItemSupply is not null &&
+                                     ItemSupply.GetValueOrDefault(reqIt, 0) <= 0;
+                <button class="btn tiny @(itemExhausted ? "" : "primary")"
+                        disabled="@itemExhausted"
+                        title="@(itemExhausted ? $"Kho chung đã hết trang bị {sel.CraftItem} — không thể chế tạo thêm!" : "")"
+                        @onclick="() => OnCraftCard.InvokeAsync(sel.Id)">
                     @if (sel.CraftItem is ItemType craftItem)
                     {
-                        <span>🛠 Craft @craftItem (+@sel.CraftPoints VP)</span>
+                        if (itemExhausted)
+                        {
+                            <span>🚫 Đã hết @craftItem trong kho</span>
+                        }
+                        else if (State is HundredsState)
+                        {
+                            <span>🛠 Craft @craftItem (vào Hoard)</span>
+                        }
+                        else
+                        {
+                            <span>🛠 Craft @craftItem (+@sel.CraftPoints VP)</span>
+                        }
                     }
                     else if (sel.IsImmediateFavor)
                     {
@@ -96,6 +113,7 @@
 @code {
     [Parameter, EditorRequired] public IReadOnlyList<Card> Cards { get; set; } = Array.Empty<Card>();
     [Parameter] public FactionState? State { get; set; }
+    [Parameter] public IReadOnlyDictionary<ItemType, int>? ItemSupply { get; set; }
     [Parameter] public TurnPhase Phase { get; set; }
     [Parameter] public bool CanSeeCards { get; set; } = true;
     [Parameter] public bool CanInteract { get; set; }

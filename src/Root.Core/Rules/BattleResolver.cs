@@ -10,16 +10,18 @@ public sealed record BattleResult(
     int AttackerPointsScored, int DefenderPointsScored,
     int AmbushHitsOnAttacker = 0);
 
-/// <summary>Tùy chọn sử dụng thẻ bài chiến đấu (Ambush, Brutal Tactics, Armorers, Sappers) trong một trận đánh.</summary>
+/// <summary>Tùy chọn sử dụng thẻ bài chiến đấu (Ambush, Brutal Tactics, Armorers, Sappers) và Looters trong một trận đánh.</summary>
 public sealed record BattleOptions(
     bool UseBrutalTactics = false,
     bool DiscardArmorers = false,
     bool DefenderDiscardArmorers = false,
     bool DefenderDiscardSappers = false,
-    bool PlayDefenderAmbush = false)
+    bool PlayDefenderAmbush = false,
+    bool UseLooters = false,
+    ItemType? TargetLootItem = null)
 {
     public static BattleOptions FromAction(BattleAction b) =>
-        new(b.UseBrutalTactics, b.DiscardArmorers, b.DefenderDiscardArmorers, b.DefenderDiscardSappers, b.PlayDefenderAmbush);
+        new(b.UseBrutalTactics, b.DiscardArmorers, b.DefenderDiscardArmorers, b.DefenderDiscardSappers, b.PlayDefenderAmbush, b.UseLooters, b.TargetLootItem);
 }
 
 /// <summary>
@@ -86,12 +88,31 @@ public static class BattleResolver
             UseBrutalTactics = options.UseBrutalTactics,
             AttackerDiscardArmorers = options.DiscardArmorers,
             DefenderDiscardArmorers = options.DefenderDiscardArmorers,
-            DefenderDiscardSappers = options.DefenderDiscardSappers
+            DefenderDiscardSappers = options.DefenderDiscardSappers,
+            IsLootingDeclared = options.UseLooters,
+            ChosenLootItem = options.TargetLootItem
         };
 
         if (hasScouting && FindMatchingAmbushCards(defState, c.Suit).Count > 0)
         {
             session.Modifiers.Add(new CombatModifierTag("ScoutingParty", "Scouting Party (Miễn nhiễm Phục kích)", 0, true));
+        }
+
+        // Bước 0 (Hình 5): Nếu Chuột Lửa tấn công phe Thủ đang giữ trang bị và Hoard còn chỗ -> hỏi Loot the Defender? (No / Yes)
+        if (attacker == FactionId.LordOfTheHundreds &&
+            !options.UseLooters &&
+            defState.Items.Count > 0 &&
+            state.Hundreds.CanAddAnyItemToHoard)
+        {
+            session.Stage = CombatStage.AttackerDeclareLooters;
+            session.AwaitingFaction = attacker;
+            session.CandidateLootItems.AddRange(defState.Items.Distinct());
+            session.ChosenLootItem = session.CandidateLootItems[0];
+            state.PendingCombat = session;
+            state.LastCombat = session;
+            state.Log.Add($"🔥 Chuột Lửa tấn công {defender} tại bãi {clearingId} — chọn cướp trang bị (Looters) hay đánh thường?");
+            emit?.Invoke(new CombatPromptedEvent(session.BattleId, clearingId, attacker, defender, session.Stage, attacker));
+            return new BattleResult(0, 0, 0, 0, 0, 0);
         }
 
         // Bước 1: Kiểm tra cửa sổ Ambush! của phe Thủ
@@ -134,6 +155,39 @@ public static class BattleResolver
 
         switch (session.Stage)
         {
+            case CombatStage.AttackerDeclareLooters:
+            {
+                bool loot = reply.DeclareLooters == true && defState.Items.Count > 0 && state.Hundreds.CanAddAnyItemToHoard;
+                session.IsLootingDeclared = loot;
+                if (loot)
+                {
+                    var chosen = reply.TargetLootItem.HasValue && defState.Items.Contains(reply.TargetLootItem.Value)
+                        ? reply.TargetLootItem.Value
+                        : defState.Items[0];
+                    session.ChosenLootItem = chosen;
+                    state.Log.Add($"🔥 Chuột Lửa tuyên bố Looters! (Không gây Hit xúc xắc — sẽ cướp {chosen} nếu kiểm soát bãi #{c.Id} sau trận).");
+                }
+                session.CandidateLootItems.Clear();
+
+                var defAmbushesAfterLoot = session.AttackerHasScoutingParty
+                    ? new List<Card>()
+                    : FindMatchingAmbushCards(defState, c.Suit);
+                if (defAmbushesAfterLoot.Count > 0)
+                {
+                    session.Stage = CombatStage.DefenderAmbush;
+                    session.AwaitingFaction = session.Defender;
+                    session.CandidateAmbushCardIds.Clear();
+                    session.CandidateAmbushCardIds.AddRange(defAmbushesAfterLoot.Select(x => x.Id));
+                    state.PendingCombat = session;
+                    state.LastCombat = session;
+                    emit?.Invoke(new CombatPromptedEvent(session.BattleId, c.Id, session.Attacker, session.Defender, session.Stage, session.Defender));
+                    return ActionResult.Ok();
+                }
+
+                RollAndContinueInteractive(state, dice, session, factions, emit);
+                return ActionResult.Ok();
+            }
+
             case CombatStage.DefenderAmbush:
             {
                 session.CandidateAmbushCardIds.Clear();
@@ -244,7 +298,9 @@ public static class BattleResolver
             AttackerDiscardArmorers = options.DiscardArmorers,
             DefenderDiscardArmorers = options.DefenderDiscardArmorers,
             DefenderDiscardSappers = options.DefenderDiscardSappers,
-            AttackerHasScoutingParty = hasScoutingParty
+            AttackerHasScoutingParty = hasScoutingParty,
+            IsLootingDeclared = options.UseLooters && attacker == FactionId.LordOfTheHundreds,
+            ChosenLootItem = options.TargetLootItem
         };
 
         if (options.PlayDefenderAmbush && !hasScoutingParty)
@@ -480,7 +536,7 @@ public static class BattleResolver
             ? defLogic.GetBattleModifiers(state, session.ClearingId, isAttacker: false)
             : default;
 
-        int rolledOnDef = session.DefenderDiscardArmorers ? 0 : session.AttackerRolledHits;
+        int rolledOnDef = (session.IsLootingDeclared || session.DefenderDiscardArmorers) ? 0 : session.AttackerRolledHits;
         int rolledOnAtk = session.AttackerDiscardArmorers ? 0 : session.DefenderRolledHits;
         int defless = session.IsDefenseless ? 1 : 0;
         int brutal = session.UseBrutalTactics ? 1 : 0;
@@ -519,6 +575,12 @@ public static class BattleResolver
 
         int rolledOnDefender = session.AttackerRolledHits;
         int rolledOnAttacker = session.DefenderRolledHits;
+
+        if (session.IsLootingDeclared)
+        {
+            session.Modifiers.Add(new CombatModifierTag("Looters", $"Looters (Không gây {rolledOnDefender} Hit xúc xắc để cướp trang bị)", -rolledOnDefender, true));
+            rolledOnDefender = 0;
+        }
 
         if (session.AttackerDiscardArmorers && ConsumeCraftedCard(state, atkState, CardEffectType.Armorers) is { } atkArm)
         {
@@ -609,6 +671,26 @@ public static class BattleResolver
 
         atkState.VictoryPoints += attackerScored;
         defState.VictoryPoints += defenderScoredFromRoll;
+
+        // Kỹ năng Looters của Chuột Lửa: cuối trận nếu vẫn kiểm soát (Rule) bãi trống thì cướp 1 trang bị của phe Thủ đưa vào Hoard!
+        if (session.IsLootingDeclared &&
+            session.Attacker == FactionId.LordOfTheHundreds &&
+            c.GetRuler() == FactionId.LordOfTheHundreds &&
+            defState.Items.Count > 0 &&
+            state.Hundreds.CanAddAnyItemToHoard)
+        {
+            ItemType loot = session.ChosenLootItem.HasValue && defState.Items.Contains(session.ChosenLootItem.Value)
+                ? session.ChosenLootItem.Value
+                : defState.Items[0];
+            if (state.Hundreds.AddItemToHoard(loot))
+            {
+                defState.Items.Remove(loot);
+                session.LootedItemAwarded = loot;
+                session.Modifiers.Add(new CombatModifierTag("LootSuccess", $"Cướp thành công [{loot}] vào Hoard!", 0, true));
+                state.Log.Add($"🔥 Chuột Lửa (Looters): kiểm soát bãi {c.Id} sau giao tranh ⇒ cướp trang bị [{loot}] từ {session.Defender} đưa vào Hoard!");
+                emit?.Invoke(new LootersStolenEvent(session.Defender, loot, c.Id));
+            }
+        }
 
         session.FinalHitsOnDefender = hitsOnDefender;
         session.FinalHitsOnAttacker = hitsOnAttacker;

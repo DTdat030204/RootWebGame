@@ -62,10 +62,12 @@ public static class FactionTheme
         public const string MoveConfirmBg = "models/common/ui/move_confirm_bg.png";
         public const string MoveBootIcon = "models/common/ui/move_boot_icon.png";
 
-        // Cây búa đập vào lá bài khi rèn / Craft (Hình 12) & nút dưới các hộp thoại
+        // Cây búa đập vào lá bài khi rèn / Craft (Hình 12), nút túi Trang bị chung & nút dưới các hộp thoại
         public const string CraftHammer = "models/common/ui/craft_hammer.png";
         public const string ModalBtnBg = "models/common/ui/modal_btn_bg.png";
         public const string ModalPeekBtn = "models/common/ui/modal_peek_btn.png";
+        public const string ItemsModalBg = "models/common/ui/items_modal_bg.png";
+        public const string BtnItemsBag = "models/common/ui/btn_items_bag.png";
 
         public static string SuitIconUrl(Suit suit) => suit switch
         {
@@ -391,26 +393,112 @@ public static class FactionTheme
     }
 
     // =========================================================================
-    // 6. TRA CỨU ĐA HÌNH THEO FACTION
+    // 6. TÀI NGUYÊN RIÊNG CỦA LOÀI CHUỘT (LORD OF THE HUNDREDS — wwwroot/models/hundreds/ui/)
+    // =========================================================================
+    public static class Hundreds
+    {
+        // Hình 1: Khung góc trái dưới + Chân dung mặc định + 6 icon chỉ số
+        public const string LeftPanelBg = "models/hundreds/ui/left_panel_bg.png";
+        public const string Portrait = "models/hundreds/ui/hundreds_portrait.png";
+        public const string IconWarrior = "models/hundreds/ui/icon_warrior.png";
+        public const string IconOppress = "models/hundreds/ui/icon_oppress.png";
+        public const string IconStronghold = "models/hundreds/ui/icon_stronghold.png";
+        public const string IconMob = "models/hundreds/ui/icon_mob.png";
+        public const string IconCommand = "models/hundreds/ui/icon_command.png";
+        public const string IconProwess = "models/hundreds/ui/icon_prowess.png";
+
+        // Hình 2: Khung hành động góc phải dưới (Move, Battle, Build Stronghold + Incite ở Evening)
+        public const string ActionTrayBg = "models/hundreds/ui/action_tray_bg.png";
+        public const string ActMove = "models/hundreds/ui/act_move.png";
+        public const string ActBattle = "models/hundreds/ui/act_battle.png";
+        public const string ActBuild = "models/hundreds/ui/act_build.png";
+        public const string ActIncite = "models/hundreds/ui/act_incite.png";
+
+        // Hình 3: Giao diện Choose Mood (2 trang × 4 thẻ bài Mood)
+        public const string MoodModalBg = "models/hundreds/ui/mood_modal_bg.png";
+        public const string MoodPageArrow = "models/hundreds/ui/mood_page_arrow.png";
+        public const string MoodMascotRage = "models/hundreds/ui/mood_mascot_rage.png";
+
+        // Hình 4: Bảng chơi chung Lord of the Hundreds (3 kỹ năng + 8 ô Mood + The Hoard)
+        public const string BoardBg = "models/hundreds/ui/board_bg.png";
+        public const string TraitWarlord = "models/hundreds/ui/trait_warlord.png";
+        public const string TraitContempt = "models/hundreds/ui/trait_contempt.png";
+        public const string TraitLooters = "models/hundreds/ui/trait_looters.png";
+        public const string HoardCommandSlot = "models/hundreds/ui/hoard_command_slot.png";
+        public const string HoardProwessSlot = "models/hundreds/ui/hoard_prowess_slot.png";
+
+        // Hình 5: Khung cướp trang bị trong Battle (Loot the Defender?)
+        public const string LootModalBg = "models/hundreds/ui/loot_modal_bg.png";
+        public const string LootBtnCheck = "models/hundreds/ui/loot_btn_check.png";
+
+        // Hình 6 & Hình 7: Khung quay xúc xắc Mob Die & hiệu ứng Incite bỏ bài ở pha Evening
+        public const string MobDieBg = "models/hundreds/ui/mob_die_bg.png";
+        public const string MobTorch = "models/hundreds/ui/mob_torch.png";
+        public const string MobMascot = "models/hundreds/ui/mob_mascot.png";
+        public const string MobDieFox = "models/hundreds/ui/mob_die_fox.png";
+        public const string MobDieRabbit = "models/hundreds/ui/mob_die_rabbit.png";
+        public const string MobDieMouse = "models/hundreds/ui/mob_die_mouse.png";
+        public const string InciteRedCross = "models/hundreds/ui/incite_red_cross.png";
+
+        public static string MoodSlug(MoodType mood) => mood switch
+        {
+            MoodType.Grandiose => "grandiose",
+            MoodType.Stubborn => "stubborn",
+            MoodType.Bitter => "bitter",
+            MoodType.Lavish => "lavish",
+            MoodType.Relentless => "relentless",
+            MoodType.Rowdy => "rowdy",
+            MoodType.Wrathful => "wrathful",
+            MoodType.Jubilant => "jubilant",
+            _ => "stubborn"
+        };
+
+        /// <summary>8 ảnh chân dung con Chuột theo tính cách: models/hundreds/ui/mood_portrait_&lt;mood&gt;.png</summary>
+        public static string MoodPortraitUrl(MoodType mood) =>
+            $"models/hundreds/ui/mood_portrait_{MoodSlug(mood)}.png";
+
+        /// <summary>8 lá bài đầy đủ trong bảng Choose Mood (Hình 3): models/hundreds/ui/mood_card_&lt;mood&gt;.png</summary>
+        public static string MoodCardUrl(MoodType mood) =>
+            $"models/hundreds/ui/mood_card_{MoodSlug(mood)}.png";
+
+        public static string MoodPortraitOnError() =>
+            $"if(!this.dataset.triedRatBase){{this.dataset.triedRatBase='1';this.src='{Portrait}';}}else{{this.onerror=null;this.src='models/hundreds/Warlord_meeple.png';this.classList.add('fallback');}}";
+
+        public static string MobDieFaceUrl(Suit suit) => suit switch
+        {
+            Suit.Fox => MobDieFox,
+            Suit.Rabbit => MobDieRabbit,
+            Suit.Mouse => MobDieMouse,
+            _ => MobDieFox
+        };
+    }
+
+    // =========================================================================
+    // 7. TRA CỨU ĐA HÌNH THEO FACTION
     // =========================================================================
     public static string PortraitUrl(FactionId f) => f switch
     {
         FactionId.MarquiseCat => Cat.Portrait,
         FactionId.EyrieDynasty => Bird.Portrait,
         FactionId.UndergroundDuchy => Duchy.Portrait,
+        FactionId.LordOfTheHundreds => Hundreds.MoodPortraitUrl(MoodType.Stubborn),
         FactionId.CorvidConspiracy => Corvid.Portrait,
         _ => $"models/{Folder(f)}/ui/portrait.png"
     };
 
-    public static string PortraitUrl(GameState? state, FactionId f) =>
-        f == FactionId.EyrieDynasty && state is not null
-            ? Bird.LeaderPortraitUrl(state.Eyrie.ActiveLeader)
-            : PortraitUrl(f);
+    public static string PortraitUrl(GameState? state, FactionId f) => f switch
+    {
+        FactionId.EyrieDynasty when state is not null => Bird.LeaderPortraitUrl(state.Eyrie.ActiveLeader),
+        FactionId.LordOfTheHundreds when state is not null => Hundreds.MoodPortraitUrl(state.Hundreds.DisplayMood),
+        _ => PortraitUrl(f)
+    };
 
-    public static string PortraitUrl(FactionState fs) =>
-        fs is EyrieState ey
-            ? Bird.LeaderPortraitUrl(ey.ActiveLeader)
-            : PortraitUrl(fs.Id);
+    public static string PortraitUrl(FactionState fs) => fs switch
+    {
+        EyrieState ey => Bird.LeaderPortraitUrl(ey.ActiveLeader),
+        HundredsState hs => Hundreds.MoodPortraitUrl(hs.DisplayMood),
+        _ => PortraitUrl(fs.Id)
+    };
 
     public static string PanelUrl(FactionId f) => $"models/{Folder(f)}/ui/left_panel_bg.png";
     public static string TrayUrl(FactionId f) => $"models/{Folder(f)}/ui/action_tray_bg.png";
@@ -478,17 +566,45 @@ public static class FactionTheme
     public static string PortraitOnError(FactionId f) =>
         $"this.onerror=null;this.src='{FallbackPortraitUrl(f)}';this.classList.add('fallback');";
 
-    public static string PortraitOnError(GameState? state, FactionId f) =>
-        f == FactionId.EyrieDynasty
-            ? Bird.LeaderPortraitOnError()
-            : PortraitOnError(f);
+    public static string PortraitOnError(GameState? state, FactionId f) => f switch
+    {
+        FactionId.EyrieDynasty => Bird.LeaderPortraitOnError(),
+        FactionId.LordOfTheHundreds => Hundreds.MoodPortraitOnError(),
+        _ => PortraitOnError(f)
+    };
 
-    public static string PortraitOnError(FactionState fs) =>
-        fs is EyrieState
-            ? Bird.LeaderPortraitOnError()
-            : PortraitOnError(fs.Id);
+    public static string PortraitOnError(FactionState fs) => fs switch
+    {
+        EyrieState => Bird.LeaderPortraitOnError(),
+        HundredsState => Hundreds.MoodPortraitOnError(),
+        _ => PortraitOnError(fs.Id)
+    };
 
-    public static string ItemIconUrl(ItemType item) => $"models/common/ui/item_{item}.png";
+    public static string ItemIconUrl(ItemType item) => $"models/common/ui/item_{item.ToString().ToLowerInvariant()}.png";
+
+    /// <summary>Tự động dò đủ các quy ước đặt tên ảnh Item: item_sword.png → item_Sword.png → ui/common/items/Sword.png → sword.png.</summary>
+    public static string ItemIconOnError(ItemType item)
+    {
+        string pascalUrl = $"models/common/ui/item_{item}.png";
+        string legacyUiUrl = $"ui/common/items/{item}.png";
+        string shortLowerUrl = $"models/common/ui/{item.ToString().ToLowerInvariant()}.png";
+        return $"if(!this.dataset.triedItemP){{this.dataset.triedItemP='1';this.src='{pascalUrl}';}}" +
+               $"else if(!this.dataset.triedItemLegacy){{this.dataset.triedItemLegacy='1';this.src='{legacyUiUrl}';}}" +
+               $"else if(!this.dataset.triedItemShort){{this.dataset.triedItemShort='1';this.src='{shortLowerUrl}';}}" +
+               $"else{{{HideImgOnError}}}";
+    }
+
+    public static string ItemNameVi(ItemType item) => item switch
+    {
+        ItemType.Bag => "Túi (Bag)",
+        ItemType.Boot => "Giày (Boot)",
+        ItemType.Crossbow => "Nỏ (Crossbow)",
+        ItemType.Hammer => "Búa (Hammer)",
+        ItemType.Sword => "Kiếm (Sword)",
+        ItemType.Tea => "Bình trà (Tea)",
+        ItemType.Coin => "Tiền vàng (Coin)",
+        _ => item.ToString()
+    };
     public static string CardBackUrl => Common.CardBack;
 
     public static string ItemEmoji(ItemType item) => item switch
@@ -571,24 +687,40 @@ public static class FactionTheme
         public static string CombatPortraitUrl(FactionId f) =>
             $"models/combat/portrait_{Folder(f)}.png";
 
-        public static string CombatPortraitUrl(GameState? state, FactionId f) =>
-            f == FactionId.EyrieDynasty && state is not null
-                ? $"models/combat/portrait_bird_{Bird.LeaderSlug(state.Eyrie.ActiveLeader)}.png"
-                : CombatPortraitUrl(f);
+        public static string CombatPortraitUrl(GameState? state, FactionId f) => f switch
+        {
+            FactionId.EyrieDynasty when state is not null => $"models/combat/portrait_bird_{Bird.LeaderSlug(state.Eyrie.ActiveLeader)}.png",
+            FactionId.LordOfTheHundreds when state is not null => $"models/combat/portrait_hundreds_{Hundreds.MoodSlug(state.Hundreds.DisplayMood)}.png",
+            _ => CombatPortraitUrl(f)
+        };
 
         public static string CombatPortraitOnError(FactionId f) =>
             $"if(!this.dataset.triedMain){{this.dataset.triedMain='1';this.src='{PortraitUrl(f)}';}}else{{this.onerror=null;this.src='{FallbackPortraitUrl(f)}';this.classList.add('fallback');}}";
 
         public static string CombatPortraitOnError(GameState? state, FactionId f)
         {
-            if (f != FactionId.EyrieDynasty || state is null)
+            if (state is null)
                 return CombatPortraitOnError(f);
 
-            string leaderUi = Bird.LeaderPortraitUrl(state.Eyrie.ActiveLeader);
-            return $"if(!this.dataset.triedCombatGen){{this.dataset.triedCombatGen='1';this.src='models/combat/portrait_bird.png';}}" +
-                   $"else if(!this.dataset.triedLeaderUi){{this.dataset.triedLeaderUi='1';this.src='{leaderUi}';}}" +
-                   $"else if(!this.dataset.triedBirdUi){{this.dataset.triedBirdUi='1';this.src='{Bird.Portrait}';}}" +
-                   $"else{{this.onerror=null;this.src='{FallbackPortraitUrl(f)}';this.classList.add('fallback');}}";
+            if (f == FactionId.EyrieDynasty)
+            {
+                string leaderUi = Bird.LeaderPortraitUrl(state.Eyrie.ActiveLeader);
+                return $"if(!this.dataset.triedCombatGen){{this.dataset.triedCombatGen='1';this.src='models/combat/portrait_bird.png';}}" +
+                       $"else if(!this.dataset.triedLeaderUi){{this.dataset.triedLeaderUi='1';this.src='{leaderUi}';}}" +
+                       $"else if(!this.dataset.triedBirdUi){{this.dataset.triedBirdUi='1';this.src='{Bird.Portrait}';}}" +
+                       $"else{{this.onerror=null;this.src='{FallbackPortraitUrl(f)}';this.classList.add('fallback');}}";
+            }
+
+            if (f == FactionId.LordOfTheHundreds)
+            {
+                string moodUi = Hundreds.MoodPortraitUrl(state.Hundreds.DisplayMood);
+                return $"if(!this.dataset.triedCombatGen){{this.dataset.triedCombatGen='1';this.src='models/combat/portrait_hundreds.png';}}" +
+                       $"else if(!this.dataset.triedMoodUi){{this.dataset.triedMoodUi='1';this.src='{moodUi}';}}" +
+                       $"else if(!this.dataset.triedRatUi){{this.dataset.triedRatUi='1';this.src='{Hundreds.Portrait}';}}" +
+                       $"else{{this.onerror=null;this.src='{FallbackPortraitUrl(f)}';this.classList.add('fallback');}}";
+            }
+
+            return CombatPortraitOnError(f);
         }
 
         /// <summary>Bảng màu trầm kiểu Root Digital cho nền banner &amp; ô điểm từng phe khi chưa chép ảnh theme_&lt;phe&gt;.png.</summary>

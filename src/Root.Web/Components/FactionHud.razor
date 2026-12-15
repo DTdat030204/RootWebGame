@@ -159,9 +159,14 @@
                     </button>
                     @if (CanInteractActive && Phase == TurnPhase.Daylight && card.IsCraftable)
                     {
-                        <button class="craft-btn" title="Craft @card.Name (@card.Description)"
+                        bool exhausted = card.CraftItem is ItemType reqIt &&
+                                         ItemSupply is not null &&
+                                         ItemSupply.GetValueOrDefault(reqIt, 0) <= 0;
+                        <button class="craft-btn"
+                                disabled="@exhausted"
+                                title="@(exhausted ? $"Đã hết {card.CraftItem} trong kho chung" : $"Craft {card.Name} ({card.Description})")"
                                 @onclick="() => OnCraftCard.InvokeAsync(card.Id)">
-                            🛠@(card.CraftItem?.ToString() ?? "Craft")
+                            @(exhausted ? "🚫Hết" : $"🛠{(card.CraftItem?.ToString() ?? "Craft")}")
                         </button>
                     }
                     @if (CanInteractActive && State is LizardState lz && Phase == TurnPhase.Daylight && !lz.RevealedCardIds.Contains(card.Id))
@@ -189,6 +194,7 @@
 
 @code {
     [Parameter, EditorRequired] public FactionState State { get; set; } = default!;
+    [Parameter] public IReadOnlyDictionary<ItemType, int>? ItemSupply { get; set; }
     [Parameter] public int PlayerNumber { get; set; } = 1;
     [Parameter] public bool ShowHeader { get; set; } = true;
     [Parameter] public string SeatLabel { get; set; } = "Người chơi 1";

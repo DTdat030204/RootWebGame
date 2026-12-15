@@ -82,15 +82,17 @@ public enum MinisterId
     EarlOfStone
 }
 
-/// <summary>Các thẻ tâm lý (Moods) của Warlord phe Chuột Lửa (Lord of the Hundreds).</summary>
+/// <summary>8 thẻ tâm lý (Moods) của Warlord phe Chuột Lửa (Lord of the Hundreds).</summary>
 public enum MoodType
 {
-    Wrathful,
+    Grandiose,
     Stubborn,
-    Relentless,
     Bitter,
+    Lavish,
+    Relentless,
     Rowdy,
-    Lavish
+    Wrathful,
+    Jubilant
 }
 
 /// <summary>Hiệu ứng của các lá bài trong bộ bài chuẩn 50 lá (ngoài các lá chế tạo Trang bị).</summary>

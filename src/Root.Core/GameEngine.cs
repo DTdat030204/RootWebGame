@@ -601,12 +601,28 @@ public class GameEngine
         _rng = new Random(deckSeed);
         State.Deck.Clear();
         State.DiscardPile.Clear();
+        State.ItemSupply.Clear();
+        foreach (var kv in GameState.CreateDefaultItemSupply())
+            State.ItemSupply[kv.Key] = kv.Value;
+
         foreach (var fs in State.Factions.Values)
         {
             fs.Hand.Clear();
+            fs.Items.Clear();
             fs.CraftedCards.Clear();
             fs.UsedCraftedCardIdsThisTurn.Clear();
             fs.InspectedHandsThisTurn.Clear();
+            if (fs is HundredsState hs)
+            {
+                hs.CommandHoard.Clear();
+                hs.ProwessHoard.Clear();
+                hs.ActiveMood = null;
+                hs.PreviousMood = null;
+                hs.MoodChosenThisTurn = false;
+                hs.MobDieRollSequence = 0;
+                hs.LastMobDieSuit = null;
+                hs.LastMobDiePlacedClearingId = null;
+            }
         }
         State.Deck.AddRange(DeckFactory.CreateStandardDeck());
         DeckFactory.Shuffle(State.Deck, _rng);

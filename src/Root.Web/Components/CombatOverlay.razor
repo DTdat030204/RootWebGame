@@ -27,13 +27,75 @@
     }
 
     <div class="combat-arena" @onclick:stopPropagation="true">
+        @if (IsPending && Combat.Stage == CombatStage.AttackerDeclareLooters && CanLocalRespond)
+        {
+            @* Hình 5: Khung hỏi "Loot the Defender?" cho Chuột Đỏ ở đầu giao tranh khi phe Thủ đang giữ trang bị *@
+            <section class="hundreds-loot-modal"
+                     style="background-image:url('@FactionTheme.Hundreds.LootModalBg')">
+                <header class="hlm-banner"
+                        style="background-image:url('@FactionTheme.Common.BannerScrollBg')">
+                    <img class="hlm-def-portrait"
+                         src="@FactionTheme.PortraitUrl(Engine.State, Combat.Defender)"
+                         alt="@Combat.Defender"
+                         onerror="@FactionTheme.PortraitOnError(Engine.State, Combat.Defender)" />
+                    <h3>Loot the Defender?</h3>
+                </header>
+
+                <p class="hlm-desc">
+                    Bạn sẽ <b>không gây sát thương từ xúc xắc</b> trong trận này. Đổi lại, lấy 1 trong các trang bị dưới đây đưa vào <b>The Hoard</b> nếu bạn kiểm soát bãi trống sau trận đánh:
+                </p>
+
+                <div class="hlm-items-row">
+                    @foreach (var lootItem in Combat.CandidateLootItems)
+                    {
+                        var itemVal = lootItem;
+                        bool selected = EffectiveSelectedLoot == itemVal;
+                        <button type="button"
+                                class="hlm-item-btn @(selected ? "selected" : "")"
+                                title="@($"Chọn cướp {FactionTheme.ItemNameVi(itemVal)}")"
+                                @onclick="() => _pickedLootItem = itemVal">
+                            <span>@FactionTheme.ItemEmoji(itemVal)</span>
+                            <img src="@FactionTheme.ItemIconUrl(itemVal)" alt="@itemVal"
+                                 onload="@FactionTheme.HideFallbackOnLoad"
+                                 onerror="@FactionTheme.ItemIconOnError(itemVal)" />
+                        </button>
+                    }
+                </div>
+
+                <footer class="hlm-actions">
+                    <button type="button" class="hlm-choice-btn no"
+                            style="background-image:url('@FactionTheme.Common.ModalBtnBg')"
+                            @onclick="() => ReplyLooters(false)">
+                        <span class="hlm-check-box">
+                            <span>✔</span>
+                            <img src="@FactionTheme.Hundreds.LootBtnCheck" alt=""
+                                 onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
+                        </span>
+                        <span class="hlm-choice-text">No</span>
+                    </button>
+
+                    <button type="button" class="hlm-choice-btn yes"
+                            style="background-image:url('@FactionTheme.Common.ModalBtnBg')"
+                            @onclick="() => ReplyLooters(true)">
+                        <span class="hlm-check-box">
+                            <span>✔</span>
+                            <img src="@FactionTheme.Hundreds.LootBtnCheck" alt=""
+                                 onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
+                        </span>
+                        <span class="hlm-choice-text">Yes</span>
+                    </button>
+                </footer>
+            </section>
+        }
+        else
+        {
         @* 1. Hàng trên: Khung nhân vật Phe Công — VS — Khung nhân vật Phe Thủ *@
         <div class="cbt-top-row">
             <div class="cbt-banner attacker"
                  style="--cbt-fc:@FactionTheme.Combat.MutedBannerColor(Combat.Attacker); background-image:url('@FactionTheme.Combat.FactionBannerThemeUrl(Engine.State, Combat.Attacker)')"
                  data-bg-fallback="@FactionTheme.Combat.FactionBannerThemeUrl(Combat.Attacker)"
                  title="Phe Tấn công: @ActionBar.ShortName(Combat.Attacker) (@Combat.AttackerWarriorsAtRoll quân tham chiến)">
-                <img @key="@($"atk:{Combat.Attacker}:{Engine.State.Eyrie.ActiveLeader}")"
+                <img @key="@($"atk:{Combat.Attacker}:{Engine.State.Eyrie.ActiveLeader}:{Engine.State.Hundreds.DisplayMood}")"
                      class="cbt-portrait"
                      src="@FactionTheme.Combat.CombatPortraitUrl(Engine.State, Combat.Attacker)"
                      alt="@Combat.Attacker"
@@ -54,7 +116,7 @@
                  style="--cbt-fc:@FactionTheme.Combat.MutedBannerColor(Combat.Defender); background-image:url('@FactionTheme.Combat.FactionBannerThemeUrl(Engine.State, Combat.Defender)')"
                  data-bg-fallback="@FactionTheme.Combat.FactionBannerThemeUrl(Combat.Defender)"
                  title="Phe Phòng thủ: @ActionBar.ShortName(Combat.Defender) (@Combat.DefenderWarriorsAtRoll quân phòng thủ)">
-                <img @key="@($"def:{Combat.Defender}:{Engine.State.Eyrie.ActiveLeader}")"
+                <img @key="@($"def:{Combat.Defender}:{Engine.State.Eyrie.ActiveLeader}:{Engine.State.Hundreds.DisplayMood}")"
                      class="cbt-portrait flip-x"
                      src="@FactionTheme.Combat.CombatPortraitUrl(Engine.State, Combat.Defender)"
                      alt="@Combat.Defender"
@@ -304,6 +366,7 @@
                 </button>
             }
         </div>
+        }
     </div>
 </div>
 
@@ -322,10 +385,16 @@
     private bool _pickBrutal;
     private bool _pickArmorers;
     private bool _pickSappers;
+    private ItemType? _pickedLootItem;
     private long _openedOrResolvedAtMs;
     private bool _backdropArmed;
 
     private bool IsPending => Combat.Stage != CombatStage.Resolved;
+
+    private ItemType? EffectiveSelectedLoot =>
+        _pickedLootItem.HasValue && Combat.CandidateLootItems.Contains(_pickedLootItem.Value)
+            ? _pickedLootItem
+            : Combat.CandidateLootItems.FirstOrDefault();
 
     protected override async Task OnParametersSetAsync()
     {
@@ -337,6 +406,7 @@
             _pickBrutal = Combat.UseBrutalTactics;
             _pickArmorers = false;
             _pickSappers = false;
+            _pickedLootItem = Combat.ChosenLootItem ?? Combat.CandidateLootItems.FirstOrDefault();
             _trackedStage = Combat.Stage;
             _openedOrResolvedAtMs = Environment.TickCount64;
             _backdropArmed = false;
@@ -375,7 +445,7 @@
             if (!IsPending) return Combat.FinalHitsOnDefender;
             bool defArm = Combat.Stage == CombatStage.DefenderModifiers ? _pickArmorers : Combat.DefenderDiscardArmorers;
             bool brutal = Combat.Stage == CombatStage.AttackerModifiers ? _pickBrutal : Combat.UseBrutalTactics;
-            int baseHits = defArm ? 0 : Combat.AttackerRolledHits;
+            int baseHits = (Combat.IsLootingDeclared || defArm) ? 0 : Combat.AttackerRolledHits;
             int raw = baseHits + (Combat.IsDefenseless ? 1 : 0) + AtkPassive.BonusHitsDealt + (brutal ? 1 : 0);
             return Math.Max(0, raw - DefPassive.HitsIgnored);
         }
@@ -429,6 +499,12 @@
             Combat.Defender,
             DiscardArmorers: _pickArmorers,
             DiscardSappers: _pickSappers));
+
+    private Task ReplyLooters(bool declareLoot) =>
+        OnRespond.InvokeAsync(new RespondCombatAction(
+            Combat.Attacker,
+            DeclareLooters: declareLoot,
+            TargetLootItem: declareLoot ? EffectiveSelectedLoot : null));
 
     private void ArmBackdropClose()
     {

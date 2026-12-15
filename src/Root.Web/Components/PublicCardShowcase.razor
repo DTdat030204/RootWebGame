@@ -6,15 +6,40 @@
 
 @if (_visible && _current is PublicRevealEntry entry)
 {
-    <div class="public-reveal-stage @(_fadingOut ? "fade-out" : "pop-in")"
+    <div class="public-reveal-stage @(entry.Kind == PublicRevealKind.CardIncited ? "is-incite-stage" : "") @(_fadingOut ? "fade-out" : "pop-in")"
          @key="entry.Sequence"
          @onclick="DismissNow">
 
-        <div class="prs-caption-tag"
-             style="background-image:url('@FactionTheme.Common.TooltipParchmentBg')">
-            <strong>@ActionBar.ShortName(entry.Faction)</strong>
-            <span>· @entry.Caption</span>
-        </div>
+        @if (entry.Kind == PublicRevealKind.CardIncited)
+        {
+            @* Hình 7: Hai ngọn đuốc cháy rực hai bên + bảng cuộn giấy da lớn chữ "Incite" ở phía trên lá bài *@
+            <div class="prs-incite-header">
+                <div class="mds-torch left" aria-hidden="true">
+                    <span class="mds-torch-fb">🔥</span>
+                    <img src="@FactionTheme.Hundreds.MobTorch" alt=""
+                         onload="@FactionTheme.HideFallbackOnLoad"
+                         onerror="@FactionTheme.HideImgOnError" />
+                </div>
+                <div class="prs-incite-banner"
+                     style="background-image:url('@FactionTheme.Common.BannerScrollBg')">
+                    <span>Incite</span>
+                </div>
+                <div class="mds-torch right" aria-hidden="true">
+                    <span class="mds-torch-fb">🔥</span>
+                    <img src="@FactionTheme.Hundreds.MobTorch" alt=""
+                         onload="@FactionTheme.HideFallbackOnLoad"
+                         onerror="@FactionTheme.HideImgOnError" />
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="prs-caption-tag"
+                 style="background-image:url('@FactionTheme.Common.TooltipParchmentBg')">
+                <strong>@ActionBar.ShortName(entry.Faction)</strong>
+                <span>· @entry.Caption</span>
+            </div>
+        }
 
         @if (entry.Kind == PublicRevealKind.MinisterActivated && entry.Minister is MinisterId minId)
         {
@@ -62,7 +87,8 @@
         else if (entry.CardId is int cid && AllCardsById.TryGetValue(cid, out var card))
         {
             bool isCraft = entry.Kind == PublicRevealKind.CardCrafted;
-            <div class="prs-card-holder @(isCraft ? "is-crafting" : "")">
+            bool isIncite = entry.Kind == PublicRevealKind.CardIncited;
+            <div class="prs-card-holder @(isCraft ? "is-crafting" : "") @(isIncite ? "is-inciting" : "")">
                 @* Hình 12: Cây búa rèn vung xuống đập vào lá bài khi Craft *@
                 @if (isCraft)
                 {
@@ -89,6 +115,24 @@
                         <h4>@card.Name</h4>
                         <p>@card.Description</p>
                     </div>
+
+                    @* Hình 7: Dấu gạch chéo đỏ X lớn viền đen đè lên giữa lá bài vừa tiêu để đặt Mob *@
+                    @if (isIncite)
+                    {
+                        <div class="prs-incite-cross" aria-hidden="true">
+                            <span class="prs-cross-svg">
+                                <svg viewBox="0 0 160 160" width="160" height="160">
+                                    <line x1="24" y1="24" x2="136" y2="136" stroke="#150d08" stroke-width="24" stroke-linecap="square" />
+                                    <line x1="136" y1="24" x2="24" y2="136" stroke="#150d08" stroke-width="24" stroke-linecap="square" />
+                                    <line x1="26" y1="26" x2="134" y2="134" stroke="#f51105" stroke-width="17" stroke-linecap="square" />
+                                    <line x1="134" y1="26" x2="26" y2="134" stroke="#f51105" stroke-width="17" stroke-linecap="square" />
+                                </svg>
+                            </span>
+                            <img src="@FactionTheme.Hundreds.InciteRedCross" alt=""
+                                 onload="@FactionTheme.HideFallbackOnLoad"
+                                 onerror="@FactionTheme.HideImgOnError" />
+                        </div>
+                    }
                 </div>
             </div>
         }

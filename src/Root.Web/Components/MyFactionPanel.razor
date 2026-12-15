@@ -16,6 +16,25 @@
         </div>
     }
 
+    @* Dải hiển thị nhanh Trang bị đang sở hữu (bấm vào mở giao diện Kho Trang Bị dùng chung cho mọi tộc) *@
+    @if (State.Items.Count > 0)
+    {
+        <button type="button"
+                class="my-items-quick-strip"
+                title="Trang bị bạn đang có (@State.Items.Count món) — Bấm để mở Kho Trang Bị chung!"
+                @onclick="OnOpenItemsModal">
+            @foreach (var item in State.Items)
+            {
+                <span class="miq-chip" title="@FactionTheme.ItemNameVi(item)">
+                    <span>@FactionTheme.ItemEmoji(item)</span>
+                    <img src="@FactionTheme.ItemIconUrl(item)" alt="@item"
+                         onload="@FactionTheme.HideFallbackOnLoad"
+                         onerror="@FactionTheme.ItemIconOnError(item)" />
+                </span>
+            }
+        </button>
+    }
+
     @if (State is MarquiseState cat)
     {
         <div class="cat-left-card @(IsTurn ? "is-turn" : "")"
@@ -284,6 +303,102 @@
             </div>
         </div>
     }
+    else if (State is HundredsState hundreds)
+    {
+        @* Khung góc trái dưới của Loài Chuột (Lord of the Hundreds — Hình 1):
+           Chân dung con Chuột tự đổi theo Mood hiện tại + vòng nguyệt quế VP | 3 cột × 2 hàng:
+           [Quân dự bị / Bãi độc chiếm Oppress] | [Stronghold còn lại / Mob còn lại] | [Command (1..4) / Prowess (1..4)] *@
+        int oppressedCount = Engine is not null ? LordOfTheHundredsLogic.CountOppressedClearings(Engine.Board.Clearings) : 0;
+        int oppressVp = Engine is not null ? LordOfTheHundredsLogic.GetCurrentOppressVp(Engine.Board.Clearings) : 0;
+        var moodDef = MoodStateMachine.Definitions[hundreds.DisplayMood];
+
+        <div class="hundreds-left-card mood-@FactionTheme.Hundreds.MoodSlug(hundreds.DisplayMood) @(IsTurn ? "is-turn" : "")"
+             style="background-image:url('@FactionTheme.Hundreds.LeftPanelBg')">
+            <button type="button"
+                    class="cat-hero-btn"
+                    title="@($"Bấm vào hình Warlord ({moodDef.Name}: {moodDef.Description}) để mở Bảng trò chơi Lord of the Hundreds")"
+                    @onclick="OnOpenBoard">
+                <img @key="hundreds.DisplayMood"
+                     class="cat-hero-img"
+                     src="@FactionTheme.Hundreds.MoodPortraitUrl(hundreds.DisplayMood)"
+                     alt="@moodDef.Name"
+                     onerror="@FactionTheme.Hundreds.MoodPortraitOnError()" />
+                <div class="cat-laurel-vp" style="background-image:url('@FactionTheme.Common.LaurelVp')"
+                     title="Điểm chiến thắng: @hundreds.VictoryPoints / @GameState.VictoryPointsToWin">
+                    <span>@hundreds.VictoryPoints</span>
+                </div>
+            </button>
+
+            <div class="hundreds-stats-grid">
+                @* Cột 1: Số quân dự bị (trên) & Số clearing độc chiếm hoàn toàn để tính điểm Oppress (dưới) *@
+                <div class="hsg-col">
+                    <div class="hsg-cell" title="Số quân Chuột còn trong kho dự bị: @hundreds.WarriorSupply">
+                        <span class="cm-icon">
+                            <span class="cm-fb">🐀</span>
+                            <img src="@FactionTheme.Hundreds.IconWarrior" alt="Warriors"
+                                 onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
+                        </span>
+                        <span class="cm-num">@hundreds.WarriorSupply</span>
+                    </div>
+
+                    <div class="hsg-cell" title="@($"Số clearing hoàn toàn trong quyền kiểm soát (Oppress): {oppressedCount} ô ⇒ +{oppressVp} VP vào cuối lượt")">
+                        <span class="cm-icon">
+                            <span class="cm-fb">✊🔥</span>
+                            <img src="@FactionTheme.Hundreds.IconOppress" alt="Oppress"
+                                 onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
+                        </span>
+                        <span class="cm-num">@oppressedCount</span>
+                    </div>
+                </div>
+
+                <div class="hundreds-left-divider"></div>
+
+                @* Cột 2: Số thành Stronghold còn trên bảng (trên) & Số token Mob còn trong kho (dưới) *@
+                <div class="hsg-col">
+                    <div class="hsg-cell" title="@($"Số thành Stronghold còn trong kho: {hundreds.StrongholdSupply} (đã xây trên bàn: {hundreds.StrongholdsPlaced}/{HundredsState.MaxStrongholds})")">
+                        <span class="cm-icon">
+                            <span class="cm-fb">🏯</span>
+                            <img src="@FactionTheme.Hundreds.IconStronghold" alt="Strongholds"
+                                 onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
+                        </span>
+                        <span class="cm-num">@hundreds.StrongholdSupply</span>
+                    </div>
+
+                    <div class="hsg-cell" title="@($"Số token Mob còn trong kho: {hundreds.MobSupply}/{HundredsState.MaxMobs}")">
+                        <span class="cm-icon">
+                            <span class="cm-fb">🔥</span>
+                            <img src="@FactionTheme.Hundreds.IconMob" alt="Mobs"
+                                 onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
+                        </span>
+                        <span class="cm-num">@hundreds.MobSupply</span>
+                    </div>
+                </div>
+
+                <div class="hundreds-left-divider"></div>
+
+                @* Cột 3: Command (trên — bắt đầu = 1, cướp/rèn vào dòng Command tăng lên 2..4) & Prowess (dưới — bắt đầu = 1, tăng lên 2..4) *@
+                <div class="hsg-col">
+                    <div class="hsg-cell" title="@($"Command (Hoard): {hundreds.Command} lệnh/lượt (đang giữ {hundreds.CommandHoard.Count}/4 trang bị dòng Command)")">
+                        <span class="cm-icon">
+                            <span class="cm-fb">🚩</span>
+                            <img src="@FactionTheme.Hundreds.IconCommand" alt="Command"
+                                 onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
+                        </span>
+                        <span class="cm-num">@hundreds.Command</span>
+                    </div>
+
+                    <div class="hsg-cell" title="@($"Prowess (Hoard): tuyển {hundreds.Prowess} quân tại Warlord mỗi Birdsong (đang giữ {hundreds.ProwessHoard.Count}/4 trang bị dòng Prowess)")">
+                        <span class="cm-icon">
+                            <span class="cm-fb">💍</span>
+                            <img src="@FactionTheme.Hundreds.IconProwess" alt="Prowess"
+                                 onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
+                        </span>
+                        <span class="cm-num">@hundreds.Prowess</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
     else
     {
         <div class="my-panel faction-@Faction @(IsTurn ? "is-turn" : "")"
@@ -333,6 +448,7 @@
     [Parameter] public int BurrowWarriors { get; set; }
     [Parameter] public int WoodOnBoard { get; set; }
     [Parameter] public EventCallback OnOpenBoard { get; set; }
+    [Parameter] public EventCallback OnOpenItemsModal { get; set; }
     [Parameter] public EventCallback OnOpenDuchyRevealed { get; set; }
     [Parameter] public EventCallback OnOpenDuchyMinisters { get; set; }
     [Parameter] public EventCallback<MinisterId> OnActivateDuchyMinister { get; set; }

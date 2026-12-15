@@ -20,7 +20,10 @@ public enum CombatStage
     DefenderModifiers = 3,
 
     /// <summary>Trận đánh đã giải quyết xong toàn bộ sát thương và cộng điểm VP.</summary>
-    Resolved = 4
+    Resolved = 4,
+
+    /// <summary>Đầu trận đánh của Chuột Lửa (Looters — Hình 5): Phe Thủ đang có trang bị, chờ Chuột Lửa chọn Yes (không gây Hit xúc xắc để cướp 1 trang bị nếu kiểm soát bãi sau trận) hoặc No.</summary>
+    AttackerDeclareLooters = 5
 }
 
 /// <summary>
@@ -95,14 +98,18 @@ public sealed class CombatSessionState
     public int AttackerVpScored { get; set; }
     public int DefenderVpScored { get; set; }
 
-    // Các tuỳ chọn thẻ bài chiến đấu đã chốt giữa các bước
+    // Các tuỳ chọn thẻ bài chiến đấu & Looters đã chốt giữa các bước
     public bool UseBrutalTactics { get; set; }
     public bool AttackerDiscardArmorers { get; set; }
     public bool DefenderDiscardArmorers { get; set; }
     public bool DefenderDiscardSappers { get; set; }
+    public bool IsLootingDeclared { get; set; }
+    public ItemType? ChosenLootItem { get; set; }
+    public ItemType? LootedItemAwarded { get; set; }
 
     // Các lựa chọn khả dụng ở bước đang chờ hiện tại (UI chỉ đọc để bật nút)
     public List<int> CandidateAmbushCardIds { get; } = new();
+    public List<ItemType> CandidateLootItems { get; } = new();
     public bool CanChooseBrutalTactics { get; set; }
     public bool CanChooseAttackerArmorers { get; set; }
     public bool CanChooseDefenderArmorers { get; set; }
