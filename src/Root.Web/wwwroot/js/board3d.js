@@ -676,11 +676,12 @@ function buildBoard(map) {
             scene.add(suitBadge);
         }
 
-        // Nhãn số thứ tự bãi nhỏ gọn nhẹ nhàng (không có vòng tròn viền đen dày)
-        const labelText = c.isBurrow ? '🕳' : `${c.id}`;
-        const label = makeLabel(labelText, SUIT_COLORS[c.suit], 0.44, true);
-        label.position.copy(pos).add(new THREE.Vector3(-radius * 0.80, c.isBurrow ? 0.52 : 0.36, -radius * 0.74));
-        scene.add(label);
+        // Chỉ giữ nhãn biểu tượng cho Hang ngầm (ẩn hết số thứ tự 1..12 trên các clearing)
+        if (c.isBurrow) {
+            const label = makeLabel('🕳', SUIT_COLORS[c.suit], 0.44, true);
+            label.position.copy(pos).add(new THREE.Vector3(-radius * 0.80, 0.52, -radius * 0.74));
+            scene.add(label);
+        }
 
         const rulerBadge = new THREE.Mesh(
             new THREE.CylinderGeometry(0.15, 0.15, 0.05, 16),
@@ -1376,22 +1377,23 @@ function makeSuitDiamondBadge(suit, clearingId) {
     ensureMapUiMaterials();
     const g = new THREE.Group();
     const frame = new THREE.Mesh(
-        new THREE.BoxGeometry(0.58, 0.58, 0.06),
-        new THREE.MeshStandardMaterial({ color: 0xf7f1e3, roughness: 0.5 }));
+        new THREE.BoxGeometry(0.64, 0.64, 0.06),
+        new THREE.MeshStandardMaterial({ color: 0xfff8ea, roughness: 0.4, emissive: 0x2a2015, emissiveIntensity: 0.18 }));
     frame.rotation.z = Math.PI / 4;
     frame.castShadow = true;
     frame.userData.clearingId = clearingId;
 
+    const suitHex = SUIT_COLORS[suit] ?? 0x888888;
     const fill = new THREE.Mesh(
-        new THREE.BoxGeometry(0.48, 0.48, 0.07),
-        new THREE.MeshStandardMaterial({ color: SUIT_COLORS[suit] ?? 0x888888, roughness: 0.55 }));
+        new THREE.BoxGeometry(0.53, 0.53, 0.075),
+        new THREE.MeshStandardMaterial({ color: suitHex, roughness: 0.45, emissive: suitHex, emissiveIntensity: 0.22 }));
     fill.rotation.z = Math.PI / 4;
     fill.userData.clearingId = clearingId;
 
     const iconPlane = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.40, 0.40),
+        new THREE.PlaneGeometry(0.48, 0.48),
         ctx.suitMaterials.get(suit));
-    iconPlane.position.z = 0.042;
+    iconPlane.position.z = 0.044;
     iconPlane.userData.clearingId = clearingId;
 
     g.add(frame, fill, iconPlane);
@@ -1406,8 +1408,8 @@ function makeSuitFallbackTexture(suit) {
     const g = canvas.getContext('2d');
     g.clearRect(0, 0, 128, 128);
     g.fillStyle = '#ffffff';
-    g.strokeStyle = '#24170c';
-    g.lineWidth = 6;
+    g.strokeStyle = '#1a1008';
+    g.lineWidth = 8;
 
     if (suit === 'Fox') {
         // Mặt Cáo tai nhọn
