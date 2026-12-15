@@ -839,7 +839,7 @@
             _toastSyncedPopupSeq = allNew[^1].Sequence;
             foreach (var p in allNew)
             {
-                if (p.Kind == FeedbackPopupKind.VictoryPoints && !p.ClearingId.HasValue)
+                if (p.Kind == FeedbackPopupKind.VictoryPoints)
                     ShowHudVpPopup(p);
 
                 string label = p.Kind == FeedbackPopupKind.VictoryPoints

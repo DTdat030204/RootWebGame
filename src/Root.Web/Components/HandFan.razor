@@ -35,15 +35,15 @@
                         <span class="fan-name">@card.Name</span>
                         <img class="fan-art" src="@FactionTheme.CardArtUrl(card)" alt="@card.Name"
                              onerror="@FactionTheme.CardArtOnError(card)" />
-                        @if (isCraftableNow || selected)
-                        {
-                            <img class="fan-card-white-frame"
-                                 src="@FactionTheme.Common.CardCraftableFrame"
-                                 alt=""
-                                 onload="this.dataset.artOk='1';if(this.parentElement)this.parentElement.classList.add('has-white-frame-art');"
-                                 onerror="this.dataset.artErr='1';this.style.display='none';if(this.parentElement)this.parentElement.classList.remove('has-white-frame-art');" />
-                        }
                     </button>
+                    @if (isCraftableNow || selected)
+                    {
+                        <img class="fan-card-white-frame"
+                             src="@FactionTheme.Common.CardCraftableFrame"
+                             alt=""
+                             onload="this.dataset.artOk='1';if(this.parentElement)this.parentElement.classList.add('has-white-frame-art');"
+                             onerror="this.dataset.artErr='1';this.style.display='none';if(this.parentElement)this.parentElement.classList.remove('has-white-frame-art');" />
+                    }
                     <button type="button"
                             class="fan-zoom-btn"
                             title="Phóng to xem thông tin #@card.Id @card.Name"
