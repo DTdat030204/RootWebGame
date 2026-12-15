@@ -449,7 +449,7 @@ public sealed class LordOfTheHundredsLogic : IFactionLogic
 
         return action switch
         {
-            CraftAction c => CraftResolver.TryCraft(engine, Id, c.CardId),
+            CraftAction c => CraftResolver.TryCraft(engine, Id, c.CardId, c.TakePointsInsteadOfHoard == true),
             InciteMobAction m => InciteMob(engine, hundreds, m),
             MoveAction m => Move(engine, hundreds, m),
             BattleAction b => Battle(engine, hundreds, b),

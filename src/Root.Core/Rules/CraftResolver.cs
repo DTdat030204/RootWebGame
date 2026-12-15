@@ -30,7 +30,11 @@ public static class CraftResolver
     public static bool CanCraft(GameEngine engine, FactionId faction, Card card) =>
         ValidateCraft(engine, faction, card, out _).Success;
 
-    public static ActionResult TryCraft(GameEngine engine, FactionId faction, int cardId)
+    public static ActionResult TryCraft(
+        GameEngine engine,
+        FactionId faction,
+        int cardId,
+        bool takePointsInsteadOfHoard = false)
     {
         var state = engine.State;
         var fs = state.Factions[faction];
@@ -39,6 +43,14 @@ public static class CraftResolver
 
         var check = ValidateCraft(engine, faction, card, out var allocatedClearings);
         if (!check.Success) return check;
+
+        if (fs is HundredsState hundredsCheck &&
+            card.CraftItem.HasValue &&
+            !takePointsInsteadOfHoard &&
+            !hundredsCheck.CanAddAnyItemToHoard)
+        {
+            return ActionResult.Fail("Kho Hoard đã đầy (tối đa 4 Command + 4 Prowess) — hãy chọn nhận điểm VP!");
+        }
 
         // Đánh dấu tiêu thụ các xưởng chế tạo đã phân bổ
         foreach (int cid in allocatedClearings)
@@ -62,10 +74,22 @@ public static class CraftResolver
             state.ItemSupply[item]--;
 
             int pointsScored = 0;
+            string revealCaption = $"Rèn trang bị {item}";
             if (fs is HundredsState hundreds)
             {
-                hundreds.AddItemToHoard(item);
-                engine.AddLog($"Chuột Lửa: chế tạo {item} từ lá {card.Name} đưa vào Hoard (Command={hundreds.Command}, Prowess={hundreds.Prowess}).");
+                if (takePointsInsteadOfHoard)
+                {
+                    pointsScored = card.CraftPoints;
+                    hundreds.VictoryPoints += pointsScored;
+                    revealCaption = $"Contempt for Trade · Bỏ {item} lấy +{pointsScored} VP";
+                    engine.AddLog($"Chuột Lửa (Contempt for Trade): chế tạo {item} từ lá {card.Name} và bỏ trang bị để nhận +{pointsScored} VP.");
+                }
+                else
+                {
+                    hundreds.AddItemToHoard(item);
+                    revealCaption = $"Rèn {item} đưa vào The Hoard";
+                    engine.AddLog($"Chuột Lửa: chế tạo {item} từ lá {card.Name} đưa vào Hoard (Command={hundreds.Command}, Prowess={hundreds.Prowess}).");
+                }
             }
             else
             {
@@ -77,7 +101,7 @@ public static class CraftResolver
                 engine.AddLog($"{faction}: chế tạo {item} từ lá {card.Name} (+{pointsScored} VP).");
             }
 
-            var rev = state.AnnouncePublicCard(faction, card, PublicRevealKind.CardCrafted, $"Rèn trang bị {item}");
+            var rev = state.AnnouncePublicCard(faction, card, PublicRevealKind.CardCrafted, revealCaption);
             engine.PublishEvent(new PublicRevealEvent(rev));
             engine.PublishEvent(new ItemCraftedEvent(faction, item, pointsScored));
             return ActionResult.Ok();

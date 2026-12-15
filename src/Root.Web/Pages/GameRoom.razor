@@ -1,5 +1,6 @@
 @page "/"
 @using Root.Core.Map
+@using Root.Core.Rules
 @implements IAsyncDisposable
 @inject GameSession Session
 @inject ThreeJsInterop Three
@@ -296,6 +297,17 @@
                 <HundredsMoodModal Hundreds="Engine.State.Hundreds"
                                    CanControl="@Session.CanLocalPlayerControl(FactionId.LordOfTheHundreds)"
                                    OnConfirmMood="SelectMood" />
+            }
+
+            @* Bảng chọn Contempt for Trade khi Chuột Đỏ chế tạo trang bị: đưa vào Hoard hoặc lấy VP *@
+            @if (_pendingContemptCraftCard is Card contemptCard &&
+                 Engine.CurrentTurn == FactionId.LordOfTheHundreds &&
+                 Session.CanLocalPlayerControl(FactionId.LordOfTheHundreds))
+            {
+                <HundredsContemptModal Hundreds="Engine.State.Hundreds"
+                                       Card="contemptCard"
+                                       OnChoose="ConfirmContemptCraft"
+                                       OnCancel="() => _pendingContemptCraftCard = null" />
             }
 
             @* Hộp thoại cảnh báo Price of Failure! khi Chuột Chũi mất công trình và bị bãi nhiệm Bộ trưởng *@
@@ -646,6 +658,7 @@
     private bool _inspectedFromBoard;
     private string _inspectedLocation = "Lá bài trên tay";
     private Card? _pendingOpponentCard;
+    private Card? _pendingContemptCraftCard;
     private PendingMovePrompt? _pendingMove;
     private int? _pendingPlacePlotClearingId;
     private (int ClearingId, Card WagerCard)? _pendingExpose;
@@ -936,6 +949,7 @@
         _showDiscardModal = false;
         _showItemsModal = false;
         _pendingOpponentCard = null;
+        _pendingContemptCraftCard = null;
         _pendingMove = null;
         _pendingPlacePlotClearingId = null;
         _pendingExpose = null;
@@ -1832,6 +1846,7 @@
             _pendingPlacePlotClearingId = null;
             _pendingExpose = null;
             _pendingCardChoice = null;
+            _pendingContemptCraftCard = null;
             _choosingMayorCopy = false;
             if (Engine.CurrentTurn != prevTurn)
             {
@@ -1915,6 +1930,7 @@
             _pendingPlacePlotClearingId = null;
             _pendingExpose = null;
             _pendingCardChoice = null;
+            _pendingContemptCraftCard = null;
             _choosingMayorCopy = false;
             if (turnFactionChanged && Session.IsOnlineRoom && LocalOwnedFactions.Contains(Engine.CurrentTurn))
             {
@@ -1982,7 +1998,22 @@
     private void CraftCard(int cardId)
     {
         if (Engine is null) return;
+        if (Engine.CurrentTurn == FactionId.LordOfTheHundreds &&
+            Engine.State.Factions[FactionId.LordOfTheHundreds].Hand.FirstOrDefault(c => c.Id == cardId) is Card card &&
+            card.CraftItem.HasValue &&
+            CraftResolver.CanCraft(Engine, FactionId.LordOfTheHundreds, card))
+        {
+            _pendingContemptCraftCard = card;
+            return;
+        }
         Session.Apply(new CraftAction(Engine.CurrentTurn, cardId));
+    }
+
+    private void ConfirmContemptCraft(bool takePointsInsteadOfHoard)
+    {
+        if (Engine is null || _pendingContemptCraftCard is not Card card) return;
+        _pendingContemptCraftCard = null;
+        Session.Apply(new CraftAction(FactionId.LordOfTheHundreds, card.Id, TakePointsInsteadOfHoard: takePointsInsteadOfHoard));
     }
 
     private void UseCraftedCard(int cardId)

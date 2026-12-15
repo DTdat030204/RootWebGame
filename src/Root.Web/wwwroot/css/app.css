@@ -6354,3 +6354,197 @@ html.has-banner-scroll-art .parchment-scroll-banner::after {
     .hbm-divider-v { display: none; }
     .ism-hoard-tracks { grid-template-columns: 1fr; }
 }
+
+/* 9. Hộp thoại Contempt for Trade khi Chuột Đỏ Craft trang bị */
+.hundreds-contempt-modal {
+    position: relative;
+    width: min(740px, 94vw);
+    padding: 40px 28px 26px;
+    background-color: #8b121b;
+    background-image: linear-gradient(180deg, #981520 0%, #720c14 100%);
+    border: 4px solid #180708;
+    border-radius: 10px;
+    box-shadow: 0 28px 70px rgba(0, 0, 0, .86);
+    color: #180f07;
+}
+.hcm-banner {
+    min-width: min(440px, 82vw);
+}
+.hcm-parchment {
+    background: linear-gradient(180deg, #f6e9cb 0%, #ead6ab 100%);
+    border: 3px solid #1b1008;
+    border-radius: 4px;
+    padding: 20px 26px 18px;
+    box-shadow: inset 0 0 0 2px rgba(154, 114, 58, .22), 0 8px 22px rgba(0, 0, 0, .42);
+}
+.hcm-prompt-line {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-family: var(--font-root-serif);
+    font-size: 1.48rem;
+    font-weight: 700;
+    color: #160e07;
+    margin-bottom: 18px;
+}
+.hcm-inline-item {
+    position: relative;
+    width: 44px;
+    height: 44px;
+    display: inline-grid;
+    place-items: center;
+    font-size: 1.55rem;
+}
+.hcm-inline-item img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+.hcm-inline-vp {
+    position: relative;
+    width: 44px;
+    height: 40px;
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center;
+    display: inline-grid;
+    place-items: center;
+    font-family: var(--font-root-serif);
+    font-weight: 800;
+    font-size: 1.16rem;
+    color: #150d06;
+}
+.hcm-hoard-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+}
+.hcm-hoard-row {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+}
+.hcm-track-head {
+    width: 112px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+}
+.hcm-track-title {
+    font-family: var(--font-root-serif);
+    font-size: 1.08rem;
+    font-weight: 700;
+    color: #1b1108;
+}
+.hcm-track-ico {
+    position: relative;
+    width: 56px;
+    height: 56px;
+    display: grid;
+    place-items: center;
+    font-size: 2rem;
+}
+.hcm-track-ico img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+.hcm-slots-row {
+    display: flex;
+    gap: 16px;
+}
+.hcm-slot {
+    position: relative;
+    width: 68px;
+    height: 68px;
+    background: #6f675f;
+    border: 3px solid #2b231d;
+    border-radius: 5px;
+    display: grid;
+    place-items: center;
+    font-size: 1.75rem;
+    box-shadow: inset 0 2px 6px rgba(0, 0, 0, .38);
+}
+.hcm-slot.filled {
+    background: #8a2c24;
+    border-color: #1a0b08;
+}
+.hcm-slot.preview {
+    border-color: #e8b339;
+    box-shadow: 0 0 0 2px rgba(232, 179, 57, .65), inset 0 0 12px rgba(255, 224, 128, .35);
+}
+.hcm-slot img {
+    width: 80%;
+    height: 80%;
+    object-fit: contain;
+}
+.hcm-preview-ghost {
+    opacity: .52;
+    filter: drop-shadow(0 0 6px rgba(255, 232, 140, .85));
+}
+.hcm-scale-row {
+    display: flex;
+    gap: 16px;
+    margin-left: 130px;
+    margin-top: -4px;
+}
+.hcm-scale-row span {
+    width: 68px;
+    text-align: center;
+    font-family: var(--font-root-serif);
+    font-size: 1.32rem;
+    font-weight: 800;
+    color: #170f08;
+}
+.hcm-actions {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+    margin-top: 20px;
+    flex-wrap: wrap;
+}
+.hcm-btn:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+    transform: none;
+}
+.hcm-vp-btn-text {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.hcm-vp-laurel {
+    width: 44px;
+    height: 36px;
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center;
+    display: grid;
+    place-items: center;
+    font-size: .88rem;
+    font-weight: 900;
+}
+.hcm-cancel-btn {
+    position: absolute;
+    right: 0;
+    bottom: 2px;
+    width: 44px;
+    height: 44px;
+    background: #d8c292;
+    border: 2.5px solid #170f08;
+    border-radius: 6px;
+    display: grid;
+    place-items: center;
+    font-weight: 900;
+    cursor: pointer;
+}

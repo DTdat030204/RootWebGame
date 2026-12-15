@@ -312,4 +312,24 @@ public class LordOfTheHundredsTests
         Assert.False(failedCraft.Success);
         Assert.DoesNotContain(ItemType.Crossbow, engine.State.Marquise.Items);
     }
+
+    [Fact]
+    public void ContemptForTrade_AllowsChoosingScoreVpInsteadOfHoard()
+    {
+        var (engine, _) = CreateHundredsAtClearing1();
+        var hundreds = engine.State.Hundreds;
+
+        Assert.True(engine.TryApply(new SelectMoodAction(Hundreds, MoodType.Relentless)));
+        Assert.True(engine.TryApply(new EndPhaseAction(Hundreds))); // → Daylight
+
+        var swordCard = new Card(19, Suit.Fox, "Foxfolk Steel", ItemType.Sword, Suit.Fox, 1, 2);
+        hundreds.Hand.Add(swordCard);
+
+        Assert.True(engine.TryApply(new CraftAction(Hundreds, swordCard.Id, TakePointsInsteadOfHoard: true)).Success);
+        Assert.Equal(2, hundreds.VictoryPoints);
+        Assert.Empty(hundreds.Items);
+        Assert.Empty(hundreds.ProwessHoard);
+        Assert.Equal(1, hundreds.Prowess);
+        Assert.Equal(1, engine.State.ItemSupply[ItemType.Sword]);
+    }
 }

@@ -1,0 +1,174 @@
+@* Bảng chọn Contempt for Trade khi Chuột Đỏ chế tạo (Craft) trang bị:
+   - Chọn "Hoard" để đưa trang bị vào dòng Command / Prowess (0 VP)
+   - Chọn "VP" để bỏ trang bị đó và nhận ngay số điểm chiến thắng ghi trên lá bài *@
+<div class="board-modal-backdrop hundreds-contempt-backdrop" @onclick="OnCancel">
+    <section class="hundreds-contempt-modal"
+             style="background-image:url('@FactionTheme.Hundreds.LootModalBg')"
+             @onclick:stopPropagation="true">
+
+        <header class="hlm-banner hcm-banner"
+                style="background-image:url('@FactionTheme.Common.BannerScrollBg')">
+            <h3>Contempt for Trade</h3>
+        </header>
+
+        <div class="hcm-parchment">
+            <div class="hcm-prompt-line">
+                <span>Craft to add</span>
+                <span class="hcm-inline-item" title="@FactionTheme.ItemNameVi(Item)">
+                    <span>@FactionTheme.ItemEmoji(Item)</span>
+                    <img src="@FactionTheme.ItemIconUrl(Item)" alt="@Item"
+                         onload="@FactionTheme.HideFallbackOnLoad"
+                         onerror="@FactionTheme.ItemIconOnError(Item)" />
+                </span>
+                <span>to Hoard or to gain</span>
+                <span class="hcm-inline-vp"
+                      style="background-image:url('@FactionTheme.Common.LaurelVp')"
+                      title="+@Card.CraftPoints điểm chiến thắng">
+                    <span>@Card.CraftPoints</span>
+                </span>
+            </div>
+
+            <div class="hcm-hoard-box">
+                <div class="hcm-hoard-row">
+                    <div class="hcm-track-head">
+                        <span class="hcm-track-title">Command</span>
+                        <span class="hcm-track-ico">
+                            <span>🚩</span>
+                            <img src="@FactionTheme.Hundreds.IconCommand" alt="Command"
+                                 onload="@FactionTheme.HideFallbackOnLoad"
+                                 onerror="@FactionTheme.HideImgOnError" />
+                        </span>
+                    </div>
+
+                    <div class="hcm-slots-row">
+                        @for (int i = 0; i < HundredsState.MaxHoardTrackCapacity; i++)
+                        {
+                            bool filled = i < Hundreds.CommandHoard.Count;
+                            bool isTargetPreview = TargetIsCommand && i == Hundreds.CommandHoard.Count;
+                            <div class="hcm-slot @(filled ? "filled" : "") @(isTargetPreview ? "preview" : "")"
+                                 style="background-image:url('@FactionTheme.Hundreds.HoardCommandSlot')"
+                                 title="@(filled ? FactionTheme.ItemNameVi(Hundreds.CommandHoard[i]) : isTargetPreview ? $"{FactionTheme.ItemNameVi(Item)} sẽ đặt vào đây nếu chọn Hoard" : "Ô Command trống (Boot, Bag, Tea)")">
+                                @if (filled)
+                                {
+                                    var it = Hundreds.CommandHoard[i];
+                                    <span>@FactionTheme.ItemEmoji(it)</span>
+                                    <img src="@FactionTheme.ItemIconUrl(it)" alt="@it"
+                                         onload="@FactionTheme.HideFallbackOnLoad"
+                                         onerror="@FactionTheme.ItemIconOnError(it)" />
+                                }
+                                else if (isTargetPreview)
+                                {
+                                    <span class="hcm-preview-ghost">@FactionTheme.ItemEmoji(Item)</span>
+                                    <img class="hcm-preview-ghost" src="@FactionTheme.ItemIconUrl(Item)" alt="@Item"
+                                         onload="@FactionTheme.HideFallbackOnLoad"
+                                         onerror="@FactionTheme.ItemIconOnError(Item)" />
+                                }
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <div class="hcm-hoard-row">
+                    <div class="hcm-track-head">
+                        <span class="hcm-track-title">Prowess</span>
+                        <span class="hcm-track-ico">
+                            <span>💍</span>
+                            <img src="@FactionTheme.Hundreds.IconProwess" alt="Prowess"
+                                 onload="@FactionTheme.HideFallbackOnLoad"
+                                 onerror="@FactionTheme.HideImgOnError" />
+                        </span>
+                    </div>
+
+                    <div class="hcm-slots-row">
+                        @for (int i = 0; i < HundredsState.MaxHoardTrackCapacity; i++)
+                        {
+                            bool filled = i < Hundreds.ProwessHoard.Count;
+                            bool isTargetPreview = !TargetIsCommand && Hundreds.CanAddAnyItemToHoard && i == Hundreds.ProwessHoard.Count;
+                            <div class="hcm-slot @(filled ? "filled" : "") @(isTargetPreview ? "preview" : "")"
+                                 style="background-image:url('@FactionTheme.Hundreds.HoardProwessSlot')"
+                                 title="@(filled ? FactionTheme.ItemNameVi(Hundreds.ProwessHoard[i]) : isTargetPreview ? $"{FactionTheme.ItemNameVi(Item)} sẽ đặt vào đây nếu chọn Hoard" : "Ô Prowess trống (Sword, Crossbow, Hammer, Coin)")">
+                                @if (filled)
+                                {
+                                    var it = Hundreds.ProwessHoard[i];
+                                    <span>@FactionTheme.ItemEmoji(it)</span>
+                                    <img src="@FactionTheme.ItemIconUrl(it)" alt="@it"
+                                         onload="@FactionTheme.HideFallbackOnLoad"
+                                         onerror="@FactionTheme.ItemIconOnError(it)" />
+                                }
+                                else if (isTargetPreview)
+                                {
+                                    <span class="hcm-preview-ghost">@FactionTheme.ItemEmoji(Item)</span>
+                                    <img class="hcm-preview-ghost" src="@FactionTheme.ItemIconUrl(Item)" alt="@Item"
+                                         onload="@FactionTheme.HideFallbackOnLoad"
+                                         onerror="@FactionTheme.ItemIconOnError(Item)" />
+                                }
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <div class="hcm-scale-row">
+                    <span>2</span><span>2</span><span>3</span><span>4</span>
+                </div>
+            </div>
+        </div>
+
+        <footer class="hcm-actions">
+            <button type="button"
+                    class="hlm-choice-btn hcm-btn"
+                    style="background-image:url('@FactionTheme.Common.ModalBtnBg')"
+                    disabled="@(!Hundreds.CanAddAnyItemToHoard)"
+                    title="@(Hundreds.CanAddAnyItemToHoard ? $"Giữ {FactionTheme.ItemNameVi(Item)} vào The Hoard (0 VP)" : "Hoard đã đầy (4 Command + 4 Prowess) — chỉ có thể nhận VP")"
+                    @onclick="() => OnChoose.InvokeAsync(false)">
+                <span class="hlm-check-box">
+                    <span>✔</span>
+                    <img src="@FactionTheme.Hundreds.LootBtnCheck" alt=""
+                         onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
+                </span>
+                <span class="hlm-choice-text">Hoard</span>
+            </button>
+
+            <button type="button"
+                    class="hlm-choice-btn hcm-btn"
+                    style="background-image:url('@FactionTheme.Common.ModalBtnBg')"
+                    title="@($"Bỏ {FactionTheme.ItemNameVi(Item)} để ghi +{Card.CraftPoints} điểm chiến thắng (VP)")"
+                    @onclick="() => OnChoose.InvokeAsync(true)">
+                <span class="hlm-check-box">
+                    <span>✔</span>
+                    <img src="@FactionTheme.Hundreds.LootBtnCheck" alt=""
+                         onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
+                </span>
+                <span class="hlm-choice-text hcm-vp-btn-text">
+                    <span class="hcm-vp-laurel" style="background-image:url('@FactionTheme.Common.LaurelVp')">
+                        <span>VP</span>
+                    </span>
+                </span>
+            </button>
+
+            <button type="button"
+                    class="hcm-cancel-btn"
+                    title="Hủy (chưa chế tạo lá bài này)"
+                    @onclick="OnCancel">
+                <span>✕</span>
+                <img src="@FactionTheme.Common.ModalPeekBtn" alt="Cancel"
+                     onload="@FactionTheme.HideFallbackOnLoad"
+                     onerror="@FactionTheme.HideImgOnError" />
+            </button>
+        </footer>
+    </section>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public HundredsState Hundreds { get; set; } = default!;
+    [Parameter, EditorRequired] public Card Card { get; set; } = default!;
+    [Parameter] public EventCallback<bool> OnChoose { get; set; }
+    [Parameter] public EventCallback OnCancel { get; set; }
+
+    private ItemType Item => Card.CraftItem ?? ItemType.Sword;
+
+    private bool TargetIsCommand =>
+        HundredsState.IsCommandItem(Item)
+            ? Hundreds.CommandHoard.Count < HundredsState.MaxHoardTrackCapacity
+            : Hundreds.ProwessHoard.Count >= HundredsState.MaxHoardTrackCapacity &&
+              Hundreds.CommandHoard.Count < HundredsState.MaxHoardTrackCapacity;
+}

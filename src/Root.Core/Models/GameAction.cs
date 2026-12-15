@@ -108,7 +108,10 @@ public sealed record OverworkAction(
     int? CardId = null) : GameAction(Faction);
 
 /// <summary>Chế tạo trang bị hoặc lá bài kỹ năng từ lá bài trên tay.</summary>
-public sealed record CraftAction(FactionId Faction, int CardId) : GameAction(Faction);
+public sealed record CraftAction(
+    FactionId Faction,
+    int CardId,
+    bool? TakePointsInsteadOfHoard = null) : GameAction(Faction);
 
 /// <summary>Kích hoạt một lá bài kỹ năng vĩnh viễn đã chế tạo (<see cref="FactionState.CraftedCards"/>).</summary>
 public sealed record UseCraftedCardAction(
