@@ -162,6 +162,7 @@
     [Parameter] public FactionState? OwnerState { get; set; }
     [Parameter] public IReadOnlyDictionary<ItemType, int>? ItemSupply { get; set; }
     [Parameter] public TurnPhase Phase { get; set; }
+    [Parameter] public bool IsCraftWindow { get; set; }
     [Parameter] public bool CanInteract { get; set; }
     [Parameter] public bool IsCraftedOnBoard { get; set; }
     [Parameter] public string LocationLabel { get; set; } = "Lá bài trên tay";
@@ -179,6 +180,7 @@
     private bool CanLizardActHere =>
         OwnerState is LizardState lz &&
         !IsCraftedOnBoard &&
+        !IsCraftWindow &&
         Phase == TurnPhase.Daylight &&
         !lz.RevealedCardIds.Contains(Card.Id);
 

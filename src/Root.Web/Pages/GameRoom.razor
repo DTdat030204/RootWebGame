@@ -68,6 +68,10 @@
                 bool canInteractMyCards = Engine.MatchPhase == MatchPhase.InProgress &&
                                           my == Engine.CurrentTurn &&
                                           Session.CanLocalPlayerControl(my);
+                bool isMyCraftWindow = canInteractMyCards && Engine.State.IsInCraftWindow;
+                HashSet<int> craftableNowIds = isMyCraftWindow
+                    ? CraftResolver.GetCraftableCardIdsNow(Engine, my).ToHashSet()
+                    : EmptyIntSet;
 
                 @* Góc trái dưới: khung thông tin phe mình (+ khung Bộ trưởng đang có của Chuột Chũi — Hình 9) *@
                 <MyFactionPanel State="myState"
@@ -90,6 +94,8 @@
                          State="myState"
                          ItemSupply="Engine.State.ItemSupply"
                          Phase="Engine.CurrentPhase"
+                         IsCraftWindow="isMyCraftWindow"
+                         CraftableNowCardIds="craftableNowIds"
                          CanSeeCards="@Session.CanLocalPlayerControl(my)"
                          CanInteract="canInteractMyCards"
                          @bind-SelectedCardId="_activeHandCardId"
@@ -195,10 +201,15 @@
                         _ => null
                     };
                     <ItemTray Items="myState.Items"
+                              Engine="Engine"
+                              CanControl="@Session.CanLocalPlayerControl(my)"
+                              Mode="_mode"
+                              ModeChanged="SetMode"
                               Faction="my"
                               ActionsRemaining="remActions"
                               CurrentPhase="Engine.CurrentPhase"
-                              OnOpenItemsModal="() => _showItemsModal = true" />
+                              OnOpenItemsModal="() => _showItemsModal = true"
+                              OnEndPhase="EndPhase" />
                 }
                 </div>
             }
@@ -327,7 +338,7 @@
                 bool hasKeep = Engine.Board.Clearings.Any(cl => cl.HasToken(FactionId.MarquiseCat, TokenType.Keep));
                 bool canCraftModal = Engine.MatchPhase == MatchPhase.InProgress &&
                                      bf == Engine.CurrentTurn &&
-                                     Engine.CurrentPhase == TurnPhase.Daylight &&
+                                     Engine.State.IsInCraftWindow &&
                                      Session.CanLocalPlayerControl(bf);
                 <FactionBoardModal State="boardState"
                                    GameState="Engine.State"
@@ -358,6 +369,7 @@
                                 BurrowWarriors="@Engine.Board.Burrow.Warriors[FactionId.UndergroundDuchy]"
                                 IsActive="@(Engine.MatchPhase == MatchPhase.InProgress && bf == Engine.CurrentTurn)"
                                 Phase="Engine.CurrentPhase"
+                                IsCraftWindow="canCraftModal"
                                 SelectedCardChanged="id => _activeHandCardId = id"
                                 OnAddToDecree="AddToDecree"
                                 OnSwayMinister="SwayMinister"
@@ -434,7 +446,8 @@
                                               _inspectedCardState.Id == Engine.CurrentTurn &&
                                               Session.CanLocalPlayerControl(_inspectedCardState.Id);
                 bool canCraftFromModal = inspectorOwnerControls && !_inspectedFromBoard &&
-                                         Engine.CurrentPhase == TurnPhase.Daylight && inspectedCard.IsCraftable;
+                                         Engine.State.IsInCraftWindow &&
+                                         CraftResolver.CanCraft(Engine, _inspectedCardState!.Id, inspectedCard);
                 bool canActivateFromModal = inspectorOwnerControls && _inspectedFromBoard &&
                                             CanActivateInspectedCard(inspectedCard, _inspectedCardState!);
 
@@ -442,6 +455,7 @@
                                     OwnerState="_inspectedCardState"
                                     ItemSupply="Engine.State.ItemSupply"
                                     Phase="Engine.CurrentPhase"
+                                    IsCraftWindow="Engine.State.IsInCraftWindow"
                                     CanInteract="inspectorOwnerControls"
                                     IsCraftedOnBoard="_inspectedFromBoard"
                                     LocationLabel="@_inspectedLocation"
@@ -639,8 +653,10 @@
         BuildingType? Building = null,
         bool AskTargetSuitForBird = false);
 
+    private static readonly HashSet<int> EmptyIntSet = new();
     private FactionId? _trackedTurn;
     private TurnPhase? _trackedTurnPhase;
+    private TurnSubStep? _trackedSubStep;
     private MatchPhase? _trackedMatchPhase;
     private FactionId? _boardFaction;
     private FactionId? _pinnedMyFaction;
@@ -768,6 +784,14 @@
 
         if (!Session.CanLocalPlayerControl(Engine.CurrentTurn))
             return Enumerable.Empty<int>();
+
+        if (Engine.State.IsInCraftWindow)
+        {
+            return Engine.Board.Clearings
+                .Where(c => CraftResolver.CountCraftingPieces(Engine.State, c, Engine.CurrentTurn) >
+                            Engine.State.CraftedPiecesUsedThisTurn.GetValueOrDefault(c.Id, 0))
+                .Select(c => c.Id);
+        }
 
         if (_mode == InteractionMode.ExposePlot)
             return CorvidConspiracyLogic.GetValidExposeClearings(Engine, Engine.CurrentTurn, _activeHandCardId);
@@ -1001,6 +1025,7 @@
         var me = Engine.CurrentTurn;
         if (me == FactionId.EyrieDynasty &&
             Engine.CurrentPhase == TurnPhase.Daylight &&
+            !Engine.State.IsInCraftWindow &&
             Session.CanLocalPlayerControl(me) &&
             _mode == InteractionMode.None &&
             !Engine.State.Eyrie.DecreeCompleted)
@@ -1917,11 +1942,16 @@
     private void SyncDefaultsIfTurnChanged()
     {
         if (Engine is null) return;
-        if (_trackedTurn != Engine.CurrentTurn || _trackedMatchPhase != Engine.MatchPhase || _trackedTurnPhase != Engine.CurrentPhase)
+        if (_trackedTurn != Engine.CurrentTurn ||
+            _trackedMatchPhase != Engine.MatchPhase ||
+            _trackedTurnPhase != Engine.CurrentPhase ||
+            _trackedSubStep != Engine.State.CurrentSubStep)
         {
             bool turnFactionChanged = _trackedTurn != Engine.CurrentTurn;
+            bool phaseChanged = _trackedTurnPhase != Engine.CurrentPhase;
             _trackedTurn = Engine.CurrentTurn;
             _trackedTurnPhase = Engine.CurrentPhase;
+            _trackedSubStep = Engine.State.CurrentSubStep;
             _trackedMatchPhase = Engine.MatchPhase;
             _mode = InteractionMode.None;
             _selected = null;
@@ -1943,9 +1973,9 @@
                 _duchyPopup = DuchyPopupKind.None;
                 _pinnedMyFaction = null;
             }
-            if (Engine.CurrentTurn == FactionId.EyrieDynasty && Engine.CurrentPhase == TurnPhase.Birdsong)
+            if ((turnFactionChanged || phaseChanged) && Engine.CurrentTurn == FactionId.EyrieDynasty && Engine.CurrentPhase == TurnPhase.Birdsong)
                 _birdDecreeCollapsed = false;
-            if (Engine.CurrentTurn == FactionId.LordOfTheHundreds && Engine.CurrentPhase == TurnPhase.Birdsong)
+            if ((turnFactionChanged || phaseChanged) && Engine.CurrentTurn == FactionId.LordOfTheHundreds && Engine.CurrentPhase == TurnPhase.Birdsong)
                 _moodModalClosedManually = false;
             SyncDefaultsForTurn();
         }
@@ -2210,6 +2240,24 @@
 
             if (_pendingCardChoice is { } pCard)
                 return pCard.Title;
+
+            if (Engine.State.IsInCraftWindow)
+            {
+                var craftIds = CraftResolver.GetCraftableCardIdsNow(Engine, Engine.CurrentTurn);
+                string pieces = CraftResolver.GetCraftPiecesLabel(Engine.CurrentTurn);
+                string advanceHint = Engine.GetAdvanceButtonVisual() switch
+                {
+                    PhaseAdvanceVisual.ToDaylight => "bấm nút Sang Daylight ở góc phải dưới để bắt đầu ban ngày",
+                    PhaseAdvanceVisual.ToEvening => "bấm nút Sang Evening ở góc phải dưới để chuyển sang buổi tối",
+                    _ => "bấm nút Tiếp tục (▶) ở góc phải dưới để sang các hành động tiếp theo"
+                };
+
+                if (craftIds.Count > 0)
+                    return $"🛠 Tới giai đoạn Chế tạo (Craft bằng {pieces}): Có {craftIds.Count} lá bài có thể Craft (đang bọc viền trắng trên tay) — chọn bài để rèn hoặc {advanceHint}.";
+                if (Engine.State.CraftsPerformedThisTurn > 0)
+                    return $"✓ Giai đoạn Craft: Đã hết lá bài hoặc {pieces} có thể Craft thêm — hãy {advanceHint}!";
+                return $"🛠 Giai đoạn Craft: Hiện không có lá bài nào trên tay đủ điều kiện Craft — hãy {advanceHint}!";
+            }
 
             if (Engine.CurrentTurn == FactionId.EyrieDynasty && Engine.CurrentPhase == TurnPhase.Birdsong)
             {

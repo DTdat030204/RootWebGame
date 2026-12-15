@@ -1,36 +1,50 @@
-@* Khay ô trang bị góc phải dưới cho các phe còn lại (Chuột Lửa, Thằn Lằn...):
-   cũng có đủ biểu tượng Mặt trời / Mặt trăng 3 pha xoay tròn nằm ĐẰNG SAU khung và ô đếm Action vuông bên trái *@
+@* Khay ô trang bị & nút chuyển bước góc phải dưới cho các phe còn lại (Thằn Lằn...):
+   có đủ biểu tượng Mặt trời / Mặt trăng 3 pha xoay tròn nằm ĐẰNG SAU khung, lưới trang bị và nút lớn chuyển bước *@
 <div class="item-tray-wrap">
     <div class="tray-stage">
         <PhaseSunBehind CurrentPhase="CurrentPhase" />
 
         <div class="item-tray faction-@Faction"
-             style="background-image:url('@FactionTheme.TrayUrl(Faction)')"
-             title="Bấm để mở Kho Trang Bị chung"
-             @onclick="OnOpenItemsModal">
+             style="background-image:url('@FactionTheme.TrayUrl(Faction)')">
             @if (ActionsRemaining is int rem)
             {
                 <div class="generic-action-counter" title="Số lượt hành động còn lại trong ngày">
                     @rem
                 </div>
             }
-            <div class="item-grid">
-                @for (int i = 0; i < SlotCount; i++)
+            <div class="item-tray-inner">
+                <div class="item-grid" title="Bấm để mở Kho Trang Bị chung" @onclick="OnOpenItemsModal">
+                    @for (int i = 0; i < SlotCount; i++)
+                    {
+                        if (i < Items.Count)
+                        {
+                            var item = Items[i];
+                            <div class="item-slot filled" title="Trang bị: @FactionTheme.ItemNameVi(item)">
+                                <span class="item-emoji">@FactionTheme.ItemEmoji(item)</span>
+                                <img src="@FactionTheme.ItemIconUrl(item)" alt="@item"
+                                     onload="@FactionTheme.HideFallbackOnLoad"
+                                     onerror="@FactionTheme.ItemIconOnError(item)" />
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="item-slot" title="Ô trang bị trống"></div>
+                        }
+                    }
+                </div>
+
+                @if (Engine is not null)
                 {
-                    if (i < Items.Count)
-                    {
-                        var item = Items[i];
-                        <div class="item-slot filled" title="Trang bị: @item">
-                            <span class="item-emoji">@FactionTheme.ItemEmoji(item)</span>
-                            <img src="@FactionTheme.ItemIconUrl(item)" alt="@item"
-                                 onload="@FactionTheme.HideFallbackOnLoad"
-                                 onerror="@FactionTheme.ItemIconOnError(item)" />
-                        </div>
-                    }
-                    else
-                    {
-                        <div class="item-slot" title="Ô trang bị trống"></div>
-                    }
+                    <button type="button"
+                            class="cat-big-slot @(IsCancelState ? "cancel-mode" : "end-mode")"
+                            disabled="@(!CanAdvance)"
+                            title="@(IsCancelState ? "Hủy hành động đang chọn" : Engine.GetAdvanceButtonTooltip())"
+                            @onclick="OnBigSlotClicked"
+                            @onclick:stopPropagation="true">
+                        <PhaseAdvanceSlotContent IsCancel="IsCancelState"
+                                                 CurrentPhase="CurrentPhase"
+                                                 VisualOverride="Engine.GetAdvanceButtonVisual()" />
+                    </button>
                 }
             </div>
         </div>
@@ -39,10 +53,32 @@
 
 @code {
     [Parameter, EditorRequired] public IReadOnlyList<ItemType> Items { get; set; } = Array.Empty<ItemType>();
+    [Parameter] public GameEngine? Engine { get; set; }
+    [Parameter] public bool CanControl { get; set; } = true;
+    [Parameter] public InteractionMode Mode { get; set; }
+    [Parameter] public EventCallback<InteractionMode> ModeChanged { get; set; }
     [Parameter] public FactionId Faction { get; set; }
     [Parameter] public int? ActionsRemaining { get; set; }
     [Parameter] public TurnPhase CurrentPhase { get; set; } = TurnPhase.Daylight;
     [Parameter] public EventCallback OnOpenItemsModal { get; set; }
+    [Parameter] public EventCallback OnEndPhase { get; set; }
 
     private int SlotCount => Math.Max(6, (Items.Count + 2) / 3 * 3);
+    private bool IsCancelState => Mode != InteractionMode.None;
+
+    private bool CanAdvance =>
+        Engine is not null &&
+        CanControl &&
+        Engine.MatchPhase == MatchPhase.InProgress &&
+        Engine.CurrentTurn == Faction &&
+        !Engine.State.IsGameOver;
+
+    private async Task OnBigSlotClicked()
+    {
+        if (!CanAdvance) return;
+        if (IsCancelState)
+            await ModeChanged.InvokeAsync(InteractionMode.None);
+        else
+            await OnEndPhase.InvokeAsync();
+    }
 }

@@ -149,9 +149,11 @@
 
             <button class="corvid-big-slot @(IsCancelState ? "cancel-mode" : "end-mode")"
                     disabled="@(!CanAdvance)"
-                    title="@(IsCancelState ? "Hủy hành động đang chọn" : FactionTheme.PhaseAdvanceAlt(Engine.CurrentPhase))"
+                    title="@(IsCancelState ? "Hủy hành động đang chọn" : Engine.GetAdvanceButtonTooltip())"
                     @onclick="OnBigSlotClicked">
-                <PhaseAdvanceSlotContent IsCancel="IsCancelState" CurrentPhase="Engine.CurrentPhase" />
+                <PhaseAdvanceSlotContent IsCancel="IsCancelState"
+                                         CurrentPhase="Engine.CurrentPhase"
+                                         VisualOverride="Engine.GetAdvanceButtonVisual()" />
             </button>
         </div>
     </div>
@@ -186,7 +188,8 @@
 
     private bool CanAct =>
         CanAdvance &&
-        Engine.CurrentPhase == TurnPhase.Daylight;
+        Engine.CurrentPhase == TurnPhase.Daylight &&
+        !Engine.State.IsInCraftWindow;
 
     private bool CanAdvance =>
         CanControl &&

@@ -141,6 +141,7 @@
                             var info = MinisterCatalog.Get(ministerId);
                             bool exhausted = duchy.ExhaustedMinisters.Contains(ministerId);
                             bool ready = CanControl && Engine is not null &&
+                                         !Engine.State.IsInCraftWindow &&
                                          UndergroundDuchyLogic.CanActivateMinisterNow(Engine, ministerId);
 
                             <button type="button"

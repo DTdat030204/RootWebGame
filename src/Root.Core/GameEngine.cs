@@ -354,8 +354,35 @@ public class GameEngine
                 int count = State.Factions[State.CurrentTurn].Hand.Count;
                 return ActionResult.Fail($"Trên tay đang có {count}/{GameState.HandLimit} lá bài — hãy chọn lá bài muốn bỏ xuống còn {GameState.HandLimit} lá trước khi kết thúc lượt.");
             }
-            result = logic.TryEndPhase(this);
-            if (result.Success) AdvancePhase();
+
+            if (State.ManualPhaseFlow && State.CurrentPhase == TurnPhase.Daylight)
+            {
+                var sched = CraftResolver.GetFactionCraftSchedule(State.CurrentTurn);
+                if (State.CurrentSubStep == TurnSubStep.CraftWindow && sched == (TurnPhase.Daylight, true))
+                {
+                    State.CurrentSubStep = TurnSubStep.Main;
+                    AddLog($"✓ {State.CurrentTurn}: kết thúc giai đoạn Craft — chuyển sang hành động trong ngày.");
+                    PublishEvent(new PhaseChangedEvent(State.CurrentTurn, TurnPhase.Daylight, State.RoundNumber));
+                    result = ActionResult.Ok();
+                }
+                else if (State.CurrentSubStep == TurnSubStep.Main && sched == (TurnPhase.Daylight, false))
+                {
+                    State.CurrentSubStep = TurnSubStep.CraftWindow;
+                    AddLog($"🛠 {State.CurrentTurn}: bước vào giai đoạn Chế tạo (Craft) bằng {CraftResolver.GetCraftPiecesLabel(State.CurrentTurn)}.");
+                    PublishEvent(new PhaseChangedEvent(State.CurrentTurn, TurnPhase.Daylight, State.RoundNumber));
+                    result = ActionResult.Ok();
+                }
+                else
+                {
+                    result = logic.TryEndPhase(this);
+                    if (result.Success) AdvancePhase();
+                }
+            }
+            else
+            {
+                result = logic.TryEndPhase(this);
+                if (result.Success) AdvancePhase();
+            }
         }
         else if (action is DiscardExcessCardAction discardExcess)
         {
@@ -363,6 +390,8 @@ public class GameEngine
         }
         else if (action is ExposePlotAction expose)
         {
+            if (State.ManualPhaseFlow && State.CurrentSubStep == TurnSubStep.CraftWindow)
+                return ActionResult.Fail("Đang ở giai đoạn Chế tạo (Craft) — hãy rèn bài hoặc bấm nút tiếp tục ở góc phải dưới để sang bước hành động.");
             result = CorvidConspiracyLogic.TryHandleExpose(this, expose);
         }
         else if (action is UseCraftedCardAction useCrafted)
@@ -371,6 +400,13 @@ public class GameEngine
         }
         else
         {
+            if (State.ManualPhaseFlow)
+            {
+                if (action is CraftAction && State.CurrentSubStep != TurnSubStep.CraftWindow)
+                    return ActionResult.Fail("Hiện không phải giai đoạn Chế tạo (Craft) của phe bạn.");
+                if (action is not CraftAction && State.CurrentSubStep == TurnSubStep.CraftWindow)
+                    return ActionResult.Fail("Đang ở giai đoạn Chế tạo (Craft) — hãy rèn các lá bài có viền trắng trên tay hoặc bấm nút tiếp tục ở góc phải dưới để sang bước tiếp theo.");
+            }
             result = logic.TryExecute(this, action);
         }
 
@@ -396,6 +432,60 @@ public class GameEngine
         State.MatchPhase == MatchPhase.BoardSetup && State.Setup.CurrentSetupFaction is FactionId current
             ? FactionSetupRules.DescribeSetupPrompt(State, Board, current)
             : "";
+
+    /// <summary>
+    /// Quyết định hình ảnh của nút vuông lớn góc phải dưới:
+    /// - Nếu phía sau còn hoạt động khác trong cùng buổi (vd: xong Craft đầu ngày chuyển sang hành động ngày, hoặc xong hành động ngày chuyển sang Craft cuối ngày) hoặc hết buổi tối qua lượt kế → act_end_turn
+    /// - Nếu đang ở hoạt động cuối cùng trước khi chuyển từ Birdsong sang Daylight → act_to_daylight
+    /// - Nếu đang ở hoạt động cuối cùng trước khi chuyển từ Daylight sang Evening → act_to_evening
+    /// </summary>
+    public PhaseAdvanceVisual GetAdvanceButtonVisual()
+    {
+        if (State.CurrentPhase == TurnPhase.Birdsong)
+            return PhaseAdvanceVisual.ToDaylight;
+
+        if (State.CurrentPhase == TurnPhase.Daylight)
+        {
+            if (State.ManualPhaseFlow)
+            {
+                var sched = CraftResolver.GetFactionCraftSchedule(State.CurrentTurn);
+                if (State.CurrentSubStep == TurnSubStep.CraftWindow && sched == (TurnPhase.Daylight, true))
+                    return PhaseAdvanceVisual.ContinueOrEndTurn;
+                if (State.CurrentSubStep == TurnSubStep.Main && sched == (TurnPhase.Daylight, false))
+                    return PhaseAdvanceVisual.ContinueOrEndTurn;
+            }
+            return PhaseAdvanceVisual.ToEvening;
+        }
+
+        return PhaseAdvanceVisual.ContinueOrEndTurn;
+    }
+
+    public string GetAdvanceButtonTooltip()
+    {
+        if (State.CurrentPhase == TurnPhase.Birdsong)
+        {
+            return State.ManualPhaseFlow && State.CurrentSubStep == TurnSubStep.CraftWindow
+                ? "Xong giai đoạn Craft (Birdsong) — Chuyển sang ban ngày (Daylight)"
+                : "Sang Daylight: Kết thúc Birdsong và bắt đầu ban ngày";
+        }
+
+        if (State.CurrentPhase == TurnPhase.Daylight)
+        {
+            if (State.ManualPhaseFlow)
+            {
+                var sched = CraftResolver.GetFactionCraftSchedule(State.CurrentTurn);
+                if (State.CurrentSubStep == TurnSubStep.CraftWindow && sched == (TurnPhase.Daylight, true))
+                    return "Xong giai đoạn Craft — Tiếp tục sang các hành động trong ngày";
+                if (State.CurrentSubStep == TurnSubStep.Main && sched == (TurnPhase.Daylight, false))
+                    return "Tiếp tục sang giai đoạn Chế tạo (Craft) cuối ngày";
+                if (State.CurrentSubStep == TurnSubStep.CraftWindow && sched == (TurnPhase.Daylight, false))
+                    return "Xong giai đoạn Craft — Chuyển sang buổi tối (Evening)";
+            }
+            return "Sang Evening: Kết thúc Daylight, rút bài & tính điểm buổi tối";
+        }
+
+        return "Kết thúc lượt: Chuyển lượt sang phe kế tiếp";
+    }
 
     // ------------------------------------------------------------------ Pre-Match Lobby & BoardSetup State Machine
 
@@ -666,6 +756,11 @@ public class GameEngine
     private void BeginTurn()
     {
         State.CurrentPhase = TurnPhase.Birdsong;
+        State.CraftsPerformedThisTurn = 0;
+        State.CurrentSubStep = State.ManualPhaseFlow &&
+                               CraftResolver.GetFactionCraftSchedule(State.CurrentTurn) == (TurnPhase.Birdsong, true)
+            ? TurnSubStep.CraftWindow
+            : TurnSubStep.Main;
         State.CraftedClearingsThisTurn.Clear();
         State.CraftedPiecesUsedThisTurn.Clear();
         if (State.Factions.TryGetValue(State.CurrentTurn, out var curFs))
@@ -683,6 +778,10 @@ public class GameEngine
     private void EnterDaylight()
     {
         State.CurrentPhase = TurnPhase.Daylight;
+        State.CurrentSubStep = State.ManualPhaseFlow &&
+                               CraftResolver.GetFactionCraftSchedule(State.CurrentTurn) == (TurnPhase.Daylight, true)
+            ? TurnSubStep.CraftWindow
+            : TurnSubStep.Main;
         PublishEvent(new PhaseChangedEvent(State.CurrentTurn, TurnPhase.Daylight, State.RoundNumber));
         _factions[State.CurrentTurn].OnDaylight(this);
     }
@@ -697,6 +796,7 @@ public class GameEngine
 
             case TurnPhase.Daylight:
                 State.CurrentPhase = TurnPhase.Evening;
+                State.CurrentSubStep = TurnSubStep.Main;
                 PublishEvent(new PhaseChangedEvent(State.CurrentTurn, TurnPhase.Evening, State.RoundNumber));
                 _factions[State.CurrentTurn].OnEvening(this);
                 // Khi chạy giao diện thật (ManualPhaseFlow = true), KHÔNG tự ý vứt bài cuối tay mà hỏi người chơi tự chọn lá muốn bỏ!

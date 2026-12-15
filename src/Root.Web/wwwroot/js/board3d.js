@@ -596,8 +596,10 @@ function buildBoard(map) {
     const slotPatchMat = new THREE.MeshStandardMaterial({
         map: slotPatchTex,
         transparent: true,
-        roughness: 0.96,
-        depthWrite: false
+        roughness: 0.94,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -2
     });
 
     for (const c of map.clearings) {
@@ -636,6 +638,7 @@ function buildBoard(map) {
                 }));
             disc.rotation.x = -Math.PI / 2;
             disc.position.copy(pos).setY(0.011 + (c.id % 5) * 0.0004);
+            disc.renderOrder = 2;
             disc.receiveShadow = true;
             disc.userData.clearingId = c.id;
             scene.add(disc);
@@ -647,14 +650,16 @@ function buildBoard(map) {
             new THREE.MeshBasicMaterial({ color: 0xfff176, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false }));
         ring.rotation.x = -Math.PI / 2;
         ring.position.copy(pos).setY(0.024);
+        ring.renderOrder = 5;
         ring.visible = false;
         scene.add(ring);
 
-        // Ô đất sẫm chừa sẵn để xây Building (vết đất tơi + 4 góc khung mờ tự nhiên như Hình 2, bỏ hộp viền cứng)
+        // Ô đất sẫm chừa sẵn để xây Building (vết đất tơi + 4 góc khung mờ tự nhiên như Hình 2, renderOrder = 4 để luôn nằm trên nền đất disc!)
         for (let i = 0; i < c.slots; i++) {
             const slotPos = pos.clone().add(slotOffset(i, c.slots));
             const slotGroup = makeBuildingSlotSquare(slotPatchMat, c.id * 13 + i * 7);
-            slotGroup.position.set(slotPos.x, 0.017, slotPos.z);
+            slotGroup.position.set(slotPos.x, 0.019, slotPos.z);
+            slotGroup.renderOrder = 4;
             scene.add(slotGroup);
         }
 
@@ -995,6 +1000,7 @@ function buildRoadsWithPebblesAndBridges(scene, positions, map, riverPoints) {
         const mesh = new THREE.Mesh(geo, pathMat);
         mesh.position.copy(pStart).add(pEnd).multiplyScalar(0.5).setY(yLevel);
         mesh.lookAt(pEnd.x, yLevel, pEnd.z);
+        mesh.renderOrder = 1;
         mesh.receiveShadow = true;
         scene.add(mesh);
     };
@@ -1264,49 +1270,50 @@ function makeOrganicSlotTexture() {
     let seed = 6037;
     const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
-    // 1. Nền đất đào xới sẫm màu có viền đất tơi lởm chởm tự nhiên (giống hệt ô đất xây nhà trong Hình 2)
+    // 1. Nền đất đào xới nâu đen sẫm có viền đất tơi lởm chởm tự nhiên (giống hệt ô đất xây nhà trong Hình 2)
     const cx = 128, cy = 128;
-    for (let i = 0; i < 42; i++) {
-        const a = (i / 42) * Math.PI * 2;
-        const jitterX = Math.cos(a) * (72 + rand() * 18);
-        const jitterY = Math.sin(a) * (72 + rand() * 18);
-        const px = cx + Math.max(-88, Math.min(88, jitterX * 1.15));
-        const py = cy + Math.max(-88, Math.min(88, jitterY * 1.15));
-        g.fillStyle = `rgba(92, 64, 42, ${0.28 + rand() * 0.26})`;
+    for (let i = 0; i < 48; i++) {
+        const a = (i / 48) * Math.PI * 2;
+        const jitterX = Math.cos(a) * (74 + rand() * 20);
+        const jitterY = Math.sin(a) * (74 + rand() * 20);
+        const px = cx + Math.max(-92, Math.min(92, jitterX * 1.16));
+        const py = cy + Math.max(-92, Math.min(92, jitterY * 1.16));
+        g.fillStyle = `rgba(68, 46, 30, ${0.42 + rand() * 0.32})`;
         g.beginPath();
-        g.arc(px, py, 12 + rand() * 14, 0, Math.PI * 2);
+        g.arc(px, py, 13 + rand() * 15, 0, Math.PI * 2);
         g.fill();
     }
 
-    const soilGrad = g.createRadialGradient(cx, cy, 14, cx, cy, 102);
-    soilGrad.addColorStop(0.00, 'rgba(64, 43, 28, 0.92)');
-    soilGrad.addColorStop(0.65, 'rgba(84, 58, 38, 0.86)');
-    soilGrad.addColorStop(1.00, 'rgba(104, 74, 48, 0.0)');
+    const soilGrad = g.createRadialGradient(cx, cy, 18, cx, cy, 108);
+    soilGrad.addColorStop(0.00, 'rgba(34, 22, 14, 0.96)');
+    soilGrad.addColorStop(0.62, 'rgba(54, 36, 23, 0.92)');
+    soilGrad.addColorStop(0.88, 'rgba(78, 52, 34, 0.68)');
+    soilGrad.addColorStop(1.00, 'rgba(96, 66, 42, 0.0)');
     g.fillStyle = soilGrad;
     g.beginPath();
-    g.roundRect(36, 36, 184, 184, 28);
+    g.roundRect(32, 32, 192, 192, 26);
     g.fill();
 
     // Hạt đất tơi nhỏ rải xung quanh mép ô
-    for (let i = 0; i < 46; i++) {
+    for (let i = 0; i < 56; i++) {
         const side = Math.floor(rand() * 4);
         let px, py;
-        if (side === 0) { px = 34 + rand() * 188; py = 26 + (rand() - 0.5) * 22; }
-        else if (side === 1) { px = 34 + rand() * 188; py = 230 + (rand() - 0.5) * 22; }
-        else if (side === 2) { px = 26 + (rand() - 0.5) * 22; py = 34 + rand() * 188; }
-        else { px = 230 + (rand() - 0.5) * 22; py = 34 + rand() * 188; }
-        g.fillStyle = `rgba(78, 52, 34, ${0.42 + rand() * 0.35})`;
+        if (side === 0) { px = 30 + rand() * 196; py = 24 + (rand() - 0.5) * 24; }
+        else if (side === 1) { px = 30 + rand() * 196; py = 232 + (rand() - 0.5) * 24; }
+        else if (side === 2) { px = 24 + (rand() - 0.5) * 24; py = 30 + rand() * 196; }
+        else { px = 232 + (rand() - 0.5) * 24; py = 30 + rand() * 196; }
+        g.fillStyle = `rgba(56, 37, 23, ${0.55 + rand() * 0.35})`;
         g.beginPath();
-        g.arc(px, py, 2.2 + rand() * 4.5, 0, Math.PI * 2);
+        g.arc(px, py, 2.4 + rand() * 5.0, 0, Math.PI * 2);
         g.fill();
     }
 
-    // 2. Bốn góc vuông mảnh màu be sáng mờ bên trong lòng đất (giống hệt dấu hiệu 4 góc `[ ]` ở Hình 2)
-    g.strokeStyle = 'rgba(226, 204, 174, 0.62)';
-    g.lineWidth = 6;
+    // 2. Bốn góc vuông mảnh [ ] màu kem sáng rõ bên trong lòng đất (giống hệt dấu hiệu 4 góc ở Hình 2)
+    g.strokeStyle = 'rgba(240, 222, 192, 0.86)';
+    g.lineWidth = 7.5;
     g.lineCap = 'round';
     g.lineJoin = 'round';
-    const m = 54, L = 30;
+    const m = 52, L = 34;
     // Góc trái-trên
     g.beginPath(); g.moveTo(m, m + L); g.lineTo(m, m); g.lineTo(m + L, m); g.stroke();
     // Góc phải-trên
@@ -1322,10 +1329,11 @@ function makeOrganicSlotTexture() {
 }
 
 function makeBuildingSlotSquare(slotPatchMat, seedVal = 0) {
-    const plane = new THREE.Mesh(new THREE.PlaneGeometry(0.66, 0.66), slotPatchMat);
+    const plane = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 0.72), slotPatchMat);
     plane.rotation.x = -Math.PI / 2;
-    // Xoay lệch nhẹ vài độ tự nhiên giữa các ô đất như vẽ tay trên bản đồ giấy/đất
-    plane.rotation.z = ((seedVal % 7) - 3) * 0.035;
+    // Xoay lệch nhẹ vài độ tự nhiên giữa các ô đất như vẽ tay trên bản đồ đất
+    plane.rotation.z = ((seedVal % 7) - 3) * 0.032;
+    plane.renderOrder = 4;
     plane.receiveShadow = true;
     return plane;
 }

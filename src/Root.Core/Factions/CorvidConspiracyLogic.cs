@@ -52,14 +52,16 @@ public sealed class CorvidConspiracyLogic : IFactionLogic
 
     public ActionResult TryExecute(GameEngine engine, GameAction action)
     {
+        if (action is CraftAction craft && engine.State.CurrentPhase is TurnPhase.Birdsong or TurnPhase.Daylight)
+            return CraftResolver.TryCraft(engine, Id, craft.CardId);
+
         if (engine.State.CurrentPhase != TurnPhase.Daylight)
-            return ActionResult.Fail("Tộc Quạ chỉ hành động trong pha Daylight.");
+            return ActionResult.Fail("Tộc Quạ chỉ thực hiện hành động chiến thuật trong pha Daylight (Craft ở pha Birdsong).");
 
         var corvid = engine.State.Corvid;
         return action switch
         {
             FlipPlotAction f => FlipPlot(engine, corvid, f),
-            CraftAction c => CraftResolver.TryCraft(engine, Id, c.CardId),
             RecruitAction r => Recruit(engine, corvid, r),
             ExertAction => Exert(engine, corvid),
             PlacePlotAction p => PlacePlot(engine, corvid, p),

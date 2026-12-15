@@ -228,7 +228,12 @@ public class LordOfTheHundredsTests
         engine.State.ManualPhaseFlow = true;
 
         Assert.True(engine.TryApply(new SelectMoodAction(Hundreds, MoodType.Stubborn)));
-        Assert.True(engine.TryApply(new EndPhaseAction(Hundreds))); // Birdsong → Daylight
+        Assert.True(engine.TryApply(new EndPhaseAction(Hundreds))); // Birdsong → Daylight (CraftWindow)
+        Assert.True(engine.State.IsInCraftWindow);
+        Assert.Equal(PhaseAdvanceVisual.ContinueOrEndTurn, engine.GetAdvanceButtonVisual());
+        Assert.True(engine.TryApply(new EndPhaseAction(Hundreds))); // Daylight (CraftWindow) → Daylight (Main)
+        Assert.False(engine.State.IsInCraftWindow);
+        Assert.Equal(PhaseAdvanceVisual.ToEvening, engine.GetAdvanceButtonVisual());
 
         // Mở giao tranh tại bãi 1: Mèo đang có trang bị nên tạm dừng hỏi "Loot the Defender?" (Hình 5)
         Assert.True(engine.TryApply(new BattleAction(Hundreds, 1, Cat)));
@@ -252,7 +257,8 @@ public class LordOfTheHundredsTests
         engine.State.ManualPhaseFlow = true;
 
         Assert.True(engine.TryApply(new SelectMoodAction(Hundreds, MoodType.Relentless)));
-        Assert.True(engine.TryApply(new EndPhaseAction(Hundreds))); // → Daylight
+        Assert.True(engine.TryApply(new EndPhaseAction(Hundreds))); // → Daylight (CraftWindow)
+        Assert.True(engine.TryApply(new EndPhaseAction(Hundreds))); // → Daylight (Main)
         // Đặt Stronghold vào Bãi 3 sau bước tuyển quân Birdsong để Bãi 3 chỉ có nhà, KHÔNG có quân Chuột hay Warlord
         map.Get(3).Buildings.Add(new Building(Hundreds, BuildingType.Stronghold));
         Assert.True(engine.TryApply(new EndPhaseAction(Hundreds))); // → Evening (dừng ở Hoàng hôn để thực hiện Incite!)
@@ -331,5 +337,82 @@ public class LordOfTheHundredsTests
         Assert.Empty(hundreds.ProwessHoard);
         Assert.Equal(1, hundreds.Prowess);
         Assert.Equal(1, engine.State.ItemSupply[ItemType.Sword]);
+    }
+
+    [Fact]
+    public void ManualPhaseFlow_EnforcesFactionSpecificCraftWindows_AndAdvanceButtonVisuals()
+    {
+        var map = TestMapFactory.Line(4);
+        map.Get(1).With(FactionId.CorvidConspiracy, 2);
+        map.Get(1).Plots.Add(new PlotToken(PlotType.Extortion, false));
+        map.Get(2).With(Cat, 2, BuildingType.Workshop);
+        map.Get(3).With(FactionId.UndergroundDuchy, 2, BuildingType.Market);
+
+        var state = new GameState(map) { ManualPhaseFlow = true };
+        var engine = new GameEngine(
+            state,
+            firstPlayer: FactionId.CorvidConspiracy,
+            seed: 123,
+            activeFactions: new[] { FactionId.CorvidConspiracy, Cat, FactionId.UndergroundDuchy });
+
+        // 1. Quạ (Corvid Conspiracy): Giai đoạn Craft nằm ở Birdsong (hoạt động cuối trước Daylight → nút ToDaylight)
+        Assert.Equal(FactionId.CorvidConspiracy, engine.CurrentTurn);
+        Assert.Equal(TurnPhase.Birdsong, engine.CurrentPhase);
+        Assert.True(engine.State.IsInCraftWindow);
+        Assert.Equal(PhaseAdvanceVisual.ToDaylight, engine.GetAdvanceButtonVisual());
+
+        var corvidBoot = new Card(5001, Suit.Fox, "Fox Boot", ItemType.Boot, Suit.Fox, 1, 1);
+        engine.State.Corvid.Hand.Add(corvidBoot);
+        Assert.Contains(corvidBoot.Id, Root.Core.Rules.CraftResolver.GetCraftableCardIdsNow(engine, FactionId.CorvidConspiracy));
+        Assert.True(engine.TryApply(new CraftAction(FactionId.CorvidConspiracy, corvidBoot.Id)).Success);
+
+        Assert.True(engine.TryApply(new EndPhaseAction(FactionId.CorvidConspiracy)).Success); // Birdsong (CraftWindow) → Daylight (Main)
+        Assert.Equal(TurnPhase.Daylight, engine.CurrentPhase);
+        Assert.False(engine.State.IsInCraftWindow);
+        Assert.Equal(PhaseAdvanceVisual.ToEvening, engine.GetAdvanceButtonVisual());
+        Assert.True(engine.TryApply(new EndPhaseAction(FactionId.CorvidConspiracy)).Success); // → Evening
+        Assert.True(engine.TryApply(new EndPhaseAction(FactionId.CorvidConspiracy)).Success); // → Lượt Mèo
+
+        // 2. Mèo (Marquise de Cat): Birdsong (ToDaylight) → Đầu Daylight là CraftWindow (ContinueOrEndTurn) → Daylight Main (ToEvening)
+        Assert.Equal(Cat, engine.CurrentTurn);
+        Assert.Equal(TurnPhase.Birdsong, engine.CurrentPhase);
+        Assert.False(engine.State.IsInCraftWindow);
+        Assert.Equal(PhaseAdvanceVisual.ToDaylight, engine.GetAdvanceButtonVisual());
+
+        Assert.True(engine.TryApply(new EndPhaseAction(Cat)).Success); // → Đầu Daylight (CraftWindow)
+        Assert.Equal(TurnPhase.Daylight, engine.CurrentPhase);
+        Assert.True(engine.State.IsInCraftWindow);
+        Assert.Equal(PhaseAdvanceVisual.ContinueOrEndTurn, engine.GetAdvanceButtonVisual());
+        // Khi đang ở CraftWindow, không được đi các hành động thường trước khi bấm Tiếp tục
+        Assert.False(engine.TryApply(new MoveAction(Cat, 2, 1, 1)).Success);
+
+        Assert.True(engine.TryApply(new EndPhaseAction(Cat)).Success); // → Daylight (Main)
+        Assert.Equal(TurnPhase.Daylight, engine.CurrentPhase);
+        Assert.False(engine.State.IsInCraftWindow);
+        Assert.Equal(PhaseAdvanceVisual.ToEvening, engine.GetAdvanceButtonVisual());
+        Assert.True(engine.TryApply(new MoveAction(Cat, 2, 1, 1)).Success);
+
+        Assert.True(engine.TryApply(new EndPhaseAction(Cat)).Success); // → Evening
+        Assert.True(engine.TryApply(new EndPhaseAction(Cat)).Success); // → Lượt Chuột Chũi
+
+        // 3. Chuột Chũi (Underground Duchy): Đầu Daylight là Main (ContinueOrEndTurn) → Cuối Daylight mới vào CraftWindow (ToEvening)
+        Assert.Equal(FactionId.UndergroundDuchy, engine.CurrentTurn);
+        Assert.True(engine.TryApply(new EndPhaseAction(FactionId.UndergroundDuchy)).Success); // Birdsong → Daylight (Main)
+        Assert.Equal(TurnPhase.Daylight, engine.CurrentPhase);
+        Assert.False(engine.State.IsInCraftWindow);
+        Assert.Equal(PhaseAdvanceVisual.ContinueOrEndTurn, engine.GetAdvanceButtonVisual());
+
+        var duchyTea = new Card(5002, Suit.Mouse, "Mouse Tea", ItemType.Tea, Suit.Mouse, 1, 2);
+        engine.State.Duchy.Hand.Add(duchyTea);
+        Assert.False(engine.TryApply(new CraftAction(FactionId.UndergroundDuchy, duchyTea.Id)).Success); // Chưa tới giai đoạn Craft của Chuột Chũi
+
+        Assert.True(engine.TryApply(new EndPhaseAction(FactionId.UndergroundDuchy)).Success); // Daylight (Main) → Cuối Daylight (CraftWindow)
+        Assert.Equal(TurnPhase.Daylight, engine.CurrentPhase);
+        Assert.True(engine.State.IsInCraftWindow);
+        Assert.Equal(PhaseAdvanceVisual.ToEvening, engine.GetAdvanceButtonVisual()); // Hoạt động cuối trước Evening → act_to_evening!
+        Assert.True(engine.TryApply(new CraftAction(FactionId.UndergroundDuchy, duchyTea.Id)).Success);
+
+        Assert.True(engine.TryApply(new EndPhaseAction(FactionId.UndergroundDuchy)).Success); // CraftWindow → Evening
+        Assert.Equal(TurnPhase.Evening, engine.CurrentPhase);
     }
 }

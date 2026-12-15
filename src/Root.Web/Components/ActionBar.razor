@@ -78,6 +78,17 @@
         <span class="ab-spacer"></span>
         <button class="btn primary" @onclick="OnEndPhase">Kết thúc lượt ▶</button>
     }
+    else if (Engine.State.IsInCraftWindow)
+    {
+        <span class="ab-info">🛠 <b>Giai đoạn Chế tạo (Craft):</b> Chọn các lá bài đang bọc viền trắng trên tay để rèn, hoặc bấm tiếp tục.</span>
+        <span class="ab-spacer"></span>
+        <button class="btn ghost" title="Mở bảng phe đầy đủ" @onclick="OnOpenMyBoard">📋 Bảng phe</button>
+        <button class="btn primary" @onclick="OnEndPhase">
+            @(Engine.GetAdvanceButtonVisual() == PhaseAdvanceVisual.ToDaylight ? "Sang Daylight ▶"
+              : Engine.GetAdvanceButtonVisual() == PhaseAdvanceVisual.ToEvening ? "Sang Evening ▶"
+              : "Tiếp tục ▶")
+        </button>
+    }
     else if (Engine.CurrentPhase == TurnPhase.Daylight)
     {
         @if (Engine.CurrentTurn != FactionId.LizardCult)
@@ -181,7 +192,9 @@
 
         <span class="ab-spacer"></span>
         <button class="btn ghost" title="Mở bảng phe đầy đủ (Craft, Bộ trưởng, Garden...)" @onclick="OnOpenMyBoard">📋 Bảng phe</button>
-        <button class="btn primary" @onclick="OnEndPhase">Sang Evening ▶</button>
+        <button class="btn primary" @onclick="OnEndPhase">
+            @(Engine.GetAdvanceButtonVisual() == PhaseAdvanceVisual.ToEvening ? "Sang Evening ▶" : "Sang bước Craft ▶")
+        </button>
     }
 </nav>
 

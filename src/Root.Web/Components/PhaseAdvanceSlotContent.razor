@@ -1,8 +1,11 @@
-@* Nội dung ô nút vuông lớn chuyển pha / hủy hành động DÙNG CHUNG cho toàn bộ các phe (wwwroot/models/common/ui/act_*.png).
-   Giữ luôn cả 4 thẻ <img> trong DOM và bật/tắt bằng class CSS để không bao giờ bị mất trạng thái ảnh khi đổi pha hay bấm Hủy. *@
+@* Nội dung ô nút vuông lớn chuyển pha / chuyển bước / hủy hành động DÙNG CHUNG cho toàn bộ các phe (wwwroot/models/common/ui/act_*.png):
+   - Nếu còn hoạt động khác trong cùng buổi (hoặc hết buổi tối qua lượt tiếp theo) → act_end_turn.png
+   - Nếu là hoạt động cuối trước khi chuyển từ Birdsong sang Daylight → act_to_daylight.png
+   - Nếu là hoạt động cuối trước khi chuyển từ Daylight sang Evening → act_to_evening.png
+   Giữ luôn cả 4 thẻ <img> trong DOM và bật/tắt bằng class CSS để không bao giờ bị mất trạng thái ảnh khi đổi bước. *@
 <span class="cbs-cancel-x" style="@(IsCancel ? "" : "display:none")">✕</span>
 <span class="cbs-skip-icon" style="@(!IsCancel ? "" : "display:none")">
-    @FactionTheme.PhaseAdvanceEmoji(CurrentPhase)<span class="arr">➡</span>
+    @EmojiForVisual<span class="arr">➡</span>
 </span>
 
 <img class="pas-img @(IsCancel ? "is-active-phase" : "is-hidden-phase")"
@@ -10,22 +13,38 @@
      onload="this.dataset.artOk='1';"
      onerror="this.dataset.artErr='1';" />
 
-<img class="pas-img @(!IsCancel && CurrentPhase == TurnPhase.Birdsong ? "is-active-phase" : "is-hidden-phase")"
+<img class="pas-img @(!IsCancel && EffectiveVisual == PhaseAdvanceVisual.ToDaylight ? "is-active-phase" : "is-hidden-phase")"
      src="@FactionTheme.Common.ActToDaylight" alt="Sang Daylight"
      onload="this.dataset.artOk='1';"
      onerror="this.dataset.artErr='1';" />
 
-<img class="pas-img @(!IsCancel && CurrentPhase == TurnPhase.Daylight ? "is-active-phase" : "is-hidden-phase")"
+<img class="pas-img @(!IsCancel && EffectiveVisual == PhaseAdvanceVisual.ToEvening ? "is-active-phase" : "is-hidden-phase")"
      src="@FactionTheme.Common.ActToEvening" alt="Sang Evening"
      onload="this.dataset.artOk='1';"
      onerror="this.dataset.artErr='1';" />
 
-<img class="pas-img @(!IsCancel && CurrentPhase == TurnPhase.Evening ? "is-active-phase" : "is-hidden-phase")"
-     src="@FactionTheme.Common.ActEndTurn" alt="Kết thúc lượt"
+<img class="pas-img @(!IsCancel && EffectiveVisual == PhaseAdvanceVisual.ContinueOrEndTurn ? "is-active-phase" : "is-hidden-phase")"
+     src="@FactionTheme.Common.ActEndTurn" alt="Tiếp tục / Kết thúc lượt"
      onload="this.dataset.artOk='1';"
      onerror="this.dataset.artErr='1';" />
 
 @code {
     [Parameter] public bool IsCancel { get; set; }
     [Parameter] public TurnPhase CurrentPhase { get; set; }
+    [Parameter] public PhaseAdvanceVisual? VisualOverride { get; set; }
+
+    private PhaseAdvanceVisual EffectiveVisual =>
+        VisualOverride ?? CurrentPhase switch
+        {
+            TurnPhase.Birdsong => PhaseAdvanceVisual.ToDaylight,
+            TurnPhase.Daylight => PhaseAdvanceVisual.ToEvening,
+            _ => PhaseAdvanceVisual.ContinueOrEndTurn
+        };
+
+    private string EmojiForVisual => EffectiveVisual switch
+    {
+        PhaseAdvanceVisual.ToDaylight => "☀️",
+        PhaseAdvanceVisual.ToEvening => "🌙",
+        _ => "⏭"
+    };
 }

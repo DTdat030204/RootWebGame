@@ -6548,3 +6548,66 @@ html.has-banner-scroll-art .parchment-scroll-banner::after {
     font-weight: 900;
     cursor: pointer;
 }
+
+/* ============================================================================
+   Giai đoạn Chế tạo (CraftWindow) riêng theo từng tộc:
+   - Các lá bài có thể Craft được trong giai đoạn Craft sẽ nổi nhẹ lên và
+     bọc khung viền trắng models/common/ui/score_current_frame.png
+   - Khay ItemTray (Thằn Lằn...) có bố cục ngang chứa lưới trang bị + nút lớn chuyển bước
+   ============================================================================ */
+.fan-card-slot.craftable-now:not(:hover):not(.selected) {
+    transform: translateX(var(--fan-x)) translateY(calc(var(--fan-lift) - 18px)) rotate(var(--fan-rot));
+    z-index: 36 !important;
+}
+.fan-card.craftable-now {
+    overflow: visible;
+    border-color: rgba(255, 250, 240, 0.96);
+    box-shadow:
+        0 0 0 2.5px rgba(255, 255, 255, 0.92),
+        0 0 18px rgba(255, 248, 224, 0.8),
+        0 12px 26px rgba(0, 0, 0, 0.72);
+}
+.fan-card.craftable-now .fan-art {
+    border-radius: 7px;
+}
+.fan-craftable-frame {
+    position: absolute;
+    inset: -7px;
+    width: calc(100% + 14px);
+    height: calc(100% + 14px);
+    object-fit: fill;
+    pointer-events: none;
+    z-index: 7;
+    filter: drop-shadow(0 0 9px rgba(255, 252, 236, 0.88));
+}
+.fan-craft-now-pill {
+    position: absolute;
+    top: -28px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 8;
+    padding: 3px 9px;
+    border-radius: 999px;
+    border: 1.8px solid #fffdf5;
+    background: linear-gradient(180deg, #3c2915 0%, #1c1208 100%);
+    color: #fff8e4;
+    font: inherit;
+    font-size: .72rem;
+    font-weight: 800;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, .65), 0 0 10px rgba(255, 248, 220, .45);
+    transition: transform .14s ease, background .14s ease;
+}
+.fan-craft-now-pill:hover {
+    transform: translateX(-50%) scale(1.07);
+    background: linear-gradient(180deg, #573b1d 0%, #2b1c0c 100%);
+}
+.item-tray-inner {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.item-grid {
+    cursor: pointer;
+}

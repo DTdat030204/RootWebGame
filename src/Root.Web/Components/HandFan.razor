@@ -2,8 +2,8 @@
 <div class="hand-fan-area">
     @if (CanSeeCards && SelectedCard is Card sel)
     {
-        bool hasCraft = CanInteract && Phase == TurnPhase.Daylight && sel.IsCraftable;
-        bool hasLizardAct = CanInteract && State is LizardState lzCheck && Phase == TurnPhase.Daylight &&
+        bool hasCraft = CanInteract && IsCraftWindow && sel.IsCraftable;
+        bool hasLizardAct = CanInteract && !IsCraftWindow && State is LizardState lzCheck && Phase == TurnPhase.Daylight &&
                             !lzCheck.RevealedCardIds.Contains(sel.Id) &&
                             (sel.Suit == Suit.Bird || (lzCheck.GardensPlaced[sel.Suit] >= 2 && !lzCheck.ScoredSuitsThisTurn.Contains(sel.Suit)));
 
@@ -19,9 +19,10 @@
                 bool itemExhausted = sel.CraftItem is ItemType reqIt &&
                                      ItemSupply is not null &&
                                      ItemSupply.GetValueOrDefault(reqIt, 0) <= 0;
-                <button class="btn tiny @(itemExhausted ? "" : "primary")"
-                        disabled="@itemExhausted"
-                        title="@(itemExhausted ? $"Kho chung đã hết trang bị {sel.CraftItem} — không thể chế tạo thêm!" : "")"
+                bool canCraftRightNow = CraftableNowCardIds?.Contains(sel.Id) == true;
+                <button class="btn tiny @(canCraftRightNow && !itemExhausted ? "primary" : "")"
+                        disabled="@(!canCraftRightNow || itemExhausted)"
+                        title="@(itemExhausted ? $"Kho chung đã hết trang bị {sel.CraftItem} — không thể chế tạo thêm!" : !canCraftRightNow ? "Chưa đủ xưởng chế tạo đúng chất chưa dùng trong lượt này" : "Bấm để chế tạo ngay")"
                         @onclick="() => OnCraftCard.InvokeAsync(sel.Id)">
                     @if (sel.CraftItem is ItemType craftItem)
                     {
@@ -48,7 +49,7 @@
                     }
                 </button>
             }
-            @if (CanInteract && State is LizardState lz && Phase == TurnPhase.Daylight && !lz.RevealedCardIds.Contains(sel.Id))
+            @if (CanInteract && !IsCraftWindow && State is LizardState lz && Phase == TurnPhase.Daylight && !lz.RevealedCardIds.Contains(sel.Id))
             {
                 if (sel.Suit == Suit.Bird)
                 {
@@ -78,12 +79,13 @@
             {
                 var card = Cards[i];
                 bool selected = card.Id == SelectedCardId;
-                <div class="fan-card-slot @(selected ? "selected" : "")"
+                bool isCraftableNow = IsCraftWindow && CanInteract && CraftableNowCardIds?.Contains(card.Id) == true;
+                <div class="fan-card-slot @(selected ? "selected" : "") @(isCraftableNow ? "craftable-now" : "")"
                      style="@FanStyle(i, Cards.Count)"
                      @onclick:stopPropagation="true">
                     <button type="button"
-                            class="fan-card suit-@card.Suit @(selected ? "selected" : "")"
-                            title="@CardTooltip(card)"
+                            class="fan-card suit-@card.Suit @(selected ? "selected" : "") @(isCraftableNow ? "craftable-now" : "")"
+                            title="@CardTooltip(card, isCraftableNow)"
                             @onclick="() => HandleCardClick(card)"
                             @ondblclick="() => InspectCard(card)">
                         <span class="fan-suit-pos">
@@ -96,7 +98,26 @@
                         <span class="fan-name">@card.Name</span>
                         <img class="fan-art" src="@FactionTheme.CardArtUrl(card)" alt="@card.Name"
                              onerror="@FactionTheme.CardArtOnError(card)" />
+                        @* Khi đang ở Giai đoạn Craft của tộc, bọc khung viền trắng score_current_frame.png quanh những lá bài có thể Craft được *@
+                        @if (isCraftableNow)
+                        {
+                            <img class="fan-craftable-frame"
+                                 src="@FactionTheme.Common.ScoreCurrentFrame"
+                                 alt=""
+                                 onload="this.dataset.artOk='1';"
+                                 onerror="this.dataset.artErr='1';this.style.display='none';" />
+                        }
                     </button>
+                    @if (isCraftableNow)
+                    {
+                        <button type="button"
+                                class="fan-craft-now-pill"
+                                title="Rèn ngay #@card.Id @card.Name"
+                                @onclick:stopPropagation="true"
+                                @onclick="() => OnCraftCard.InvokeAsync(card.Id)">
+                            🛠 Craft
+                        </button>
+                    }
                     <button type="button"
                             class="fan-zoom-btn"
                             title="Phóng to xem thông tin #@card.Id @card.Name"
@@ -115,6 +136,8 @@
     [Parameter] public FactionState? State { get; set; }
     [Parameter] public IReadOnlyDictionary<ItemType, int>? ItemSupply { get; set; }
     [Parameter] public TurnPhase Phase { get; set; }
+    [Parameter] public bool IsCraftWindow { get; set; }
+    [Parameter] public IReadOnlySet<int>? CraftableNowCardIds { get; set; }
     [Parameter] public bool CanSeeCards { get; set; } = true;
     [Parameter] public bool CanInteract { get; set; }
     [Parameter] public int? SelectedCardId { get; set; }
@@ -144,13 +167,14 @@
 
     private Task InspectCard(Card card) => OnInspectCard.InvokeAsync(card);
 
-    private static string CardTooltip(Card card)
+    private static string CardTooltip(Card card, bool isCraftableNow = false)
     {
+        string prefix = isCraftableNow ? "✨ CÓ THỂ CRAFT NGAY · " : "";
         string cost = card.EffectiveCraftCostSuits.Count > 0
             ? $" · Cost: [{string.Join(", ", card.EffectiveCraftCostSuits.Select(s => s == Suit.Bird ? "Any" : s.ToString()))}]"
             : "";
         string desc = string.IsNullOrWhiteSpace(card.Description) ? "" : $" — {card.Description}";
-        return $"#{card.Id} {card.Name} ({card.Suit}){cost}{desc}";
+        return $"{prefix}#{card.Id} {card.Name} ({card.Suit}){cost}{desc}";
     }
 
     private static string FanStyle(int i, int n)

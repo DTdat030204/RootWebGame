@@ -320,7 +320,14 @@ public sealed class GameState
 
     public FactionId CurrentTurn { get; set; }
     public TurnPhase CurrentPhase { get; set; } = TurnPhase.Birdsong;
+    public TurnSubStep CurrentSubStep { get; set; } = TurnSubStep.Main;
+    public int CraftsPerformedThisTurn { get; set; }
     public MatchPhase MatchPhase { get; set; } = MatchPhase.InProgress;
+
+    public bool IsInCraftWindow =>
+        ManualPhaseFlow
+            ? CurrentSubStep == TurnSubStep.CraftWindow
+            : CurrentPhase == TurnPhase.Daylight;
 
     /// <summary>
     /// Bật luồng pha thủ công (dùng cho giao diện chơi thật):
@@ -438,6 +445,7 @@ public sealed class GameState
             Mix(RoundNumber);
             Mix((int)CurrentTurn);
             Mix((int)CurrentPhase);
+            Mix((int)CurrentSubStep);
 
             Mix(Deck.Count);
             foreach (var c in Deck) Mix(c.Id);

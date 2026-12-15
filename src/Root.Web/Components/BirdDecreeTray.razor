@@ -2,7 +2,7 @@
    4 con dấu tròn trên 4 ô chữ nhật màu da + các icon chất bài xếp đè lên nhau (gạch chéo trắng khi đã đi xong) + 1 ô vuông lớn *@
 <div class="bird-tray-wrap">
     @* Khung phụ chọn phe địch khi đang giải quyết cột Battle và có nhiều phe địch *@
-    @if (CanControl && IsMyTurn && Phase == TurnPhase.Daylight && !Eyrie.DecreeCompleted && Eyrie.CursorColumn == DecreeColumn.Battle && EnemyFactions.Count > 1)
+    @if (CanControl && IsMyTurn && Phase == TurnPhase.Daylight && !Engine.State.IsInCraftWindow && !Eyrie.DecreeCompleted && Eyrie.CursorColumn == DecreeColumn.Battle && EnemyFactions.Count > 1)
     {
         <div class="bird-subpanel">
             <div class="csp-row">
@@ -34,7 +34,7 @@
             {
                 var column = col;
                 var cards = Eyrie.Decree[column];
-                bool isActiveCol = IsMyTurn && Phase == TurnPhase.Daylight && !Eyrie.DecreeCompleted && Eyrie.CursorColumn == column;
+                bool isActiveCol = IsMyTurn && Phase == TurnPhase.Daylight && !Engine.State.IsInCraftWindow && !Eyrie.DecreeCompleted && Eyrie.CursorColumn == column;
                 bool canDropInMini = CanControl && IsMyTurn && Phase == TurnPhase.Birdsong && CanAddSelectedToBirdsong;
 
                 <div class="bdt-col @(isActiveCol ? "active-col" : "") @(canDropInMini ? "droppable" : "")"
@@ -74,7 +74,9 @@
                 title="@BigSlotTooltip"
                 @onclick="OnBigSlotClicked"
                 @onclick:stopPropagation="true">
-            <PhaseAdvanceSlotContent IsCancel="IsCancelState" CurrentPhase="Engine.CurrentPhase" />
+            <PhaseAdvanceSlotContent IsCancel="IsCancelState"
+                                     CurrentPhase="Engine.CurrentPhase"
+                                     VisualOverride="Engine.GetAdvanceButtonVisual()" />
         </button>
     </div>
     </div>
@@ -143,6 +145,8 @@
                     : "Cần đưa ít nhất 1 lá bài vào Decree trước khi sang Daylight";
             if (Phase == TurnPhase.Evening)
                 return "Kết thúc lượt: Chuyển lượt sang phe kế tiếp";
+            if (Engine.State.IsInCraftWindow)
+                return Engine.GetAdvanceButtonTooltip();
             return Eyrie.DecreeCompleted
                 ? "Sang Evening: Hoàn tất Sắc lệnh, nhận điểm Roost & rút bài"
                 : "Bỏ qua phần Sắc lệnh còn lại (Cảnh báo: sẽ kích hoạt Vỡ trận TURMOIL!)";

@@ -123,9 +123,11 @@
             <button type="button"
                     class="cat-big-slot @(IsCancelState ? "cancel-mode" : "end-mode")"
                     disabled="@(!CanAdvance)"
-                    title="@(IsCancelState ? "Hủy hành động đang chọn" : FactionTheme.PhaseAdvanceAlt(Engine.CurrentPhase))"
+                    title="@(IsCancelState ? "Hủy hành động đang chọn" : Engine.GetAdvanceButtonTooltip())"
                     @onclick="OnBigSlotClicked">
-                <PhaseAdvanceSlotContent IsCancel="IsCancelState" CurrentPhase="Engine.CurrentPhase" />
+                <PhaseAdvanceSlotContent IsCancel="IsCancelState"
+                                         CurrentPhase="Engine.CurrentPhase"
+                                         VisualOverride="Engine.GetAdvanceButtonVisual()" />
             </button>
         </div>
     </div>
@@ -150,7 +152,7 @@
         Engine.CurrentTurn == FactionId.LordOfTheHundreds &&
         !Engine.State.IsGameOver;
 
-    private bool CanActDaylight => CanAdvance && Engine.CurrentPhase == TurnPhase.Daylight;
+    private bool CanActDaylight => CanAdvance && Engine.CurrentPhase == TurnPhase.Daylight && !Engine.State.IsInCraftWindow;
     private bool CanActEvening => CanAdvance && Engine.CurrentPhase == TurnPhase.Evening;
 
     private int TotalActionsRemaining => Hundreds.CommandActionsRemaining + Hundreds.WarlordActionsRemaining;

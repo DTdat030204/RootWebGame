@@ -11,6 +11,45 @@ namespace Root.Core.Rules;
 /// </summary>
 public static class CraftResolver
 {
+    /// <summary>
+    /// Thời điểm Giai đoạn Craft riêng của từng tộc theo luật Root:
+    /// - Quạ (Corvid Conspiracy): Birdsong (hoạt động cuối trước khi chuyển sang Daylight → nút act_to_daylight)
+    /// - Mèo (Marquise de Cat), Chim (Eyrie Dynasties), Chuột Đỏ (Lord of the Hundreds): Đầu Daylight trước các hành động trong ngày (→ nút act_end_turn)
+    /// - Chuột Chũi (Underground Duchy), Thằn Lằn (Lizard Cult): Cuối Daylight sau các hành động trong ngày, ngay trước khi chuyển sang Evening (→ nút act_to_evening)
+    /// </summary>
+    public static (TurnPhase Phase, bool AtStartOfPhase) GetFactionCraftSchedule(FactionId faction) => faction switch
+    {
+        FactionId.CorvidConspiracy => (TurnPhase.Birdsong, true),
+        FactionId.MarquiseCat => (TurnPhase.Daylight, true),
+        FactionId.EyrieDynasty => (TurnPhase.Daylight, true),
+        FactionId.LordOfTheHundreds => (TurnPhase.Daylight, true),
+        FactionId.UndergroundDuchy => (TurnPhase.Daylight, false),
+        FactionId.LizardCult => (TurnPhase.Daylight, false),
+        _ => (TurnPhase.Daylight, true)
+    };
+
+    public static string GetCraftPiecesLabel(FactionId faction) => faction switch
+    {
+        FactionId.MarquiseCat => "xưởng Workshop",
+        FactionId.EyrieDynasty => "tổ Roost",
+        FactionId.UndergroundDuchy => "Citadel / Market",
+        FactionId.LordOfTheHundreds => "Stronghold / token Mob",
+        FactionId.CorvidConspiracy => "token Plot",
+        FactionId.LizardCult => "khu vườn Garden (khớp Outcast)",
+        _ => "xưởng chế tạo"
+    };
+
+    public static IReadOnlyList<int> GetCraftableCardIdsNow(GameEngine engine, FactionId faction)
+    {
+        if (!engine.State.Factions.TryGetValue(faction, out var fs) || fs.Hand.Count == 0)
+            return Array.Empty<int>();
+
+        return fs.Hand
+            .Where(card => CanCraft(engine, faction, card))
+            .Select(card => card.Id)
+            .ToList();
+    }
+
     public static int CountCraftingPieces(GameState state, Clearing clearing, FactionId faction) => faction switch
     {
         FactionId.MarquiseCat => clearing.Buildings.Count(b => b.Owner == faction && b.Type == BuildingType.Workshop),
@@ -37,6 +76,9 @@ public static class CraftResolver
         bool takePointsInsteadOfHoard = false)
     {
         var state = engine.State;
+        if (state.ManualPhaseFlow && state.CurrentSubStep != TurnSubStep.CraftWindow)
+            return ActionResult.Fail("Hiện không phải giai đoạn Chế tạo (Craft) của phe bạn.");
+
         var fs = state.Factions[faction];
         var card = fs.Hand.FirstOrDefault(c => c.Id == cardId);
         if (card is null) return ActionResult.Fail("Lá bài không có trên tay.");
@@ -64,6 +106,7 @@ public static class CraftResolver
         }
 
         fs.Hand.Remove(card);
+        state.CraftsPerformedThisTurn++;
         if (fs is DuchyState ds) ds.RevealedCardIds.Remove(card.Id);
         if (fs is LizardState ls) ls.RevealedCardIds.Remove(card.Id);
 
@@ -277,6 +320,9 @@ public static class CraftResolver
     {
         allocatedClearings = new List<int>();
         var state = engine.State;
+        if (state.ManualPhaseFlow && state.CurrentSubStep != TurnSubStep.CraftWindow)
+            return ActionResult.Fail("Hiện không phải giai đoạn Chế tạo (Craft) của phe bạn.");
+
         var fs = state.Factions[faction];
 
         if (!card.IsCraftable)

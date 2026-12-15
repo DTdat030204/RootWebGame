@@ -157,7 +157,7 @@
                             @onclick="() => OnInspectCard.InvokeAsync(card)">
                         🔍
                     </button>
-                    @if (CanInteractActive && Phase == TurnPhase.Daylight && card.IsCraftable)
+                    @if (CanInteractActive && IsCraftWindow && card.IsCraftable)
                     {
                         bool exhausted = card.CraftItem is ItemType reqIt &&
                                          ItemSupply is not null &&
@@ -169,7 +169,7 @@
                             @(exhausted ? "🚫Hết" : $"🛠{(card.CraftItem?.ToString() ?? "Craft")}")
                         </button>
                     }
-                    @if (CanInteractActive && State is LizardState lz && Phase == TurnPhase.Daylight && !lz.RevealedCardIds.Contains(card.Id))
+                    @if (CanInteractActive && !IsCraftWindow && State is LizardState lz && Phase == TurnPhase.Daylight && !lz.RevealedCardIds.Contains(card.Id))
                     {
                         if (card.Suit == Suit.Bird)
                         {
@@ -203,6 +203,7 @@
     [Parameter] public bool CanPeekHand { get; set; }
     [Parameter] public int BurrowWarriors { get; set; }
     [Parameter] public bool IsActive { get; set; }
+    [Parameter] public bool IsCraftWindow { get; set; }
     [Parameter] public TurnPhase Phase { get; set; }
     [Parameter] public EventCallback<int?> SelectedCardChanged { get; set; }
     [Parameter] public EventCallback<(int CardId, DecreeColumn Column)> OnAddToDecree { get; set; }

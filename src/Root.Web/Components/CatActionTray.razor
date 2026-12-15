@@ -178,12 +178,14 @@
             </button>
         </div>
 
-        @* Ô vuông lớn thứ 7 bên phải: Hủy hành động (dấu đỏ X) hoặc Chuyển pha (Birdsong→Daylight / Daylight→Night) *@
+        @* Ô vuông lớn thứ 7 bên phải: Hủy hành động (dấu đỏ X) hoặc Chuyển bước / Chuyển pha *@
         <button class="cat-big-slot @(IsCancelState ? "cancel-mode" : "end-mode")"
                 disabled="@(!CanAdvance)"
-                title="@(IsCancelState ? "Hủy hành động đang chọn" : FactionTheme.PhaseAdvanceAlt(Engine.CurrentPhase))"
+                title="@(IsCancelState ? "Hủy hành động đang chọn" : Engine.GetAdvanceButtonTooltip())"
                 @onclick="OnBigSlotClicked">
-            <PhaseAdvanceSlotContent IsCancel="IsCancelState" CurrentPhase="Engine.CurrentPhase" />
+            <PhaseAdvanceSlotContent IsCancel="IsCancelState"
+                                     CurrentPhase="Engine.CurrentPhase"
+                                     VisualOverride="Engine.GetAdvanceButtonVisual()" />
         </button>
     </div>
     </div>
@@ -219,7 +221,8 @@
 
     private bool CanAct =>
         CanAdvance &&
-        Engine.CurrentPhase == TurnPhase.Daylight;
+        Engine.CurrentPhase == TurnPhase.Daylight &&
+        !Engine.State.IsInCraftWindow;
 
     /// <summary>Được bấm nút lớn chuyển pha ở mọi pha (Birdsong → Daylight → Evening → Kết thúc lượt).</summary>
     private bool CanAdvance =>
