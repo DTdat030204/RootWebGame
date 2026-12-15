@@ -479,13 +479,19 @@ export function highlight(selected, targets) {
 export function spawnBoardPopups(popups) {
     if (!ctx || !ctx.popupLayer || !Array.isArray(popups) || popups.length === 0) return;
     const now = performance.now();
+    const sawmillCursor = new Map();
     popups.forEach((p, idx) => {
         const c = ctx.clearings.get(p.clearingId);
         if (!c) return;
 
         let worldPos;
-        if (p.onSawmill && c.lastSawmillPos) {
-            worldPos = c.lastSawmillPos.clone().add(new THREE.Vector3(0, 0.72, 0));
+        if (p.onSawmill && c.sawmillPositions && c.sawmillPositions.length > 0) {
+            const sIdx = sawmillCursor.get(p.clearingId) || 0;
+            sawmillCursor.set(p.clearingId, sIdx + 1);
+            const basePos = c.sawmillPositions[sIdx % c.sawmillPositions.length];
+            worldPos = basePos.clone().add(new THREE.Vector3(0, 0.95, 0));
+        } else if (p.onSawmill && c.lastSawmillPos) {
+            worldPos = c.lastSawmillPos.clone().add(new THREE.Vector3(0, 0.95, 0));
         } else {
             worldPos = c.pos.clone().add(new THREE.Vector3(0, 1.15, 0));
         }
@@ -1909,10 +1915,14 @@ function placePieces(c, cs) {
 
     // Công trình trên ô xây
     c.lastSawmillPos = null;
+    c.sawmillPositions = [];
     cs.buildings.forEach((b, i) => {
         const m = makeBuilding(b);
         m.position.copy(c.pos).add(slotOffset(i, c.slots)).setY(baseY + 0.008);
-        if (b.type === 'Sawmill') c.lastSawmillPos = m.position.clone();
+        if (b.type === 'Sawmill') {
+            c.lastSawmillPos = m.position.clone();
+            c.sawmillPositions.push(m.position.clone());
+        }
         c.pieces.add(m);
     });
 

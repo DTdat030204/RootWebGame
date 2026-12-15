@@ -34,7 +34,6 @@ public sealed class MarquiseCatLogic : IFactionLogic
     {
         var cat = engine.State.Marquise;
         int produced = 0;
-        var perClearing = new Dictionary<int, int>();
         foreach (var c in engine.Board.Clearings)
             foreach (var _ in c.Buildings.Where(b => b.Owner == Id && b.Type == BuildingType.Sawmill))
             {
@@ -42,19 +41,15 @@ public sealed class MarquiseCatLogic : IFactionLogic
                 c.Tokens.Add(new Token(Id, TokenType.Wood));
                 cat.WoodSupply--;
                 produced++;
-                perClearing[c.Id] = perClearing.GetValueOrDefault(c.Id, 0) + 1;
+                engine.State.RecordFeedbackPopup(
+                    FeedbackPopupKind.WoodProduced,
+                    Id,
+                    1,
+                    $"Sawmill sản xuất +1 Gỗ tại Bãi #{c.Id}",
+                    clearingId: c.Id,
+                    onSawmill: true);
+                engine.PublishEvent(new WoodProducedEvent(Id, c.Id, 1, "Sawmill"));
             }
-        foreach (var (cid, amt) in perClearing)
-        {
-            engine.State.RecordFeedbackPopup(
-                FeedbackPopupKind.WoodProduced,
-                Id,
-                amt,
-                $"Sawmill sản xuất +{amt} Gỗ tại Bãi #{cid}",
-                clearingId: cid,
-                onSawmill: true);
-            engine.PublishEvent(new WoodProducedEvent(Id, cid, amt, "Sawmill"));
-        }
         if (produced > 0) engine.AddLog($"Mèo: Sawmill sản xuất +{produced} gỗ.");
         return true; // Birdsong của Mèo hoàn toàn tự động.
     }
