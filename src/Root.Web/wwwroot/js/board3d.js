@@ -1970,25 +1970,9 @@ function placePieces(c, cs) {
     // Token Keep (Mèo)
     if (cs.keep) {
         const customKeep = ctx.tokenTemplates.get('Keep');
-        if (customKeep) {
-            const keep = customKeep.clone(true);
-            keep.position.copy(c.pos).add(new THREE.Vector3(-0.94, baseY, -0.12));
-            c.pieces.add(keep);
-        } else {
-            const keep = new THREE.Group();
-            const tower = new THREE.Mesh(
-                new THREE.CylinderGeometry(0.2, 0.24, 0.58, 8),
-                new THREE.MeshStandardMaterial({ color: 0x9e9e9e }));
-            tower.position.y = 0.29;
-            const roof = new THREE.Mesh(
-                new THREE.ConeGeometry(0.28, 0.28, 8),
-                new THREE.MeshStandardMaterial({ color: FACTION_COLORS.MarquiseCat }));
-            roof.position.y = 0.72;
-            tower.castShadow = roof.castShadow = true;
-            keep.add(tower, roof);
-            keep.position.copy(c.pos).add(new THREE.Vector3(-0.94, baseY, -0.12));
-            c.pieces.add(keep);
-        }
+        const keep = customKeep ? customKeep.clone(true) : makeMarquiseKeep();
+        keep.position.copy(c.pos).add(new THREE.Vector3(-0.92, baseY, -0.10));
+        c.pieces.add(keep);
     }
 
     // Token Tunnel (Chuột Chũi)
@@ -2073,11 +2057,9 @@ function addWarriors(c, count, faction, xOffset, zOffset, baseY) {
         ));
         c.pieces.add(m);
     }
-    if (count > 1) {
-        const label = makeLabel(`×${count}`, FACTION_COLORS[faction], 0.5);
-        label.position.copy(c.pos).add(new THREE.Vector3(xOffset, baseY + 0.92, zOffset));
-        c.pieces.add(label);
-    }
+    const label = makeLabel(`×${count}`, FACTION_COLORS[faction], 0.5);
+    label.position.copy(c.pos).add(new THREE.Vector3(xOffset, baseY + 0.92, zOffset));
+    c.pieces.add(label);
 }
 
 function makeWarrior(faction, index = 0, clearingId = 0) {
@@ -2147,6 +2129,84 @@ function makeWarlord() {
     badge.position.y = 0.72;
     g.add(badge);
     return g;
+}
+
+function makeMarquiseKeep() {
+    const keep = new THREE.Group();
+
+    const stoneDarkMat = new THREE.MeshStandardMaterial({ color: 0x7b746b, roughness: 0.92, flatShading: true });
+    const stoneWallMat = new THREE.MeshStandardMaterial({ color: 0xb7aea0, roughness: 0.88, flatShading: true });
+    const plasterMat = new THREE.MeshStandardMaterial({ color: 0xdfd2ba, roughness: 0.86, flatShading: true });
+    const woodMat = new THREE.MeshStandardMaterial({ color: 0x5c361d, roughness: 0.9, flatShading: true });
+    const doorMat = new THREE.MeshStandardMaterial({ color: 0x3e2211, roughness: 0.92, flatShading: true });
+    const roofMat = new THREE.MeshStandardMaterial({ color: 0xd96524, roughness: 0.72, flatShading: true });
+    const roofDarkMat = new THREE.MeshStandardMaterial({ color: 0xa64414, roughness: 0.78, flatShading: true });
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xf2c14e, roughness: 0.42, metalness: 0.35, flatShading: true });
+
+    const addPart = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => {
+        const m = new THREE.Mesh(geo, mat);
+        m.position.set(x, y, z);
+        if (rx) m.rotation.x = rx;
+        if (ry) m.rotation.y = ry;
+        if (rz) m.rotation.z = rz;
+        m.castShadow = true;
+        m.receiveShadow = true;
+        keep.add(m);
+        return m;
+    };
+
+    // 1. Nền đá vững chắc
+    addPart(new THREE.BoxGeometry(0.66, 0.07, 0.60), stoneDarkMat, 0, 0.035, 0);
+
+    // 2. Tường thành bao quanh & răng cưa (battlements)
+    addPart(new THREE.BoxGeometry(0.52, 0.25, 0.46), stoneWallMat, 0, 0.19, 0);
+    const merlonGeo = new THREE.BoxGeometry(0.075, 0.065, 0.065);
+    const merlonPositions = [
+        [-0.14, 0.21], [0.14, 0.21],
+        [-0.14, -0.21], [0, -0.21], [0.14, -0.21],
+        [-0.24, -0.08], [-0.24, 0.08],
+        [0.24, -0.08], [0.24, 0.08]
+    ];
+    for (const [mx, mz] of merlonPositions) {
+        addPart(merlonGeo, stoneWallMat, mx, 0.345, mz);
+    }
+
+    // 3. 4 tháp canh góc có mái nhọn cam đặc trưng của tộc Mèo
+    const turretGeo = new THREE.CylinderGeometry(0.078, 0.092, 0.38, 6);
+    const turretTrimGeo = new THREE.CylinderGeometry(0.096, 0.086, 0.04, 6);
+    const turretRoofGeo = new THREE.ConeGeometry(0.11, 0.16, 6);
+    const corners = [
+        [-0.24, -0.20], [0.24, -0.20],
+        [-0.24, 0.20], [0.24, 0.20]
+    ];
+    for (const [cx, cz] of corners) {
+        addPart(turretGeo, stoneWallMat, cx, 0.26, cz);
+        addPart(turretTrimGeo, woodMat, cx, 0.45, cz);
+        addPart(turretRoofGeo, roofDarkMat, cx, 0.55, cz);
+    }
+
+    // 4. Tháp chính (Donjon) ở trung tâm với tầng trên khung gỗ + mái dốc lớn
+    addPart(new THREE.BoxGeometry(0.26, 0.40, 0.26), stoneWallMat, 0, 0.36, -0.01);
+    addPart(new THREE.BoxGeometry(0.28, 0.15, 0.28), plasterMat, 0, 0.61, -0.01);
+    // Dầm gỗ trang trí quanh tầng trên
+    addPart(new THREE.BoxGeometry(0.295, 0.032, 0.295), woodMat, 0, 0.54, -0.01);
+    addPart(new THREE.BoxGeometry(0.295, 0.032, 0.295), woodMat, 0, 0.68, -0.01);
+    // Mái chóp chính màu cam Marquise
+    addPart(new THREE.ConeGeometry(0.24, 0.28, 4), roofMat, 0, 0.83, -0.01, 0, Math.PI / 4, 0);
+
+    // 5. Cột cờ vàng + lá cờ cam tung bay trên đỉnh lâu đài
+    addPart(new THREE.CylinderGeometry(0.012, 0.014, 0.22, 6), goldMat, 0, 1.05, -0.01);
+    addPart(new THREE.SphereGeometry(0.022, 6, 5), goldMat, 0, 1.16, -0.01);
+    addPart(new THREE.BoxGeometry(0.13, 0.065, 0.014), roofMat, 0.068, 1.10, -0.01, 0, 0.15, 0);
+
+    // 6. Cổng thành phía trước (mặt Nam) kèm khung gỗ, cửa đôi & khiên huy hiệu Mèo
+    addPart(new THREE.BoxGeometry(0.16, 0.20, 0.06), woodMat, 0, 0.165, 0.225);
+    addPart(new THREE.BoxGeometry(0.11, 0.155, 0.07), doorMat, 0, 0.145, 0.23);
+    addPart(new THREE.CylinderGeometry(0.042, 0.042, 0.025, 6), goldMat, 0, 0.30, 0.242, Math.PI / 2, 0, 0);
+    addPart(new THREE.CylinderGeometry(0.028, 0.028, 0.03, 6), roofMat, 0, 0.30, 0.246, Math.PI / 2, 0, 0);
+
+    keep.scale.setScalar(1.06);
+    return keep;
 }
 
 function makeBuilding(b) {
