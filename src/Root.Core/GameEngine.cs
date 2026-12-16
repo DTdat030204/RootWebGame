@@ -751,6 +751,7 @@ public class GameEngine
         string toName = to.IsBurrow ? "Burrow" : toId.ToString();
         string warlordNote = moveWarlord ? " (kèm Warlord)" : "";
         AddLog($"{faction}: di chuyển {count} quân{warlordNote} {fromName} → {toName}.");
+        State.RecordMoveAnimation(faction, fromId, toId, count, moveWarlord);
         PublishEvent(new MovedEvent(faction, fromId, toId, count, moveWarlord));
     }
 

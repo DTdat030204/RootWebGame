@@ -702,6 +702,7 @@
     private int _seenPriceOfFailureCount;
     private int _dismissedCombatId;
     private int _lastFeedbackPopupSeq;
+    private int _lastMoveAnimSeq;
     private int _toastSyncedPopupSeq;
     private int _lastSeenLogCount;
     private int _bannerAnnounceSeq;
@@ -811,6 +812,8 @@
         if (Engine is null) return;
         await Three.RenderStateAsync(ViewMapper.ToSnapshot(Engine.State, CanLocalViewerSeeHiddenPlots));
         await Three.HighlightAsync(_selected, Targets());
+        int? combatCid = ActiveCombat is { Stage: not CombatStage.Resolved } ac ? ac.ClearingId : null;
+        await Three.SetCombatClearingAsync(combatCid);
         await FlushPendingBoardPopupsAsync();
     }
 
@@ -837,6 +840,18 @@
 
         if (boardPopups.Count > 0)
             await Three.SpawnBoardPopupsAsync(boardPopups);
+
+        var pendingMoves = Engine.State.RecentMoveAnimations
+            .Where(m => m.Sequence > _lastMoveAnimSeq)
+            .OrderBy(m => m.Sequence)
+            .ToList();
+
+        if (pendingMoves.Count > 0)
+        {
+            _lastMoveAnimSeq = pendingMoves[^1].Sequence;
+            await Three.AnimateMovesAsync(pendingMoves.Select(m =>
+                new BoardMoveAnimView(m.Faction.ToString(), m.FromId, m.ToId, m.Count)));
+        }
     }
 
     private void ProcessFeedbackNotifications()
@@ -2163,6 +2178,7 @@
                 _seenPriceOfFailureCount = 0;
                 _dismissedCombatId = 0;
                 _lastFeedbackPopupSeq = 0;
+                _lastMoveAnimSeq = 0;
                 _toastSyncedPopupSeq = 0;
                 _lastSeenLogCount = Engine.State.Log.Count;
                 _hudVpPopup = null;

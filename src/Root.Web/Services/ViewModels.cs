@@ -51,6 +51,12 @@ public sealed record BoardPopupView(
     int ClearingId,
     bool OnSawmill);
 
+public sealed record BoardMoveAnimView(
+    string Faction,
+    int FromId,
+    int ToId,
+    int Count);
+
 public static class ViewMapper
 {
     public static MapView ToView(IEnumerable<Clearing> clearings, Clearing burrow) => new(

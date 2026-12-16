@@ -43,6 +43,14 @@ public sealed record PendingFieldHospitalPrompt(
     int WarriorsRemoved,
     int KeepClearingId);
 
+public sealed record MoveAnimationEntry(
+    int Sequence,
+    FactionId Faction,
+    int FromId,
+    int ToId,
+    int Count,
+    bool IncludedWarlord);
+
 /// <summary>Trạng thái chung của mọi phe.</summary>
 public abstract class FactionState
 {
@@ -372,6 +380,17 @@ public sealed class GameState
     /// <summary>Lời nhắc Bệnh viện dã chiến (Field Hospitals) khi Mèo mất quân ở 1 ô đất và có bài khớp chất để cứu quân về Keep.</summary>
     public int FieldHospitalSequence { get; set; }
     public PendingFieldHospitalPrompt? PendingFieldHospital { get; set; }
+
+    /// <summary>Hàng đợi hiệu ứng di chuyển quân trên bản đồ 3D.</summary>
+    public int MoveAnimationSequence { get; set; }
+    public List<MoveAnimationEntry> RecentMoveAnimations { get; } = new();
+
+    public void RecordMoveAnimation(FactionId faction, int fromId, int toId, int count, bool includedWarlord)
+    {
+        RecentMoveAnimations.Add(new MoveAnimationEntry(++MoveAnimationSequence, faction, fromId, toId, count, includedWarlord));
+        if (RecentMoveAnimations.Count > 12)
+            RecentMoveAnimations.RemoveAt(0);
+    }
 
     /// <summary>Bộ đếm tăng dần và thông tin lá bài / Bộ trưởng vừa được dùng công khai để mọi client hiện nổi ~2 giây.</summary>
     public int PublicRevealSequence { get; set; }

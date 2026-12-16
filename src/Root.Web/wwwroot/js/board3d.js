@@ -270,6 +270,8 @@ export async function initBoard(host, map, dotnetRef) {
         renderer, scene, camera, controls, host, dotnetRef,
         popupLayer,
         activePopups: [],
+        moveAnimations: [],
+        combatFx: null,
         hemiLight, sun, rimLight,
         waterMaterials: [],
         atmosphere: {
@@ -349,7 +351,6 @@ export async function initBoard(host, map, dotnetRef) {
 
         const id = pick(e, raycaster, pointer);
         if (id !== null) {
-            focusClearing(id);
             const dotnet = ctx.dotnetRef;
             // Đợi sự kiện click/tap hoàn tất rồi mới mở modal C# để tránh touchpad click đóng nhầm modal vừa mở
             setTimeout(() => {
@@ -357,9 +358,6 @@ export async function initBoard(host, map, dotnetRef) {
                     dotnet.invokeMethodAsync('OnClearingClicked', id);
                 }
             }, 0);
-        } else {
-            // Click vào khoảng rừng trống bên ngoài ô → thu mượt camera về góc nhìn toàn cảnh
-            resetCameraOverview();
         }
     };
     const onWheel = () => cancelAutoCam();
@@ -405,6 +403,8 @@ export async function initBoard(host, map, dotnetRef) {
         updateRiverAndWildlife(dt, now * 0.001);
         updateStrategyCamera(dt);
         updateWorkshopSmoke(now * 0.001);
+        updateMoveAnimations(now);
+        updateCombatEffect(dt, now * 0.001);
         updateFloatingPopups(now);
         renderer.render(scene, camera);
     };
@@ -572,11 +572,153 @@ function updateFloatingPopups(now) {
     }
 }
 
+export function animateMoves(moves) {
+    if (!ctx || !Array.isArray(moves) || moves.length === 0) return;
+    const now = performance.now();
+    for (const mv of moves) {
+        const fromC = ctx.clearings.get(mv.fromId);
+        const toC = ctx.clearings.get(mv.toId);
+        if (!fromC || !toC) continue;
+
+        const shown = Math.min(Math.max(1, mv.count || 1), 4);
+        const group = new THREE.Group();
+        for (let i = 0; i < shown; i++) {
+            const w = makeWarrior(mv.faction, i, mv.fromId);
+            const col = i % 2;
+            const row = Math.floor(i / 2);
+            const ox = shown === 1 ? 0 : (col - 0.5) * 0.34;
+            const oz = shown <= 2 ? 0 : (row - 0.5) * 0.30;
+            w.position.set(ox, 0, oz);
+            group.add(w);
+        }
+        group.position.copy(fromC.pos).setY(0.05);
+        ctx.scene.add(group);
+        ctx.moveAnimations.push({
+            group,
+            fromPos: fromC.pos.clone(),
+            toPos: toC.pos.clone(),
+            startTime: now,
+            durationMs: 760
+        });
+    }
+}
+
+function updateMoveAnimations(now) {
+    if (!ctx || !ctx.moveAnimations || ctx.moveAnimations.length === 0) return;
+    for (let i = ctx.moveAnimations.length - 1; i >= 0; i--) {
+        const anim = ctx.moveAnimations[i];
+        const t = Math.min(1, (now - anim.startTime) / anim.durationMs);
+        if (t >= 1) {
+            ctx.scene.remove(anim.group);
+            ctx.moveAnimations.splice(i, 1);
+            continue;
+        }
+        const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+        anim.group.position.lerpVectors(anim.fromPos, anim.toPos, ease);
+        anim.group.position.y = 0.05 + Math.abs(Math.sin(t * Math.PI * 3)) * 0.28;
+    }
+}
+
+export function setCombatClearing(clearingId) {
+    if (!ctx) return;
+    if (clearingId == null) {
+        if (ctx.combatFx) {
+            ctx.scene.remove(ctx.combatFx.group);
+            ctx.combatFx = null;
+        }
+        return;
+    }
+    if (ctx.combatFx && ctx.combatFx.clearingId === clearingId) return;
+    if (ctx.combatFx) {
+        ctx.scene.remove(ctx.combatFx.group);
+        ctx.combatFx = null;
+    }
+    const c = ctx.clearings.get(clearingId);
+    if (!c) return;
+
+    const group = new THREE.Group();
+    group.position.copy(c.pos).setY(0.04);
+
+    const puffs = [];
+    const puffMat = new THREE.MeshStandardMaterial({
+        color: 0xe6d5b8,
+        roughness: 0.95,
+        transparent: true,
+        opacity: 0.82,
+        flatShading: true
+    });
+    const puffGeo = new THREE.DodecahedronGeometry(0.42, 0);
+    for (let i = 0; i < 10; i++) {
+        const m = new THREE.Mesh(puffGeo, puffMat.clone());
+        const angle = (i / 10) * Math.PI * 2;
+        const rad = 0.45 + (i % 3) * 0.32;
+        m.position.set(Math.cos(angle) * rad, 0.34 + (i % 2) * 0.22, Math.sin(angle) * rad);
+        m.userData = { angle, rad, speed: 2.4 + (i % 3) * 0.6, phase: i * 0.63 };
+        group.add(m);
+        puffs.push(m);
+    }
+
+    const stars = [];
+    const starGeo = new THREE.OctahedronGeometry(0.14, 0);
+    const starColors = [0xffd54f, 0xfff59d, 0xffab40];
+    for (let s = 0; s < 8; s++) {
+        const sMat = new THREE.MeshStandardMaterial({
+            color: starColors[s % starColors.length],
+            emissive: 0xffa000,
+            emissiveIntensity: 0.65,
+            roughness: 0.35,
+            transparent: true,
+            opacity: 0.95,
+            flatShading: true
+        });
+        const star = new THREE.Mesh(starGeo, sMat);
+        const angle = (s / 8) * Math.PI * 2;
+        star.userData = { angle, phase: s * 0.125 };
+        group.add(star);
+        stars.push(star);
+    }
+
+    ctx.scene.add(group);
+    ctx.combatFx = { clearingId, group, puffs, stars };
+}
+
+function updateCombatEffect(dt, t) {
+    if (!ctx || !ctx.combatFx) return;
+    const fx = ctx.combatFx;
+    for (const p of fx.puffs) {
+        const d = p.userData;
+        const a = d.angle + t * d.speed;
+        const r = d.rad + Math.sin(t * 4.5 + d.phase) * 0.18;
+        p.position.x = Math.cos(a) * r;
+        p.position.z = Math.sin(a) * r;
+        p.position.y = 0.34 + Math.abs(Math.sin(t * 3.8 + d.phase)) * 0.34;
+        p.rotation.y += dt * 2.5;
+        p.scale.setScalar(0.85 + Math.sin(t * 5 + d.phase) * 0.28);
+    }
+    for (const st of fx.stars) {
+        const d = st.userData;
+        const cycle = (t * 1.15 + d.phase) % 1;
+        const r = 0.25 + cycle * 1.35;
+        st.position.x = Math.cos(d.angle + t * 0.8) * r;
+        st.position.z = Math.sin(d.angle + t * 0.8) * r;
+        st.position.y = 0.35 + Math.sin(cycle * Math.PI) * 1.10;
+        st.rotation.y += dt * 6;
+        st.rotation.x += dt * 4;
+        st.scale.setScalar(0.65 + Math.sin(cycle * Math.PI) * 0.65);
+        st.material.opacity = 1 - cycle * 0.85;
+    }
+}
+
 export function disposeBoard() {
     if (!ctx) return;
     cancelAnimationFrame(ctx.frame);
     ctx.popupLayer?.remove?.();
     ctx.activePopups = [];
+    if (ctx.combatFx) {
+        ctx.scene.remove(ctx.combatFx.group);
+        ctx.combatFx = null;
+    }
+    ctx.moveAnimations = [];
     ctx.disposers.forEach(d => d());
     ctx.controls.dispose();
     for (const variants of ctx.factionTemplates.values()) {
