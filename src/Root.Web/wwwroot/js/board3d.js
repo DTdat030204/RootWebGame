@@ -404,6 +404,7 @@ export async function initBoard(host, map, dotnetRef) {
         updateAtmosphere(dt, now * 0.001);
         updateRiverAndWildlife(dt, now * 0.001);
         updateStrategyCamera(dt);
+        updateWorkshopSmoke(now * 0.001);
         updateFloatingPopups(now);
         renderer.render(scene, camera);
     };
@@ -445,6 +446,7 @@ export function updateState(snapshot) {
         setBoardPhase(snapshot.phase);
     }
     clearGroup(ctx.tunnelLinks);
+    ctx.smokePuffs = [];
     const burrow = ctx.clearings.get(0);
 
     for (const cs of snapshot.clearings) {
@@ -1935,6 +1937,9 @@ function placePieces(c, cs) {
             c.lastSawmillPos = m.position.clone();
             c.sawmillPositions.push(m.position.clone());
         }
+        if (m.userData.smokePuffs) {
+            ctx.smokePuffs.push(...m.userData.smokePuffs);
+        }
         c.pieces.add(m);
     });
 
@@ -2142,6 +2147,18 @@ function makeWarlord() {
     return g;
 }
 
+function updateWorkshopSmoke(t) {
+    if (!ctx || !ctx.smokePuffs || ctx.smokePuffs.length === 0) return;
+    for (const puff of ctx.smokePuffs) {
+        const d = puff.userData;
+        const cycle = (t * 0.42 + d.phase) % 1;
+        puff.position.y = d.baseY + cycle * 0.32;
+        puff.position.x = d.baseX + Math.sin(t * 2.2 + d.phase * 6.28) * 0.03;
+        puff.scale.setScalar(0.75 + cycle * 0.75);
+        puff.material.opacity = (1 - cycle) * 0.62;
+    }
+}
+
 function makeMarquiseKeep() {
     const keep = new THREE.Group();
 
@@ -2266,14 +2283,30 @@ function makeCatBuilding(type) {
         addPart(new THREE.BoxGeometry(0.40, 0.035, 0.36), woodMat, -0.02, 0.27, 0);
         // Mái chóp xưởng chế tạo
         addPart(new THREE.ConeGeometry(0.30, 0.20, 4), roofAltMat, -0.02, 0.38, 0, 0, Math.PI / 4, 0);
-        // Ống khói gạch cao đặc trưng
+        // Ống khói gạch cao đặc trưng + khói bay nhẹ
         addPart(new THREE.BoxGeometry(0.09, 0.30, 0.09), brickMat, 0.13, 0.36, -0.09);
         addPart(new THREE.BoxGeometry(0.11, 0.03, 0.11), ironMat, 0.13, 0.51, -0.09);
+        const smokePuffs = [];
+        for (let s = 0; s < 3; s++) {
+            const sMat = new THREE.MeshStandardMaterial({
+                color: 0xd8dee4,
+                roughness: 1.0,
+                transparent: true,
+                opacity: 0.55,
+                flatShading: true
+            });
+            const puff = new THREE.Mesh(new THREE.DodecahedronGeometry(0.048, 0), sMat);
+            puff.position.set(0.13, 0.56 + s * 0.10, -0.09);
+            puff.userData = { baseX: 0.13, baseY: 0.56, baseZ: -0.09, phase: s * 0.33 };
+            g.add(puff);
+            smokePuffs.push(puff);
+        }
+        g.userData.smokePuffs = smokePuffs;
         // Đe rèn & bánh răng vàng trước cửa
         addPart(new THREE.BoxGeometry(0.09, 0.07, 0.06), ironMat, 0.06, 0.08, 0.21);
         addPart(new THREE.CylinderGeometry(0.045, 0.045, 0.02, 8), goldMat, -0.10, 0.16, 0.175, Math.PI / 2, 0, 0);
     } else {
-        // Recruiter: Doanh trại tuyển quân với lều chỉ huy & cột cờ
+        // Recruiter: Doanh trại tuyển quân với lều chỉ huy, cột cờ & bù nhìn rơm tập luyện
         addPart(new THREE.BoxGeometry(0.46, 0.04, 0.44), woodMat, 0, 0.02, 0);
         addPart(new THREE.BoxGeometry(0.38, 0.22, 0.34), plasterMat, 0, 0.15, 0);
         addPart(new THREE.ConeGeometry(0.30, 0.22, 4), roofMat, 0, 0.37, 0, 0, Math.PI / 4, 0);
@@ -2282,6 +2315,12 @@ function makeCatBuilding(type) {
         // Cột cờ vàng + lá cờ cam tuyển quân
         addPart(new THREE.CylinderGeometry(0.012, 0.014, 0.28, 6), goldMat, 0.15, 0.34, 0.14);
         addPart(new THREE.BoxGeometry(0.11, 0.06, 0.012), roofMat, 0.205, 0.43, 0.14);
+        // Bù nhìn rơm tập luyện (trước nhà bên trái)
+        const strawMat = new THREE.MeshStandardMaterial({ color: 0xdfb95d, roughness: 0.92, flatShading: true });
+        addPart(new THREE.CylinderGeometry(0.014, 0.016, 0.22, 6), woodMat, -0.16, 0.12, 0.22);
+        addPart(new THREE.BoxGeometry(0.13, 0.024, 0.024), woodMat, -0.16, 0.17, 0.22);
+        addPart(new THREE.CylinderGeometry(0.036, 0.042, 0.10, 6), strawMat, -0.16, 0.15, 0.22);
+        addPart(new THREE.DodecahedronGeometry(0.036, 0), strawMat, -0.16, 0.23, 0.22);
     }
     return g;
 }
