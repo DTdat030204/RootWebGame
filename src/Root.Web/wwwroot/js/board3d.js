@@ -2329,12 +2329,114 @@ function makeCatBuilding(type) {
     return g;
 }
 
+function makeDuchyBuilding(type) {
+    const g = new THREE.Group();
+    const stoneDarkMat = new THREE.MeshStandardMaterial({ color: 0x6b5d52, roughness: 0.92, flatShading: true });
+    const stoneMat = new THREE.MeshStandardMaterial({ color: 0x9c8b7a, roughness: 0.88, flatShading: true });
+    const woodMat = new THREE.MeshStandardMaterial({ color: 0x5c3820, roughness: 0.9, flatShading: true });
+    const tanMat = new THREE.MeshStandardMaterial({ color: 0xc8955d, roughness: 0.82, flatShading: true });
+    const creamMat = new THREE.MeshStandardMaterial({ color: 0xefe1c6, roughness: 0.85, flatShading: true });
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xf2c14e, roughness: 0.42, metalness: 0.38, flatShading: true });
+    const doorMat = new THREE.MeshStandardMaterial({ color: 0x2c1b10, roughness: 0.94, flatShading: true });
+
+    const addPart = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => {
+        const m = new THREE.Mesh(geo, mat);
+        m.position.set(x, y, z);
+        if (rx) m.rotation.x = rx;
+        if (ry) m.rotation.y = ry;
+        if (rz) m.rotation.z = rz;
+        m.castShadow = true;
+        m.receiveShadow = true;
+        g.add(m);
+        return m;
+    };
+
+    if (type === 'Citadel') {
+        // Thành trì đá Chuột Chũi: bệ đá + tường thành + 4 trụ góc + tháp vương miện vàng
+        addPart(new THREE.BoxGeometry(0.48, 0.06, 0.46), stoneDarkMat, 0, 0.03, 0);
+        addPart(new THREE.BoxGeometry(0.38, 0.24, 0.36), stoneMat, 0, 0.18, 0);
+        for (const [cx, cz] of [[-0.18, -0.16], [0.18, -0.16], [-0.18, 0.16], [0.18, 0.16]]) {
+            addPart(new THREE.BoxGeometry(0.10, 0.30, 0.10), stoneDarkMat, cx, 0.20, cz);
+        }
+        // Tháp giữa + mái chóp nâu vàng
+        addPart(new THREE.CylinderGeometry(0.12, 0.14, 0.20, 6), stoneMat, 0, 0.38, 0);
+        addPart(new THREE.ConeGeometry(0.16, 0.18, 6), tanMat, 0, 0.56, 0);
+        addPart(new THREE.SphereGeometry(0.028, 6, 5), goldMat, 0, 0.66, 0);
+        // Cổng vòm phía trước
+        addPart(new THREE.BoxGeometry(0.13, 0.16, 0.05), woodMat, 0, 0.13, 0.18);
+        addPart(new THREE.BoxGeometry(0.09, 0.12, 0.06), doorMat, 0, 0.11, 0.185);
+    } else {
+        // Market: Quầy chợ Chuột Chũi với mái hiên sọc kem-nâu, thùng hàng & biển tiền vàng
+        addPart(new THREE.BoxGeometry(0.46, 0.04, 0.42), woodMat, 0, 0.02, 0);
+        addPart(new THREE.BoxGeometry(0.36, 0.18, 0.26), creamMat, 0, 0.13, -0.04);
+        // 2 cột chống mái hiên trước
+        addPart(new THREE.BoxGeometry(0.035, 0.22, 0.035), woodMat, -0.16, 0.15, 0.15);
+        addPart(new THREE.BoxGeometry(0.035, 0.22, 0.035), woodMat, 0.16, 0.15, 0.15);
+        // Mái hiên sọc nghiêng
+        addPart(new THREE.BoxGeometry(0.44, 0.04, 0.36), tanMat, 0, 0.27, 0.03, 0.20, 0, 0);
+        addPart(new THREE.BoxGeometry(0.14, 0.045, 0.365), creamMat, 0, 0.275, 0.03, 0.20, 0, 0);
+        // Thùng hàng & biển hiệu đồng tiền vàng
+        addPart(new THREE.BoxGeometry(0.09, 0.08, 0.09), tanMat, -0.08, 0.08, 0.13);
+        addPart(new THREE.CylinderGeometry(0.04, 0.04, 0.09, 8), woodMat, 0.09, 0.085, 0.13);
+        addPart(new THREE.CylinderGeometry(0.045, 0.045, 0.018, 8), goldMat, 0, 0.34, 0.03, Math.PI / 2, 0, 0);
+    }
+    return g;
+}
+
+function makeEyrieRoost() {
+    const g = new THREE.Group();
+    const branchMat = new THREE.MeshStandardMaterial({ color: 0x4d3018, roughness: 0.92, flatShading: true });
+    const twigMat = new THREE.MeshStandardMaterial({ color: 0x7c512a, roughness: 0.9, flatShading: true });
+    const strawMat = new THREE.MeshStandardMaterial({ color: 0xcfa968, roughness: 0.88, flatShading: true });
+    const blueMat = new THREE.MeshStandardMaterial({ color: 0x2658a8, roughness: 0.72, flatShading: true });
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xf2c14e, roughness: 0.45, metalness: 0.35, flatShading: true });
+    const eggMat = new THREE.MeshStandardMaterial({ color: 0xf2ead7, roughness: 0.65, flatShading: true });
+
+    const addPart = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => {
+        const m = new THREE.Mesh(geo, mat);
+        m.position.set(x, y, z);
+        if (rx) m.rotation.x = rx;
+        if (ry) m.rotation.y = ry;
+        if (rz) m.rotation.z = rz;
+        m.castShadow = true;
+        m.receiveShadow = true;
+        g.add(m);
+        return m;
+    };
+
+    // Chân cành cây chéo nâng tổ chim lên cao
+    addPart(new THREE.CylinderGeometry(0.032, 0.045, 0.24, 6), branchMat, -0.10, 0.12, 0.08, 0.15, 0, -0.20);
+    addPart(new THREE.CylinderGeometry(0.032, 0.045, 0.24, 6), branchMat, 0.10, 0.12, 0.08, 0.15, 0, 0.20);
+    addPart(new THREE.CylinderGeometry(0.032, 0.045, 0.24, 6), branchMat, 0, 0.12, -0.11, -0.20, 0, 0);
+
+    // Lòng tổ đan cành cây hình chén
+    addPart(new THREE.CylinderGeometry(0.24, 0.16, 0.14, 9), twigMat, 0, 0.26, 0);
+    addPart(new THREE.TorusGeometry(0.21, 0.045, 6, 10), twigMat, 0, 0.33, 0, Math.PI / 2, 0, 0);
+    addPart(new THREE.CylinderGeometry(0.17, 0.15, 0.04, 8), strawMat, 0, 0.31, 0);
+
+    // Trứng chim nhỏ nằm trong tổ
+    addPart(new THREE.SphereGeometry(0.045, 7, 6), eggMat, -0.05, 0.34, 0.02);
+    addPart(new THREE.SphereGeometry(0.042, 7, 6), eggMat, 0.05, 0.34, -0.03);
+
+    // Cờ hiệu hoàng gia xanh lam + đỉnh vàng
+    addPart(new THREE.CylinderGeometry(0.012, 0.014, 0.28, 6), goldMat, 0.16, 0.44, -0.08);
+    addPart(new THREE.BoxGeometry(0.13, 0.075, 0.014), blueMat, 0.225, 0.53, -0.08);
+    addPart(new THREE.BoxGeometry(0.14, 0.06, 0.02), blueMat, 0, 0.24, 0.205);
+    return g;
+}
+
 function makeBuilding(b) {
     const customBuilding = ctx.buildingTemplates.get(b.type);
     if (customBuilding) return customBuilding.clone(true);
 
     if (b.owner === 'MarquiseCat' && (b.type === 'Sawmill' || b.type === 'Workshop' || b.type === 'Recruiter')) {
         return makeCatBuilding(b.type);
+    }
+    if (b.owner === 'UndergroundDuchy' && (b.type === 'Citadel' || b.type === 'Market')) {
+        return makeDuchyBuilding(b.type);
+    }
+    if (b.owner === 'EyrieDynasty' && b.type === 'Roost') {
+        return makeEyrieRoost();
     }
 
     const g = new THREE.Group();
