@@ -732,7 +732,7 @@ function buildBoard(map) {
                     return Math.atan2(np.z - pos.z, np.x - pos.x);
                 });
             const clearingTex = makeOrganicClearingTexture(c.id, roadDirs);
-            const patchSize = radius * 3.05;
+            const patchSize = radius * 3.55;
             disc = new THREE.Mesh(
                 new THREE.PlaneGeometry(patchSize, patchSize),
                 new THREE.MeshStandardMaterial({
@@ -1895,17 +1895,17 @@ function drawTunnelArc(fromPos, toPos) {
 }
 
 function slotOffset(i, total) {
-    if (total <= 1) return new THREE.Vector3(-1.02, 0, -0.12);
+    if (total <= 1) return new THREE.Vector3(-1.26, 0, -0.14);
     if (total === 2) {
         return i === 0
-            ? new THREE.Vector3(-1.04, 0, -0.10)
-            : new THREE.Vector3(1.04, 0, -0.10);
+            ? new THREE.Vector3(-1.28, 0, -0.12)
+            : new THREE.Vector3(1.28, 0, -0.12);
     }
     const edgeSlots = [
-        [-1.08, -0.34],
-        [ 1.08, -0.34],
-        [-1.04,  0.36],
-        [ 1.04,  0.36]
+        [-1.32, -0.40],
+        [ 1.32, -0.40],
+        [-1.26,  0.42],
+        [ 1.26,  0.42]
     ];
     const [x, z] = edgeSlots[i % edgeSlots.length];
     return new THREE.Vector3(x, 0, z);
@@ -1953,11 +1953,15 @@ function placePieces(c, cs) {
         ['LizardCult', cs.lizard]
     ].filter(([, cnt]) => cnt > 0);
 
-    const presetOffsets = [
-        [ 0.00,  0.00], [-0.34,  0.14],
-        [ 0.34,  0.14], [-0.32, -0.26],
-        [ 0.32, -0.26], [ 0.00,  0.38]
-    ];
+    const presetOffsets = presentGroups.length === 1
+        ? [[0.0, 0.0]]
+        : presentGroups.length === 2
+            ? [[-0.48, 0.08], [0.48, 0.08]]
+            : [
+                [-0.50, -0.22], [ 0.50, -0.22],
+                [-0.50,  0.34], [ 0.50,  0.34],
+                [ 0.00, -0.52], [ 0.00,  0.54]
+            ];
     presentGroups.forEach(([faction, cnt], idx) => {
         const [ox, oz] = presetOffsets[idx % presetOffsets.length];
         addWarriors(c, cnt, faction, ox, oz, baseY);
@@ -1987,7 +1991,7 @@ function placePieces(c, cs) {
     if (cs.keep) {
         const customKeep = ctx.tokenTemplates.get('Keep');
         const keep = customKeep ? customKeep.clone(true) : makeMarquiseKeep();
-        keep.position.copy(c.pos).add(new THREE.Vector3(0.0, baseY, -0.84));
+        keep.position.copy(c.pos).add(new THREE.Vector3(0.0, baseY, -1.04));
         c.pieces.add(keep);
     }
 
