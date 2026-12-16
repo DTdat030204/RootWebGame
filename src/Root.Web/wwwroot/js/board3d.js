@@ -1893,9 +1893,20 @@ function drawTunnelArc(fromPos, toPos) {
 }
 
 function slotOffset(i, total) {
-    const spacing = total >= 3 ? 0.64 : 0.72;
-    const x = (i - (total - 1) / 2) * spacing;
-    return new THREE.Vector3(x, 0, -0.78);
+    if (total <= 1) return new THREE.Vector3(-1.02, 0, -0.12);
+    if (total === 2) {
+        return i === 0
+            ? new THREE.Vector3(-1.04, 0, -0.10)
+            : new THREE.Vector3(1.04, 0, -0.10);
+    }
+    const edgeSlots = [
+        [-1.08, -0.34],
+        [ 1.08, -0.34],
+        [-1.04,  0.36],
+        [ 1.04,  0.36]
+    ];
+    const [x, z] = edgeSlots[i % edgeSlots.length];
+    return new THREE.Vector3(x, 0, z);
 }
 
 function distToSegment(p, a, b) {
@@ -1938,9 +1949,9 @@ function placePieces(c, cs) {
     ].filter(([, cnt]) => cnt > 0);
 
     const presetOffsets = [
-        [-0.50, -0.10], [0.50, -0.10],
-        [-0.50,  0.34], [0.46,  0.34],
-        [ 0.0,  -0.28], [0.0,   0.48]
+        [ 0.00,  0.00], [-0.34,  0.14],
+        [ 0.34,  0.14], [-0.32, -0.26],
+        [ 0.32, -0.26], [ 0.00,  0.38]
     ];
     presentGroups.forEach(([faction, cnt], idx) => {
         const [ox, oz] = presetOffsets[idx % presetOffsets.length];
@@ -1967,11 +1978,11 @@ function placePieces(c, cs) {
         c.pieces.add(w);
     }
 
-    // Token Keep (Mèo)
+    // Token Keep (Mèo) — đặt ở rìa trên chính giữa để không đè ô xây bên trái
     if (cs.keep) {
         const customKeep = ctx.tokenTemplates.get('Keep');
         const keep = customKeep ? customKeep.clone(true) : makeMarquiseKeep();
-        keep.position.copy(c.pos).add(new THREE.Vector3(-0.92, baseY, -0.10));
+        keep.position.copy(c.pos).add(new THREE.Vector3(0.0, baseY, -0.84));
         c.pieces.add(keep);
     }
 
