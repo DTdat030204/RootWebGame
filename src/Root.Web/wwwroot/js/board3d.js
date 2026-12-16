@@ -2425,6 +2425,50 @@ function makeEyrieRoost() {
     return g;
 }
 
+function makeHundredsStronghold() {
+    const g = new THREE.Group();
+    const stoneDarkMat = new THREE.MeshStandardMaterial({ color: 0x3b2c28, roughness: 0.92, flatShading: true });
+    const stoneRedMat = new THREE.MeshStandardMaterial({ color: 0x6e2624, roughness: 0.88, flatShading: true });
+    const crimsonMat = new THREE.MeshStandardMaterial({ color: 0xb71c1c, roughness: 0.74, flatShading: true });
+    const ironMat = new THREE.MeshStandardMaterial({ color: 0x26292e, roughness: 0.65, metalness: 0.4, flatShading: true });
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xf2c14e, roughness: 0.42, metalness: 0.38, flatShading: true });
+    const flameMat = new THREE.MeshStandardMaterial({ color: 0xff7043, emissive: 0xd84315, emissiveIntensity: 0.65, roughness: 0.5, flatShading: true });
+
+    const addPart = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => {
+        const m = new THREE.Mesh(geo, mat);
+        m.position.set(x, y, z);
+        if (rx) m.rotation.x = rx;
+        if (ry) m.rotation.y = ry;
+        if (rz) m.rotation.z = rz;
+        m.castShadow = true;
+        m.receiveShadow = true;
+        g.add(m);
+        return m;
+    };
+
+    // 1. Nền đá đen sẫm + 4 trụ góc bọc sắt
+    addPart(new THREE.BoxGeometry(0.48, 0.06, 0.46), stoneDarkMat, 0, 0.03, 0);
+    addPart(new THREE.BoxGeometry(0.38, 0.22, 0.36), stoneRedMat, 0, 0.17, 0);
+    for (const [cx, cz] of [[-0.18, -0.16], [0.18, -0.16], [-0.18, 0.16], [0.18, 0.16]]) {
+        addPart(new THREE.BoxGeometry(0.09, 0.28, 0.09), stoneDarkMat, cx, 0.20, cz);
+        addPart(new THREE.ConeGeometry(0.055, 0.10, 4), ironMat, cx, 0.39, cz, 0, Math.PI / 4, 0);
+    }
+
+    // 2. Tháp chiến binh trung tâm + mái nhọn đỏ rực + chóp vàng
+    addPart(new THREE.BoxGeometry(0.24, 0.22, 0.24), stoneDarkMat, 0, 0.36, 0);
+    addPart(new THREE.ConeGeometry(0.22, 0.26, 4), crimsonMat, 0, 0.59, 0, 0, Math.PI / 4, 0);
+    addPart(new THREE.CylinderGeometry(0.012, 0.014, 0.18, 6), goldMat, 0, 0.78, 0);
+    addPart(new THREE.BoxGeometry(0.12, 0.065, 0.014), crimsonMat, 0.06, 0.82, 0);
+
+    // 3. Cổng sắt phía trước + 2 chậu đuốc lửa rực hai bên
+    addPart(new THREE.BoxGeometry(0.14, 0.16, 0.05), ironMat, 0, 0.14, 0.185);
+    addPart(new THREE.CylinderGeometry(0.035, 0.025, 0.08, 6), ironMat, -0.13, 0.10, 0.21);
+    addPart(new THREE.CylinderGeometry(0.035, 0.025, 0.08, 6), ironMat, 0.13, 0.10, 0.21);
+    addPart(new THREE.ConeGeometry(0.032, 0.08, 5), flameMat, -0.13, 0.17, 0.21);
+    addPart(new THREE.ConeGeometry(0.032, 0.08, 5), flameMat, 0.13, 0.17, 0.21);
+    return g;
+}
+
 function makeBuilding(b) {
     const customBuilding = ctx.buildingTemplates.get(b.type);
     if (customBuilding) return customBuilding.clone(true);
@@ -2437,6 +2481,9 @@ function makeBuilding(b) {
     }
     if (b.owner === 'EyrieDynasty' && b.type === 'Roost') {
         return makeEyrieRoost();
+    }
+    if (b.owner === 'LordOfTheHundreds' && b.type === 'Stronghold') {
+        return makeHundredsStronghold();
     }
 
     const g = new THREE.Group();
