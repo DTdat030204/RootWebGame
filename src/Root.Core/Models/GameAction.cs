@@ -43,6 +43,7 @@ namespace Root.Core.Models;
 [JsonDerivedType(typeof(AutoCompleteRemainingSetupAction), "autoCompleteSetup")]
 [JsonDerivedType(typeof(RespondCombatAction), "respondCombat")]
 [JsonDerivedType(typeof(DiscardExcessCardAction), "discardExcessCard")]
+[JsonDerivedType(typeof(FieldHospitalAction), "fieldHospital")]
 public abstract record GameAction(FactionId Faction);
 
 public sealed record MoveAction(

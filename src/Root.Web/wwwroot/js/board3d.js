@@ -1762,6 +1762,7 @@ function plantInstancedWoodland(positions, map, riverPoints = []) {
     const crownMatrices = [];
     const crownColors = [];
     const innerTreeSpots = [];
+    const placedTrees = [];
 
     const dummy = new THREE.Object3D();
 
@@ -1786,6 +1787,15 @@ function plantInstancedWoodland(positions, map, riverPoints = []) {
         const baseScale = isOuter
             ? (0.95 + rand() * 1.05) * southDampen
             : (0.68 + rand() * 0.52);
+
+        const treeRadius = 0.54 * baseScale;
+        for (const pt of placedTrees) {
+            const dx = x - pt.x;
+            const dz = z - pt.z;
+            const minSep = treeRadius + pt.r + 0.16;
+            if (dx * dx + dz * dz < minSep * minSep) return false;
+        }
+        placedTrees.push({ x, z, r: treeRadius });
 
         const rotY = rand() * Math.PI * 2;
         const isAutumnBroadleaf = rand() < (isOuter ? 0.36 : 0.44);
