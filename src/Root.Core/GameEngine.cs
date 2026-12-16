@@ -258,6 +258,19 @@ public class GameEngine
         if (action is RespondCombatAction)
             return ActionResult.Fail("Hiện không có trận giao tranh nào đang chờ phản ứng.");
 
+        if (State.PendingFieldHospital is not null)
+        {
+            if (action is not FieldHospitalAction)
+                return ActionResult.Fail("Đang chờ Tộc Mèo quyết định dùng Bệnh viện dã chiến (Field Hospitals) để cứu quân!");
+            if (action.Faction != FactionId.MarquiseCat)
+                return ActionResult.Fail("Chỉ Tộc Mèo mới có thể dùng Bệnh viện dã chiến.");
+            if (!State.CanPlayerControlFaction(playerId, FactionId.MarquiseCat))
+                return ActionResult.Fail("Bạn không có quyền điều khiển Tộc Mèo.");
+            return ActionResult.Ok();
+        }
+        if (action is FieldHospitalAction)
+            return ActionResult.Fail("Hiện không có quân Mèo nào vừa mất cần cứu.");
+
         if (action is SelectEyrieLeaderAction selectLeader)
         {
             if (selectLeader.Faction != FactionId.EyrieDynasty)
@@ -329,6 +342,22 @@ public class GameEngine
         }
         if (action is RespondCombatAction)
             return ActionResult.Fail("Hiện không có trận giao tranh nào đang chờ phản ứng.");
+
+        if (State.PendingFieldHospital is { } fh)
+        {
+            if (action is not FieldHospitalAction fhAction)
+                return ActionResult.Fail("Đang chờ Tộc Mèo quyết định dùng Bệnh viện dã chiến (Field Hospitals)!");
+
+            var fhRes = ResolveFieldHospital(fh, fhAction);
+            if (fhRes.Success)
+            {
+                PublishEvent(new ActionAppliedEvent(action.Faction, action));
+                StateChanged?.Invoke();
+            }
+            return fhRes;
+        }
+        if (action is FieldHospitalAction)
+            return ActionResult.Fail("Hiện không có quân Mèo nào vừa mất cần cứu.");
 
         if (action is SelectEyrieLeaderAction selLeader)
         {
@@ -887,6 +916,39 @@ public class GameEngine
         if (next == 0) State.RoundNumber++;
         State.CurrentTurn = State.TurnOrder[next];
         BeginTurn();
+    }
+
+    private ActionResult ResolveFieldHospital(PendingFieldHospitalPrompt fh, FieldHospitalAction action)
+    {
+        if (action.Faction != FactionId.MarquiseCat)
+            return ActionResult.Fail("Chỉ Tộc Mèo mới có thể dùng Bệnh viện dã chiến.");
+
+        var cat = State.Marquise;
+        if (action.CardId is int cid)
+        {
+            var card = cat.Hand.FirstOrDefault(c => c.Id == cid);
+            if (card is null)
+                return ActionResult.Fail("Lá bài không có trên tay Tộc Mèo.");
+            if (!card.Matches(fh.ClearingSuit))
+                return ActionResult.Fail($"Lá {card.Name} ({card.Suit}) không khớp chất {fh.ClearingSuit} của bãi #{fh.ClearingId}.");
+
+            cat.Hand.Remove(card);
+            State.DiscardCard(card);
+            int rescued = Math.Min(fh.WarriorsRemoved, cat.WarriorSupply);
+            if (rescued > 0 && State.Clearings.TryGetValue(fh.KeepClearingId, out var keepClearing))
+            {
+                cat.WarriorSupply -= rescued;
+                keepClearing.Warriors[FactionId.MarquiseCat] += rescued;
+            }
+            State.PendingFieldHospital = null;
+            AddLog($"🏥 Mèo (Field Hospitals): bỏ {card.Name} cứu {rescued} quân về Pháo đài Keep (Bãi #{fh.KeepClearingId})!");
+            PublishEvent(new PublicRevealEvent(State.AnnouncePublicCard(FactionId.MarquiseCat, card, PublicRevealKind.CardPlayed, $"Field Hospitals · Cứu {rescued} quân về Keep")));
+            return ActionResult.Ok();
+        }
+
+        State.PendingFieldHospital = null;
+        AddLog("Mèo: bỏ qua Bệnh viện dã chiến (Field Hospitals).");
+        return ActionResult.Ok();
     }
 
     private ActionResult TryDiscardExcessCard(DiscardExcessCardAction action)

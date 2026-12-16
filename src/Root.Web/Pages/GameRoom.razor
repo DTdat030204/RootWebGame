@@ -249,6 +249,21 @@
                                  OnCancel="() => _pendingExpose = null" />
             }
 
+            @* Hộp thoại Bệnh viện dã chiến (Field Hospitals) cho Tộc Mèo khi vừa mất quân *@
+            @if (ActiveCombat is null &&
+                 Engine.State.PendingFieldHospital is { } fh &&
+                 Session.CanLocalPlayerControl(FactionId.MarquiseCat))
+            {
+                var matchingCards = Engine.State.Marquise.Hand.Where(c => c.Matches(fh.ClearingSuit)).ToList();
+                <CardChoiceModal Title="🏥 Bệnh viện dã chiến (Field Hospitals)"
+                                 Subtitle="@($"Bạn vừa mất {fh.WarriorsRemoved} quân Mèo tại Bãi #{fh.ClearingId} ({fh.ClearingSuit}). Chọn 1 lá bài khớp chất {fh.ClearingSuit} (hoặc Bird) để cứu toàn bộ {fh.WarriorsRemoved} quân này về Pháo đài Keep (Bãi #{fh.KeepClearingId}), hoặc bấm Hủy để bỏ qua:")"
+                                 Cards="matchingCards"
+                                 ActionVerb="@($"Cứu {fh.WarriorsRemoved} quân về Keep")"
+                                 AllowCancel="true"
+                                 OnPickCard="ConfirmFieldHospitalCard"
+                                 OnCancel="() => SkipFieldHospital()" />
+            }
+
             @* Hộp thoại hỏi người chơi tự chọn lá bài trên tay cho mọi hành động cần bỏ / đưa / lộ bài (không lấy tự động) *@
             @if (NeedsEveningExcessDiscard)
             {
@@ -2299,6 +2314,12 @@
         if (Session.CanLocalPlayerControl(targetFaction)) return true;
         return LocalOwnedFactions.Any(myF => Engine.State.Factions[myF].InspectedHandsThisTurn.Contains(targetFaction));
     }
+
+    private void ConfirmFieldHospitalCard((Card Card, Suit ChosenBirdSuit) pick) =>
+        Session.Apply(new FieldHospitalAction(FactionId.MarquiseCat, pick.Card.Id));
+
+    private void SkipFieldHospital() =>
+        Session.Apply(new FieldHospitalAction(FactionId.MarquiseCat, CardId: null));
 
     private void LizardSacrifice(int cardId) =>
         Session.Apply(new SacrificeAction(FactionId.LizardCult, cardId));

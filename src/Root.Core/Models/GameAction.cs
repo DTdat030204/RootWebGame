@@ -86,6 +86,9 @@ public sealed record BuildAction(
 /// <summary>Người chơi chủ động chọn lá bài muốn bỏ khi cuối lượt (Evening) cầm nhiều hơn 5 lá bài.</summary>
 public sealed record DiscardExcessCardAction(FactionId Faction, int CardId) : GameAction(Faction);
 
+/// <summary>Mèo dùng Bệnh viện dã chiến (Field Hospitals): bỏ 1 lá bài khớp chất bãi vừa mất quân để cứu toàn bộ quân mất về Pháo đài Keep (hoặc CardId = null để bỏ qua).</summary>
+public sealed record FieldHospitalAction(FactionId Faction, int? CardId = null) : GameAction(Faction);
+
 /// <summary>
 /// Tuyển quân theo từng phe:
 /// Mèo (tại mọi Recruiter), Chim (tại Roost chỉ định), Chuột Chũi (vào Burrow),

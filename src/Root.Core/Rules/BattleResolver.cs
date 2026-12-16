@@ -774,6 +774,8 @@ public static class BattleResolver
             else
             {
                 fs.WarriorSupply += warriorLoss;
+                if (victim == FactionId.MarquiseCat)
+                    PieceRemoval.TryTriggerFieldHospital(state, c, warriorLoss);
             }
         }
 

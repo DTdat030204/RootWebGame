@@ -2209,9 +2209,79 @@ function makeMarquiseKeep() {
     return keep;
 }
 
+function makeCatBuilding(type) {
+    const g = new THREE.Group();
+    const woodMat = new THREE.MeshStandardMaterial({ color: 0x6b3e1e, roughness: 0.9, flatShading: true });
+    const plankMat = new THREE.MeshStandardMaterial({ color: 0x9c6234, roughness: 0.86, flatShading: true });
+    const plasterMat = new THREE.MeshStandardMaterial({ color: 0xe2d4bc, roughness: 0.85, flatShading: true });
+    const roofMat = new THREE.MeshStandardMaterial({ color: 0xd96524, roughness: 0.74, flatShading: true });
+    const roofAltMat = new THREE.MeshStandardMaterial({ color: 0xc2541a, roughness: 0.78, flatShading: true });
+    const metalMat = new THREE.MeshStandardMaterial({ color: 0xb0bac2, roughness: 0.45, metalness: 0.45, flatShading: true });
+    const ironMat = new THREE.MeshStandardMaterial({ color: 0x353940, roughness: 0.65, metalness: 0.35, flatShading: true });
+    const brickMat = new THREE.MeshStandardMaterial({ color: 0x8f432c, roughness: 0.88, flatShading: true });
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xf2c14e, roughness: 0.45, metalness: 0.35, flatShading: true });
+
+    const addPart = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => {
+        const m = new THREE.Mesh(geo, mat);
+        m.position.set(x, y, z);
+        if (rx) m.rotation.x = rx;
+        if (ry) m.rotation.y = ry;
+        if (rz) m.rotation.z = rz;
+        m.castShadow = true;
+        m.receiveShadow = true;
+        g.add(m);
+        return m;
+    };
+
+    if (type === 'Sawmill') {
+        // Sàn gỗ + 4 cột mái che
+        addPart(new THREE.BoxGeometry(0.46, 0.04, 0.42), woodMat, 0, 0.02, 0);
+        for (const [px, pz] of [[-0.18, -0.15], [0.18, -0.15], [-0.18, 0.15], [0.18, 0.15]]) {
+            addPart(new THREE.BoxGeometry(0.04, 0.24, 0.04), woodMat, px, 0.14, pz);
+        }
+        // Mái nghiêng xưởng cưa
+        addPart(new THREE.BoxGeometry(0.48, 0.04, 0.44), roofMat, 0, 0.28, 0, 0.16, 0, 0);
+        // Lưỡi cưa tròn kim loại bên hông
+        addPart(new THREE.CylinderGeometry(0.11, 0.11, 0.02, 12), metalMat, 0.21, 0.14, 0, 0, 0, Math.PI / 2);
+        addPart(new THREE.CylinderGeometry(0.03, 0.03, 0.03, 8), ironMat, 0.21, 0.14, 0, 0, 0, Math.PI / 2);
+        // Đống khúc gỗ xếp chồng phía trước
+        for (const [lx, ly] of [[-0.08, 0.08], [0.02, 0.08], [-0.03, 0.15]]) {
+            addPart(new THREE.CylinderGeometry(0.042, 0.042, 0.22, 8), plankMat, lx, ly, 0.04, Math.PI / 2, 0, 0);
+        }
+    } else if (type === 'Workshop') {
+        // Nhà xưởng vách kem + khung gỗ
+        addPart(new THREE.BoxGeometry(0.46, 0.05, 0.42), ironMat, 0, 0.025, 0);
+        addPart(new THREE.BoxGeometry(0.38, 0.24, 0.34), plasterMat, -0.02, 0.16, 0);
+        addPart(new THREE.BoxGeometry(0.40, 0.035, 0.36), woodMat, -0.02, 0.27, 0);
+        // Mái chóp xưởng chế tạo
+        addPart(new THREE.ConeGeometry(0.30, 0.20, 4), roofAltMat, -0.02, 0.38, 0, 0, Math.PI / 4, 0);
+        // Ống khói gạch cao đặc trưng
+        addPart(new THREE.BoxGeometry(0.09, 0.30, 0.09), brickMat, 0.13, 0.36, -0.09);
+        addPart(new THREE.BoxGeometry(0.11, 0.03, 0.11), ironMat, 0.13, 0.51, -0.09);
+        // Đe rèn & bánh răng vàng trước cửa
+        addPart(new THREE.BoxGeometry(0.09, 0.07, 0.06), ironMat, 0.06, 0.08, 0.21);
+        addPart(new THREE.CylinderGeometry(0.045, 0.045, 0.02, 8), goldMat, -0.10, 0.16, 0.175, Math.PI / 2, 0, 0);
+    } else {
+        // Recruiter: Doanh trại tuyển quân với lều chỉ huy & cột cờ
+        addPart(new THREE.BoxGeometry(0.46, 0.04, 0.44), woodMat, 0, 0.02, 0);
+        addPart(new THREE.BoxGeometry(0.38, 0.22, 0.34), plasterMat, 0, 0.15, 0);
+        addPart(new THREE.ConeGeometry(0.30, 0.22, 4), roofMat, 0, 0.37, 0, 0, Math.PI / 4, 0);
+        // Cửa vòm gỗ phía trước
+        addPart(new THREE.BoxGeometry(0.12, 0.15, 0.04), woodMat, 0, 0.115, 0.175);
+        // Cột cờ vàng + lá cờ cam tuyển quân
+        addPart(new THREE.CylinderGeometry(0.012, 0.014, 0.28, 6), goldMat, 0.15, 0.34, 0.14);
+        addPart(new THREE.BoxGeometry(0.11, 0.06, 0.012), roofMat, 0.205, 0.43, 0.14);
+    }
+    return g;
+}
+
 function makeBuilding(b) {
     const customBuilding = ctx.buildingTemplates.get(b.type);
     if (customBuilding) return customBuilding.clone(true);
+
+    if (b.owner === 'MarquiseCat' && (b.type === 'Sawmill' || b.type === 'Workshop' || b.type === 'Recruiter')) {
+        return makeCatBuilding(b.type);
+    }
 
     const g = new THREE.Group();
     const color = BUILDING_COLORS[b.type] ?? FACTION_COLORS[b.owner];

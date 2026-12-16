@@ -36,6 +36,13 @@ public sealed record BoardFeedbackPopup(
     string Message,
     bool OnSawmill = false);
 
+public sealed record PendingFieldHospitalPrompt(
+    int Sequence,
+    int ClearingId,
+    Suit ClearingSuit,
+    int WarriorsRemoved,
+    int KeepClearingId);
+
 /// <summary>Trạng thái chung của mọi phe.</summary>
 public abstract class FactionState
 {
@@ -361,6 +368,10 @@ public sealed class GameState
 
     /// <summary>Bản chụp chi tiết của trận đánh hiện tại hoặc vừa kết thúc để giao diện Combat VS hiển thị đầy đủ.</summary>
     public CombatSessionState? LastCombat { get; set; }
+
+    /// <summary>Lời nhắc Bệnh viện dã chiến (Field Hospitals) khi Mèo mất quân ở 1 ô đất và có bài khớp chất để cứu quân về Keep.</summary>
+    public int FieldHospitalSequence { get; set; }
+    public PendingFieldHospitalPrompt? PendingFieldHospital { get; set; }
 
     /// <summary>Bộ đếm tăng dần và thông tin lá bài / Bộ trưởng vừa được dùng công khai để mọi client hiện nổi ~2 giây.</summary>
     public int PublicRevealSequence { get; set; }

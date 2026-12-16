@@ -69,6 +69,35 @@ public static class PieceRemoval
         }
     }
 
+    public static void TryTriggerFieldHospital(GameState state, Clearing clearing, int warriorsRemoved)
+    {
+        if (!state.ManualPhaseFlow || warriorsRemoved <= 0 || clearing.IsBurrow) return;
+        if (!state.TurnOrder.Contains(FactionId.MarquiseCat) ||
+            !state.Factions.TryGetValue(FactionId.MarquiseCat, out var fs) ||
+            fs is not MarquiseState cat)
+        {
+            return;
+        }
+
+        var keepClearing = state.Clearings.Values.FirstOrDefault(c => c.HasToken(FactionId.MarquiseCat, TokenType.Keep));
+        if (keepClearing is null) return;
+        if (!cat.Hand.Any(c => c.Matches(clearing.Suit))) return;
+
+        if (state.PendingFieldHospital is { } existing && existing.ClearingId == clearing.Id)
+        {
+            state.PendingFieldHospital = existing with { WarriorsRemoved = existing.WarriorsRemoved + warriorsRemoved };
+        }
+        else
+        {
+            state.PendingFieldHospital = new PendingFieldHospitalPrompt(
+                ++state.FieldHospitalSequence,
+                clearing.Id,
+                clearing.Suit,
+                warriorsRemoved,
+                keepClearing.Id);
+        }
+    }
+
     /// <summary>
     /// Loại bỏ 1 Plot token của Tộc Quạ khỏi bãi trống và trả về kho Plot.
     /// Nếu là Plot Raid bị phá huỷ KHÔNG phải do Expose (vd: bị đánh sập trong Battle / Raze),

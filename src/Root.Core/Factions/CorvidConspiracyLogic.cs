@@ -199,6 +199,8 @@ public sealed class CorvidConspiracyLogic : IFactionLogic
                     {
                         c.Warriors[enemy] = 0;
                         state.Factions[enemy].WarriorSupply += w;
+                        if (enemy == FactionId.MarquiseCat)
+                            PieceRemoval.TryTriggerFieldHospital(state, c, w);
                     }
                 }
                 if (c.HasWarlord)
