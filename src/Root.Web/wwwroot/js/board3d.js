@@ -2000,7 +2000,7 @@ function placePieces(c, cs) {
         const customTunnel = ctx.tokenTemplates.get('Tunnel');
         if (customTunnel) {
             const tunnel = customTunnel.clone(true);
-            tunnel.position.copy(c.pos).add(new THREE.Vector3(-0.90, baseY, 0.36));
+            tunnel.position.copy(c.pos).add(new THREE.Vector3(-0.72, baseY, 0.96));
             c.pieces.add(tunnel);
         } else {
             const tunnel = new THREE.Group();
@@ -2012,7 +2012,7 @@ function placePieces(c, cs) {
                 new THREE.CylinderGeometry(0.18, 0.18, 0.04, 16),
                 new THREE.MeshBasicMaterial({ color: 0x120b07 }));
             tunnel.add(arch, hole);
-            tunnel.position.copy(c.pos).add(new THREE.Vector3(-0.90, baseY + 0.03, 0.36));
+            tunnel.position.copy(c.pos).add(new THREE.Vector3(-0.72, baseY + 0.03, 0.96));
             c.pieces.add(tunnel);
         }
     }
@@ -2056,7 +2056,7 @@ function placePieces(c, cs) {
     if (cs.plots && cs.plots.length > 0) {
         const p = cs.plots[0];
         const plotSprite = makePlot2dSprite(p);
-        plotSprite.position.copy(c.pos).add(new THREE.Vector3(0, baseY + 0.30, 0.58));
+        plotSprite.position.copy(c.pos).add(new THREE.Vector3(0.36, baseY + 0.32, 0.96));
         c.pieces.add(plotSprite);
     }
 }
