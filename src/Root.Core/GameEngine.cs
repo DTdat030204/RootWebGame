@@ -608,7 +608,8 @@ public class GameEngine
                 State.FactionControllers.Clear();
                 foreach (var slot in State.Setup.Slots)
                 {
-                    var f = slot.Faction!.Value;
+                    if (!slot.Faction.HasValue) continue;
+                    var f = slot.Faction.Value;
                     State.TurnOrder.Add(f);
                     State.FactionControllers[f] = slot.PlayerNumber;
                 }

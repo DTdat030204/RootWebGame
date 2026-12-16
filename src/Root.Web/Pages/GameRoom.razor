@@ -1113,7 +1113,7 @@
     private void ConfigureLobby((int PlayerCount, int FactionsPerPlayer) cfg) =>
         Session.Apply(new ConfigureLobbyAction(cfg.PlayerCount, cfg.FactionsPerPlayer));
 
-    private void AssignSlot((int SlotIndex, FactionId Faction) args) =>
+    private void AssignSlot((int SlotIndex, FactionId? Faction) args) =>
         Session.Apply(new AssignSlotFactionAction(args.SlotIndex, args.Faction));
 
     private void StartMatchFromLobby(bool autoPlaceAll)

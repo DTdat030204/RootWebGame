@@ -96,13 +96,17 @@ public static class FactionSetupRules
 
     public static ActionResult ValidateLobbyReady(SetupState setup)
     {
-        if (setup.Slots.Count < 2)
+        var chosen = setup.Slots.Where(s => s.Faction.HasValue).Select(s => s.Faction!.Value).ToList();
+        if (chosen.Count < 2)
             return ActionResult.Fail("Cần ít nhất 2 phe để bắt đầu trận đấu.");
-        if (setup.Slots.Any(s => !s.Faction.HasValue))
-            return ActionResult.Fail("Vẫn còn slot chưa chọn phe.");
 
-        var distinctCount = setup.Slots.Select(s => s.Faction!.Value).Distinct().Count();
-        if (distinctCount != setup.Slots.Count)
+        foreach (var group in setup.Slots.GroupBy(s => s.PlayerNumber))
+        {
+            if (!group.Any(s => s.Faction.HasValue))
+                return ActionResult.Fail($"Người chơi {group.Key} phải chọn ít nhất 1 phe.");
+        }
+
+        if (chosen.Distinct().Count() != chosen.Count)
             return ActionResult.Fail("Mỗi phe chỉ được xuất hiện tối đa 1 lần trong trận đấu.");
 
         return ActionResult.Ok();

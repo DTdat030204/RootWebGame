@@ -165,7 +165,18 @@
                         <div class="slot-row">
                             @if (Setup.FactionsPerPlayer > 1)
                             {
-                                <span class="slot-tag">Phe @currentSlot.FactionSlotOfPlayer</span>
+                                <div class="slot-tag-col">
+                                    <span class="slot-tag">Phe @currentSlot.FactionSlotOfPlayer</span>
+                                    @if (currentSlot.FactionSlotOfPlayer == 2)
+                                    {
+                                        <button type="button"
+                                                class="btn tiny @(!currentSlot.Faction.HasValue ? "active" : "ghost")"
+                                                title="Chế độ chấp: người chơi này chỉ điều khiển 1 phe thay vì 2 phe"
+                                                @onclick="() => OnAssignSlot.InvokeAsync((currentSlot.SlotIndex, currentSlot.Faction.HasValue ? null : FirstFreeFaction()))">
+                                            @(!currentSlot.Faction.HasValue ? "✓ Chỉ 1 phe" : "➖ Bỏ phe 2")
+                                        </button>
+                                    }
+                                </div>
                             }
                             <div class="faction-choices">
                                 @foreach (var f in Enum.GetValues<FactionId>())
@@ -240,7 +251,7 @@
     [Parameter] public string? Error { get; set; }
     [Parameter] public EventCallback OnDismissError { get; set; }
     [Parameter] public EventCallback<(int PlayerCount, int FactionsPerPlayer)> OnConfigure { get; set; }
-    [Parameter] public EventCallback<(int SlotIndex, FactionId Faction)> OnAssignSlot { get; set; }
+    [Parameter] public EventCallback<(int SlotIndex, FactionId? Faction)> OnAssignSlot { get; set; }
     [Parameter] public EventCallback<bool> OnStartMatch { get; set; }
 
     private string _nameInput = "";
@@ -300,6 +311,12 @@
 
     private void ReleaseSeat(int playerNumber) =>
         Session.Apply(new ReleaseSeatAction(playerNumber));
+
+    private FactionId? FirstFreeFaction()
+    {
+        var used = Setup.Slots.Where(s => s.Faction.HasValue).Select(s => s.Faction!.Value).ToHashSet();
+        return Enum.GetValues<FactionId>().FirstOrDefault(f => !used.Contains(f));
+    }
 
     private Task ChangeControlMode(int factionsPerPlayer)
     {
