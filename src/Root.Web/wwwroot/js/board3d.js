@@ -3795,7 +3795,7 @@ function updateRiverAndWildlife(dt, timeSec) {
         b.mesh.visible = showBirds;
         if (!showBirds) continue;
 
-        const a = timeSec * b.angSpeed * dayActivity + b.phase;
+        const a = timeSec * b.angSpeed + b.phase;
         const nextA = a + (b.angSpeed >= 0 ? 0.06 : -0.06);
 
         const x = b.cx + Math.cos(a) * b.rx;
