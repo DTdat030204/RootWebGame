@@ -602,7 +602,7 @@ export function animateMoves(moves) {
             fromPos: fromC.pos.clone(),
             toPos: toC.pos.clone(),
             startTime: now,
-            durationMs: 1350
+            durationMs: 2000
         });
     }
 }
