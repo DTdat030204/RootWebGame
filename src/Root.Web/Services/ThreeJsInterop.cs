@@ -49,7 +49,7 @@ public sealed class ThreeJsInterop(IJSRuntime js) : IAsyncDisposable
         if (_module is null || !IsInitialized) return;
         var list = popups.ToArray();
         if (list.Length == 0) return;
-        await _module.InvokeVoidAsync("spawnBoardPopups", list);
+        await _module.InvokeVoidAsync("spawnBoardPopups", (object)list);
     }
 
     public async Task AnimateMovesAsync(IEnumerable<BoardMoveAnimView> moves)
@@ -57,7 +57,7 @@ public sealed class ThreeJsInterop(IJSRuntime js) : IAsyncDisposable
         if (_module is null || !IsInitialized) return;
         var list = moves.ToArray();
         if (list.Length == 0) return;
-        await _module.InvokeVoidAsync("animateMoves", list);
+        await _module.InvokeVoidAsync("animateMoves", (object)list);
     }
 
     public async Task SetCombatClearingAsync(int? clearingId)
