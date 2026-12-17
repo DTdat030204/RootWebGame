@@ -591,6 +591,10 @@ export function animateMoves(moves) {
             w.position.set(ox, 0, oz);
             group.add(w);
         }
+        const label = makeLabel(`×${mv.count || 1}`, FACTION_COLORS[mv.faction], 0.5);
+        label.position.set(0, 0.92, 0);
+        group.add(label);
+
         group.position.copy(fromC.pos).setY(0.05);
         ctx.scene.add(group);
         ctx.moveAnimations.push({
@@ -598,7 +602,7 @@ export function animateMoves(moves) {
             fromPos: fromC.pos.clone(),
             toPos: toC.pos.clone(),
             startTime: now,
-            durationMs: 760
+            durationMs: 1350
         });
     }
 }

@@ -812,7 +812,7 @@
         if (Engine is null) return;
         await Three.RenderStateAsync(ViewMapper.ToSnapshot(Engine.State, CanLocalViewerSeeHiddenPlots));
         await Three.HighlightAsync(_selected, Targets());
-        int? combatCid = ActiveCombat is { Stage: not CombatStage.Resolved } ac ? ac.ClearingId : null;
+        int? combatCid = ActiveCombat?.ClearingId;
         await Three.SetCombatClearingAsync(combatCid);
         await FlushPendingBoardPopupsAsync();
     }
