@@ -41,15 +41,7 @@
         </div>
     }
 
-    @* 2. Khi bấm vào Chiếc Giày (Move / March): số quân di chuyển được chọn ở khung chung Hình 11 *@
-    @if (CanAct && Mode == InteractionMode.Move && Cat.HasPendingMarchMove)
-    {
-        <div class="cat-subpanel">
-            <div class="csp-badge">🥾 March: Bước di chuyển thứ 2 (Miễn phí)</div>
-        </div>
-    }
-
-    @* 3. Khung chọn phe địch khi bấm vào ô Thanh Kiếm (Battle) *@
+    @* 2. Khung chọn phe địch khi bấm vào ô Thanh Kiếm (Battle) *@
     @if (CanAct && Mode == InteractionMode.Battle)
     {
         <div class="cat-subpanel">

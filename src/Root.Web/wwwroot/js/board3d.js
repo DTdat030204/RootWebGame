@@ -442,6 +442,7 @@ export function resetCameraOverview() {
 
 export function updateState(snapshot) {
     if (!ctx) return;
+    ctx.lastSnapshot = snapshot;
     if (snapshot.phase) {
         setBoardPhase(snapshot.phase);
     }
@@ -599,6 +600,10 @@ export function animateMoves(moves) {
         ctx.scene.add(group);
         ctx.moveAnimations.push({
             group,
+            faction: mv.faction,
+            fromId: mv.fromId,
+            toId: mv.toId,
+            count: mv.count || 1,
             fromPos: fromC.pos.clone(),
             toPos: toC.pos.clone(),
             startTime: now,
@@ -609,17 +614,22 @@ export function animateMoves(moves) {
 
 function updateMoveAnimations(now) {
     if (!ctx || !ctx.moveAnimations || ctx.moveAnimations.length === 0) return;
+    let arrivedAny = false;
     for (let i = ctx.moveAnimations.length - 1; i >= 0; i--) {
         const anim = ctx.moveAnimations[i];
         const t = Math.min(1, (now - anim.startTime) / anim.durationMs);
         if (t >= 1) {
             ctx.scene.remove(anim.group);
             ctx.moveAnimations.splice(i, 1);
+            arrivedAny = true;
             continue;
         }
         const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
         anim.group.position.lerpVectors(anim.fromPos, anim.toPos, ease);
         anim.group.position.y = 0.05 + Math.abs(Math.sin(t * Math.PI * 3)) * 0.28;
+    }
+    if (arrivedAny && ctx.lastSnapshot) {
+        updateState(ctx.lastSnapshot);
     }
 }
 
@@ -2100,13 +2110,17 @@ function placePieces(c, cs) {
     });
 
     // Bố trí linh hoạt theo số phe đang có quân mặt tại bãi trống (hỗ trợ đủ cả 6 phe không đè nhau)
+    const inFlight = factionName => (ctx.moveAnimations || [])
+        .filter(a => a.toId === cs.id && a.faction === factionName)
+        .reduce((sum, a) => sum + (a.count || 0), 0);
+
     const presentGroups = [
-        ['MarquiseCat', cs.cat],
-        ['EyrieDynasty', cs.eyrie],
-        ['UndergroundDuchy', cs.duchy],
-        ['LordOfTheHundreds', cs.hundreds],
-        ['CorvidConspiracy', cs.corvid],
-        ['LizardCult', cs.lizard]
+        ['MarquiseCat', Math.max(0, cs.cat - inFlight('MarquiseCat'))],
+        ['EyrieDynasty', Math.max(0, cs.eyrie - inFlight('EyrieDynasty'))],
+        ['UndergroundDuchy', Math.max(0, cs.duchy - inFlight('UndergroundDuchy'))],
+        ['LordOfTheHundreds', Math.max(0, cs.hundreds - inFlight('LordOfTheHundreds'))],
+        ['CorvidConspiracy', Math.max(0, cs.corvid - inFlight('CorvidConspiracy'))],
+        ['LizardCult', Math.max(0, cs.lizard - inFlight('LizardCult'))]
     ].filter(([, cnt]) => cnt > 0);
 
     const presetOffsets = presentGroups.length === 1

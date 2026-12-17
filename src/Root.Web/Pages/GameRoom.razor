@@ -810,11 +810,11 @@
     private async Task SyncBoardAsync()
     {
         if (Engine is null) return;
+        await FlushPendingBoardPopupsAsync();
         await Three.RenderStateAsync(ViewMapper.ToSnapshot(Engine.State, CanLocalViewerSeeHiddenPlots));
         await Three.HighlightAsync(_selected, Targets());
         int? combatCid = ActiveCombat?.ClearingId;
         await Three.SetCombatClearingAsync(combatCid);
-        await FlushPendingBoardPopupsAsync();
     }
 
     private async Task FlushPendingBoardPopupsAsync()
@@ -2547,6 +2547,10 @@
             }
             return _mode switch
             {
+                InteractionMode.Move when Engine.CurrentTurn == FactionId.MarquiseCat && Engine.State.Marquise.HasPendingMarchMove && _selected is null
+                    => "🥾 March: Còn 1 bước di chuyển thứ 2 (Miễn phí) — chọn bãi xuất phát.",
+                InteractionMode.Move when Engine.CurrentTurn == FactionId.MarquiseCat && Engine.State.Marquise.HasPendingMarchMove
+                    => "🥾 March: Còn 1 bước di chuyển thứ 2 (Miễn phí) — chọn điểm đích đang sáng xanh.",
                 InteractionMode.Move when _selected is null => "Chọn bãi xuất phát (hoặc Burrow nếu là Chuột Chũi).",
                 InteractionMode.Move => "Chọn điểm đích đang sáng xanh để chọn số lượng quân di chuyển.",
                 InteractionMode.Battle => "Chọn bãi trống có quân địch để tấn công.",
