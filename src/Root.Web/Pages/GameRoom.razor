@@ -825,21 +825,23 @@
             .OrderBy(p => p.Sequence)
             .ToList();
 
-        if (pending.Count == 0) return;
-        _lastFeedbackPopupSeq = pending[^1].Sequence;
+        if (pending.Count > 0)
+        {
+            _lastFeedbackPopupSeq = pending[^1].Sequence;
 
-        var boardPopups = pending
-            .Where(p => p.ClearingId.HasValue && p.Kind is FeedbackPopupKind.VictoryPoints or FeedbackPopupKind.WoodProduced)
-            .Select(p => new BoardPopupView(
-                p.Kind.ToString(),
-                p.Faction.ToString(),
-                p.Amount,
-                p.ClearingId!.Value,
-                p.OnSawmill))
-            .ToList();
+            var boardPopups = pending
+                .Where(p => p.ClearingId.HasValue && p.Kind is FeedbackPopupKind.VictoryPoints or FeedbackPopupKind.WoodProduced)
+                .Select(p => new BoardPopupView(
+                    p.Kind.ToString(),
+                    p.Faction.ToString(),
+                    p.Amount,
+                    p.ClearingId!.Value,
+                    p.OnSawmill))
+                .ToList();
 
-        if (boardPopups.Count > 0)
-            await Three.SpawnBoardPopupsAsync(boardPopups);
+            if (boardPopups.Count > 0)
+                await Three.SpawnBoardPopupsAsync(boardPopups);
+        }
 
         var pendingMoves = Engine.State.RecentMoveAnimations
             .Where(m => m.Sequence > _lastMoveAnimSeq)
