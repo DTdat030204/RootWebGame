@@ -8,19 +8,19 @@ import { OrbitControls } from 'https://esm.sh/three@0.170.0/examples/jsm/control
 import { GLTFLoader } from 'https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js';
 import { buildExtrudedMeepleFromImage } from './meeple3d.js';
 
-const SCALE = 0.31;            // map 0..100 → world ~ -15.5..15.5 (kéo dài đường đi & mở rộng bản đồ)
-const CLEARING_RADIUS = 2.12;
+const SCALE = 0.39;            // map 0..100 → world ~ -19.5..19.5 (tăng khoảng cách giữa các bãi đất để đường nối dài & rõ)
+const CLEARING_RADIUS = 2.15;
 
 // --- Thông số Camera chiến thuật (phong cách Root Digital: trên cao khi toàn cảnh, hạ thấp góc nhìn khi zoom/focus ô) ---
 const CAM_FOV = 42;
 const OVERVIEW_ELEVATION_DEG = 56;  // Góc cao bao quát toàn bộ bàn cờ
 const FOCUS_ELEVATION_DEG = 37;     // Hạ thấp góc nhìn xuống ~37° khi bấm focus vào Clearing để thấy rõ chiều sâu quân cờ & rừng
 const MIN_ELEVATION_DEG = 32;       // Góc thấp nhất khi zoom sát tối đa
-const OVERVIEW_TARGET = new THREE.Vector3(-1.90, 0, 0.36);
-const OVERVIEW_DISTANCE = 42.5;
-const FOCUS_DISTANCE = 22.5;
-const MIN_DISTANCE = 13.5;
-const MAX_DISTANCE = 46.5;
+const OVERVIEW_TARGET = new THREE.Vector3(-2.40, 0, 0.45);
+const OVERVIEW_DISTANCE = 51.0;
+const FOCUS_DISTANCE = 24.5;
+const MIN_DISTANCE = 14.0;
+const MAX_DISTANCE = 56.0;
 const _camDir = new THREE.Vector3();
 
 function getCameraOffsetDir(distance, out = _camDir) {
@@ -38,10 +38,10 @@ function getCameraOffsetDir(distance, out = _camDir) {
 
 // Giới hạn vùng kéo Pan trên mặt phẳng bàn cờ (bao trọn cả 12 Clearing + Hang ngầm The Burrow)
 const PAN_BOUNDS = {
-    minX: -20.8,
-    maxX: 14.8,
-    minZ: -13.8,
-    maxZ: 13.6
+    minX: -26.0,
+    maxX: 18.6,
+    minZ: -17.4,
+    maxZ: 17.2
 };
 
 const SUIT_COLORS = {
@@ -815,30 +815,30 @@ function buildBoard(map) {
 
     // 1. Nền rừng mở rộng bao la (che kín 100% khung hình cả khi toàn cảnh lẫn khi hạ thấp góc nhìn focus)
     const outerTerrain = new THREE.Mesh(
-        new THREE.PlaneGeometry(220, 200),
+        new THREE.PlaneGeometry(260, 240),
         new THREE.MeshStandardMaterial({ color: 0x314f26, roughness: 1.0 }));
     outerTerrain.rotation.x = -Math.PI / 2;
-    outerTerrain.position.set(-2, -0.10, -22);
+    outerTerrain.position.set(-2.5, -0.10, -24);
     outerTerrain.receiveShadow = true;
     scene.add(outerTerrain);
 
     // 2. Thảm cỏ trung tâm của khu rừng chơi chính (ôm trọn cả 12 Clearing lẫn The Burrow, bo tròn mềm mại, không có cạnh bàn cắt cụt)
-    const gladeShape = makeRoundedRectShape(44.5, 36.5, 6.2);
+    const gladeShape = makeRoundedRectShape(56.0, 46.0, 7.8);
     const innerGlade = new THREE.Mesh(
         new THREE.ShapeGeometry(gladeShape, 24),
         new THREE.MeshStandardMaterial({ color: 0x58853c, roughness: 0.98 }));
     innerGlade.rotation.x = -Math.PI / 2;
-    innerGlade.position.set(-2.5, -0.04, 0);
+    innerGlade.position.set(-3.1, -0.04, 0);
     innerGlade.receiveShadow = true;
     scene.add(innerGlade);
 
     // Vùng thảm rêu chuyển màu mềm giữa bản đồ chính và rừng sâu xung quanh
-    const midMeadowShape = makeRoundedRectShape(62, 51, 11);
+    const midMeadowShape = makeRoundedRectShape(78.0, 64.0, 14.0);
     const midMeadow = new THREE.Mesh(
         new THREE.ShapeGeometry(midMeadowShape, 24),
         new THREE.MeshStandardMaterial({ color: 0x436a2f, roughness: 1.0 }));
     midMeadow.rotation.x = -Math.PI / 2;
-    midMeadow.position.set(-2.5, -0.07, -1);
+    midMeadow.position.set(-3.1, -0.07, -1);
     midMeadow.receiveShadow = true;
     scene.add(midMeadow);
 
@@ -1614,11 +1614,11 @@ function ensureMapUiMaterials() {
     for (const suit of ['Fox', 'Rabbit', 'Mouse']) {
         if (!ctx.suitMaterials.has(suit)) {
             const tex = makeSuitFallbackTexture(suit);
-            ctx.suitMaterials.set(suit, new THREE.MeshStandardMaterial({
+            ctx.suitMaterials.set(suit, new THREE.MeshBasicMaterial({
                 map: tex,
                 transparent: true,
-                alphaTest: 0.08,
-                roughness: 0.55
+                alphaTest: 0.06,
+                toneMapped: false
             }));
         }
     }
@@ -1648,23 +1648,23 @@ function makeSuitDiamondBadge(suit, clearingId) {
     ensureMapUiMaterials();
     const g = new THREE.Group();
     const frame = new THREE.Mesh(
-        new THREE.BoxGeometry(0.64, 0.64, 0.06),
-        new THREE.MeshStandardMaterial({ color: 0xfff8ea, roughness: 0.4, emissive: 0x2a2015, emissiveIntensity: 0.18 }));
+        new THREE.BoxGeometry(0.76, 0.76, 0.065),
+        new THREE.MeshStandardMaterial({ color: 0xfff8ea, roughness: 0.35, emissive: 0x3b2a14, emissiveIntensity: 0.25 }));
     frame.rotation.z = Math.PI / 4;
     frame.castShadow = true;
     frame.userData.clearingId = clearingId;
 
     const suitHex = SUIT_COLORS[suit] ?? 0x888888;
     const fill = new THREE.Mesh(
-        new THREE.BoxGeometry(0.53, 0.53, 0.075),
-        new THREE.MeshStandardMaterial({ color: suitHex, roughness: 0.45, emissive: suitHex, emissiveIntensity: 0.22 }));
+        new THREE.BoxGeometry(0.63, 0.63, 0.08),
+        new THREE.MeshBasicMaterial({ color: suitHex, toneMapped: false }));
     fill.rotation.z = Math.PI / 4;
     fill.userData.clearingId = clearingId;
 
     const iconPlane = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.48, 0.48),
+        new THREE.PlaneGeometry(0.56, 0.56),
         ctx.suitMaterials.get(suit));
-    iconPlane.position.z = 0.044;
+    iconPlane.position.z = 0.048;
     iconPlane.userData.clearingId = clearingId;
 
     g.add(frame, fill, iconPlane);
@@ -1774,8 +1774,8 @@ async function loadMapUiTextures() {
         if (c.suitBadge && loadedSuits[c.suitBadge.userData.suit]) {
             for (const m of c.suitBadge.userData.fallbackMeshes || []) m.visible = false;
             if (c.suitBadge.userData.iconPlane) {
-                c.suitBadge.userData.iconPlane.scale.set(1.48, 1.48, 1);
-                c.suitBadge.userData.iconPlane.position.z = 0.01;
+                c.suitBadge.userData.iconPlane.scale.set(1.56, 1.56, 1);
+                c.suitBadge.userData.iconPlane.position.z = 0.015;
             }
         }
         if (c.ruinTile && ruinOk) {
