@@ -7,6 +7,7 @@
         <section class="cat-board-modal"
                  style="background-image:url('@FactionTheme.Cat.BoardBg')"
                  @onclick:stopPropagation="true">
+            <button type="button" class="bm-guide-btn" title="Xem chi tiết các bước trong 1 lượt của phe này" @onclick="() => _showTurnGuide = true">📖 Lượt chơi</button>
             <button class="bm-close" title="Đóng bảng phe" @onclick="OnClose">✕</button>
 
             @if (Factions.Count > 1)
@@ -203,6 +204,7 @@
                  style="background-image:url('@FactionTheme.Bird.BoardBgFor(eyrie.ActiveLeader)')"
                  data-bg-fallback="@FactionTheme.Bird.BoardBg"
                  @onclick:stopPropagation="true">
+            <button type="button" class="bm-guide-btn" title="Xem chi tiết các bước trong 1 lượt của phe này" @onclick="() => _showTurnGuide = true">📖 Lượt chơi</button>
             <button class="bm-close" title="Đóng bảng phe" @onclick="OnClose">✕</button>
 
             @if (Factions.Count > 1)
@@ -447,6 +449,7 @@
                  style="background-image:url('@FactionTheme.Duchy.BoardBg')"
                  data-bg-fallback="models/duchy/ui/board_bg..png"
                  @onclick:stopPropagation="true">
+            <button type="button" class="bm-guide-btn" title="Xem chi tiết các bước trong 1 lượt của phe này" @onclick="() => _showTurnGuide = true">📖 Lượt chơi</button>
             <button class="bm-close" title="Đóng bảng phe" @onclick="OnClose">✕</button>
 
             @if (Factions.Count > 1)
@@ -672,6 +675,7 @@
         <section class="corvid-board-modal"
                  style="background-image:url('@FactionTheme.Corvid.BoardBg')"
                  @onclick:stopPropagation="true">
+            <button type="button" class="bm-guide-btn" title="Xem chi tiết các bước trong 1 lượt của phe này" @onclick="() => _showTurnGuide = true">📖 Lượt chơi</button>
             <button class="bm-close" title="Đóng bảng phe" @onclick="OnClose">✕</button>
 
             @if (Factions.Count > 1)
@@ -839,6 +843,7 @@
         <section class="hundreds-board-modal"
                  style="background-image:url('@FactionTheme.Hundreds.BoardBg')"
                  @onclick:stopPropagation="true">
+            <button type="button" class="bm-guide-btn" title="Xem chi tiết các bước trong 1 lượt của phe này" @onclick="() => _showTurnGuide = true">📖 Lượt chơi</button>
             <button class="bm-close" title="Đóng bảng phe" @onclick="OnClose">✕</button>
 
             @if (Factions.Count > 1)
@@ -1088,6 +1093,7 @@
         <section class="board-modal faction-@Faction"
                  style="background-image:url('@FactionTheme.BoardUrl(Faction)')"
                  @onclick:stopPropagation="true">
+            <button type="button" class="bm-guide-btn" title="Xem chi tiết các bước trong 1 lượt của phe này" @onclick="() => _showTurnGuide = true">📖 Lượt chơi</button>
             <button class="bm-close" title="Đóng bảng phe" @onclick="OnClose">✕</button>
 
             @if (Factions.Count > 1)
@@ -1213,13 +1219,79 @@
                     {
                         var target = f;
                         <button class="bm-dot @(f == Faction ? "active" : "")" title="Xem bảng @TopBanner.FactionName(f)"
-                                @onclick="() => FactionChanged.InvokeAsync(target)">
+                                @onclick="() => { _showTurnGuide = false; return FactionChanged.InvokeAsync(target); }">
                             <img src="@FactionTheme.PortraitUrl(GameState, f)" alt="@f" onerror="@FactionTheme.PortraitOnError(GameState, f)" />
                         </button>
                     }
                 </div>
             }
         </section>
+    }
+
+    @* Hộp thoại Hướng dẫn các bước trong 1 lượt của tộc đang xem (đầy đủ 6 tộc) *@
+    @if (_showTurnGuide)
+    {
+        var guide = GetTurnGuide(Faction);
+        <div class="ftg-backdrop" @onclick="() => _showTurnGuide = false" @onclick:stopPropagation="true">
+            <section class="ftg-modal faction-@Faction" @onclick:stopPropagation="true">
+                <header class="ftg-head">
+                    <div>
+                        <div class="ftg-kicker">📖 Tổng quan lượt chơi</div>
+                        <h3>@guide.Title</h3>
+                    </div>
+                    <button type="button" class="bm-close" title="Đóng hướng dẫn" @onclick="() => _showTurnGuide = false">✕</button>
+                </header>
+
+                <div class="ftg-body">
+                    <div class="ftg-section passive">
+                        <h4>✨ Nội tại &amp; Thế mạnh</h4>
+                        <ul>
+                            @foreach (var line in guide.Passives)
+                            {
+                                <li>@line</li>
+                            }
+                        </ul>
+                    </div>
+
+                    <div class="ftg-phases">
+                        <div class="ftg-section birdsong">
+                            <h4>🌅 1. Bình minh (Birdsong)</h4>
+                            <ul>
+                                @foreach (var line in guide.Birdsong)
+                                {
+                                    <li>@line</li>
+                                }
+                            </ul>
+                        </div>
+
+                        <div class="ftg-section daylight">
+                            <h4>☀ 2. Ban ngày (Daylight)</h4>
+                            <ul>
+                                @foreach (var line in guide.Daylight)
+                                {
+                                    <li>@line</li>
+                                }
+                            </ul>
+                        </div>
+
+                        <div class="ftg-section evening">
+                            <h4>🌙 3. Buổi tối (Evening)</h4>
+                            <ul>
+                                @foreach (var line in guide.Evening)
+                                {
+                                    <li>@line</li>
+                                }
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="ftg-section scoring">
+                        <h4>🏆 Cách ghi điểm chiến thắng (VP)</h4>
+                        <p>@guide.ScoringSummary</p>
+                    </div>
+                </div>
+            </section>
+        </div>
     }
 </div>
 
@@ -1266,6 +1338,165 @@
     [Parameter] public EventCallback<FactionId> FactionChanged { get; set; }
     [Parameter] public EventCallback OnClose { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private bool _showTurnGuide;
+
+    private sealed record FactionTurnGuide(
+        string Title,
+        string[] Passives,
+        string[] Birdsong,
+        string[] Daylight,
+        string[] Evening,
+        string ScoringSummary);
+
+    private static FactionTurnGuide GetTurnGuide(FactionId faction) => faction switch
+    {
+        FactionId.MarquiseCat => new(
+            "Marquise de Cat (Tộc Mèo)",
+            new[]
+            {
+                "The Keep: Không phe nào khác được đặt quân, công trình hay token tại bãi có Pháo đài Keep.",
+                "Field Hospitals: Khi quân Mèo bị loại ở một bãi trống, có thể bỏ 1 lá bài khớp chất bãi đó để cứu toàn bộ quân mất về Keep."
+            },
+            new[]
+            {
+                "Tự động sản xuất +1 Gỗ tại mỗi Xưởng gỗ (Sawmill) đang có trên bản đồ."
+            },
+            new[]
+            {
+                "Đầu Daylight — Chế tạo (Craft): Dùng Workshop để rèn bài thành Trang bị hoặc Kỹ năng.",
+                "Thực hiện tối đa 3 hành động (có thể bỏ bài Chim với Hawks for Hire để thêm +1 hành động): March (1 hành động đi 2 lần), Battle (Giao tranh), Build (Xây Sawmill/Workshop/Recruiter bằng gỗ nối liền), Recruit (Tuyển 1 quân tại mỗi Recruiter, tối đa 1 lần/lượt), Overwork (Bỏ bài khớp chất để +1 gỗ tại Sawmill)."
+            },
+            new[]
+            {
+                "Rút 1 lá bài (+1 lá ở mốc 3 và 5 Recruiter). Bỏ bài nếu cầm quá 5 lá."
+            },
+            "Ghi +1 đến +5 VP ngay khi xây Sawmill, Workshop hoặc Recruiter trên bản đồ; cộng thêm VP từ Craft và phá mảnh địch trong giao tranh."),
+
+        FactionId.EyrieDynasty => new(
+            "Eyrie Dynasties (Tộc Chim)",
+            new[]
+            {
+                "Lords of the Forest: Chim giành quyền kiểm soát (Rule) bãi trống ngay cả khi số mảnh bằng đối thủ.",
+                "Disdain for Trade: Khi rèn trang bị chỉ nhận 1 VP (trừ khi Vua Builder cầm quyền).",
+                "Turmoil (Vỡ trận): Nếu không thể thực hiện bước tiếp theo trong Sắc lệnh Decree → mất VP theo số lá Chim trong Decree, bỏ hết bài Decree (giữ lại 2 Vizier) và chọn Vua mới."
+            },
+            new[]
+            {
+                "Nếu hết bài trên tay, rút 1 lá.",
+                "Thêm 1–2 lá bài vào 4 cột của Sắc lệnh Decree (tối đa 1 lá Chim mỗi lượt). Nếu không còn tổ Roost nào, dựng 1 Roost + 3 quân."
+            },
+            new[]
+            {
+                "Đầu Daylight — Chế tạo (Craft): Dùng tổ Roost để rèn bài.",
+                "Giải quyết lần lượt toàn bộ lá bài trong Sắc lệnh theo thứ tự: Recruit (Tuyển quân ở bãi có Roost) → Move (Di chuyển từ bãi khớp chất) → Battle (Đánh tại bãi khớp chất) → Build (Xây Roost ở bãi kiểm soát khớp chất)."
+            },
+            new[]
+            {
+                "Ghi +1 đến +5 VP theo số tổ Roost đang có trên bản đồ.",
+                "Rút 1 lá bài (+1 lá ở mốc 3 và 6 Roost). Bỏ bài nếu cầm quá 5 lá."
+            },
+            "Ghi điểm đều đặn mỗi cuối lượt (Evening) theo số lượng Roost đang đứng vững trên bản đồ, cộng thêm VP khi Craft hoặc đánh phá."),
+
+        FactionId.UndergroundDuchy => new(
+            "Underground Duchy (Chuột Chũi)",
+            new[]
+            {
+                "The Burrow: Hang ngầm riêng không thể bị tấn công; nối thẳng với mọi bãi có đường hầm Tunnel.",
+                "Price of Failure: Mỗi khi mất Citadel hoặc Market, phải bãi nhiệm 1 Bộ trưởng cấp cao nhất và bị trừ VP tương ứng."
+            },
+            new[]
+            {
+                "Tự động tập hợp 1 quân (+1 quân mỗi Citadel) vào Hang ngầm Burrow."
+            },
+            new[]
+            {
+                "Thực hiện 2 hành động Quốc hội (cộng thêm lượt miễn phí từ Bộ trưởng): Build (Lộ bài xây Citadel/Market), Recruit (+1 quân vào Burrow), Move (Di chuyển qua đường bộ hoặc Burrow ↔ Tunnel), Battle (Giao tranh), Dig (Bỏ bài đặt Tunnel & đưa tối đa 4 quân từ Burrow trồi lên).",
+                "Kích hoạt kỹ năng các Bộ trưởng đã bổ nhiệm & có thể Sway tối đa 1 Bộ trưởng mới (lộ bài khớp chất bãi có hiện diện).",
+                "Cuối Daylight — Chế tạo (Craft): Dùng Citadel / Market để rèn bài."
+            },
+            new[]
+            {
+                "Thu hồi các lá bài đã lộ về tay. Rút 1 lá bài (+1 lá mỗi Market). Bỏ bài nếu cầm quá 5 lá."
+            },
+            "Ghi VP khi Sway Bộ trưởng (+1 / +2 / +3 VP) và kích hoạt các Bộ trưởng Quý tộc (Earl of Stone, Baron of Dirt, Duchess of Mud, Banker)."),
+
+        FactionId.CorvidConspiracy => new(
+            "Corvid Conspiracy (Tộc Quạ)",
+            new[]
+            {
+                "Nimble: Quân Quạ di chuyển tự do giữa các bãi kề bất chấp ai kiểm soát.",
+                "Embedded Agents: Khi phòng thủ tại bãi có Plot úp mặt, Quạ gây thêm +1 sát thương."
+            },
+            new[]
+            {
+                "Bước 1 — Chế tạo (Craft): Dùng các token Plot trên bản đồ để rèn bài.",
+                "Bước 2 — Lật Plot (Flip): Lật ngửa Plot úp mặt tại bãi có quân Quạ để ghi +1 VP mỗi Plot ngửa và kích hoạt hiệu ứng (Bomb nổ sạch địch, Extortion cướp bài, Snare khóa di chuyển, Raid gọi quân khi bị phá).",
+                "Bước 3 — Tuyển quân (Recruit): Bỏ 1 lá bài để đặt 1 quân Quạ vào mọi bãi cùng chất."
+            },
+            new[]
+            {
+                "Thực hiện tối đa 3 hành động: Place Plot (Hy sinh 1, 2, 3... quân Quạ để đặt Plot úp mặt), Move (Di chuyển), Battle (Giao tranh), Trick (Tráo vị trí 2 Plot cùng úp hoặc cùng ngửa)."
+            },
+            new[]
+            {
+                "Tùy chọn Exert: Kích hoạt để nhận +1 hành động ngay trong Buổi tối (nhưng sẽ không rút bài).",
+                "Nếu không Exert: Rút 1 lá (+1 lá mỗi Extortion đang ngửa). Bỏ bài nếu cầm quá 5 lá."
+            },
+            "Nguồn điểm chính đến từ lật ngửa nhiều Plot cùng lúc (Flip), nổ Bomb quét sạch công trình/token địch và Craft."),
+
+        FactionId.LordOfTheHundreds => new(
+            "Lord of the Hundreds (Chuột Đỏ)",
+            new[]
+            {
+                "The Warlord: Tướng chỉ huy mạnh mẽ, chỉ mất khi không còn quân thường đi kèm.",
+                "Contempt for Trade: Khi rèn được trang bị, có thể chọn đưa vào The Hoard (tăng Command/Prowess) hoặc bỏ trang bị để lấy VP.",
+                "Looters: Khi tấn công có thể tuyên bố Looters (không gây sát thương xúc xắc) để cuối trận cướp 1 trang bị của đối thủ nếu kiểm soát bãi."
+            },
+            new[]
+            {
+                "Mob Raze & Mob Die: Các token Mob tự động đốt sạch công trình/token địch tại chỗ (+1 VP/mảnh & cướp đồ) rồi tung xúc xắc Mob Die lan thêm Mob.",
+                "Chọn thẻ tính cách (Mood) cho Warlord & tự động tuyển quân theo chỉ số Prowess (+1 mỗi Stronghold)."
+            },
+            new[]
+            {
+                "Đầu Daylight — Chế tạo (Craft): Dùng Stronghold hoặc token Mob để rèn bài.",
+                "Dùng số hành động Command + hành động riêng của Warlord để Move, Battle, Build Stronghold hoặc Incite (bỏ bài đặt Mob)."
+            },
+            new[]
+            {
+                "Incite: Có thể bỏ nhiều lá bài khớp màu bãi có quân Chuột/Warlord để đặt thêm Mob.",
+                "Oppress: Ghi +1 đến +4 VP theo số bãi trống độc chiếm hoàn toàn (không có mảnh địch).",
+                "Rút 1 lá (+2 nếu Mood Rowdy). Bỏ bài nếu cầm quá 5 lá."
+            },
+            "Ghi điểm mỗi Evening qua Oppress (độc chiếm bãi), đốt phá nhà địch bằng Mob Raze đầu Birdsong và giao tranh."),
+
+        FactionId.LizardCult => new(
+            "Lizard Cult (Tộc Thằn Lằn)",
+            new[]
+            {
+                "Pilgrims: Không di chuyển và không tấn công thường (chỉ đi/đánh bằng nghi thức Crusade).",
+                "Gardens Rule: Tự động kiểm soát (Rule) mọi bãi có công trình Garden của Thằn Lằn.",
+                "Revenge: Quân Thằn Lằn tử trận khi phòng thủ trở thành Acolytes; mọi lá bài bị bỏ từ các phe đi qua chồng Lost Souls."
+            },
+            new[]
+            {
+                "Cập nhật chất Outcast (và Hated Outcast nếu lặp lại hoặc hòa) từ chồng bài Lost Souls."
+            },
+            new[]
+            {
+                "Thực hiện Nghi thức tay (Lộ bài chưa lộ): Build Garden (Xây Vườn ở bãi kiểm soát đúng chất), Recruit (Tuyển quân ở bãi đúng chất), Sacrifice (Lộ bài Chim để +1 Acolyte), Score Gardens (Bỏ bài đúng chất ghi +2 đến +4 VP, mỗi chất 1 lần/lượt).",
+                "Dùng Acolytes tại bãi Outcast để Crusade (Di chuyển/Đánh), Convert (Cải đạo lính địch) hoặc Sanctify (Phá nhà địch thay bằng Garden).",
+                "Cuối Daylight — Chế tạo (Craft): Dùng các Garden khớp chất Outcast hiện tại để rèn bài."
+            },
+            new[]
+            {
+                "Thu hồi bài đã lộ về tay. Rút 1 lá (+1 lá cho mỗi chất có từ 2 Garden trở lên). Bỏ bài nếu cầm quá 5 lá."
+            },
+            "Ghi điểm chủ yếu qua Score Gardens (+2 đến +4 VP mỗi chất/lượt), Sanctify công trình địch và Craft bằng Garden khớp Outcast."),
+
+        _ => new("Hướng dẫn phe", Array.Empty<string>(), Array.Empty<string>(), Array.Empty<string>(), Array.Empty<string>(), "")
+    };
 
     private FactionId Faction => State.Id;
 
