@@ -8,19 +8,19 @@ import { OrbitControls } from 'https://esm.sh/three@0.170.0/examples/jsm/control
 import { GLTFLoader } from 'https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js';
 import { buildExtrudedMeepleFromImage } from './meeple3d.js';
 
-const SCALE = 0.39;            // map 0..100 → world ~ -19.5..19.5 (tăng khoảng cách giữa các bãi đất để đường nối dài & rõ)
-const CLEARING_RADIUS = 2.15;
+const SCALE = 0.35;            // map 0..100 → world ~ -17.5..17.5 (khoảng cách vừa vặn giữa các bãi đất & đường nối)
+const CLEARING_RADIUS = 2.12;
 
 // --- Thông số Camera chiến thuật (phong cách Root Digital: trên cao khi toàn cảnh, hạ thấp góc nhìn khi zoom/focus ô) ---
 const CAM_FOV = 42;
 const OVERVIEW_ELEVATION_DEG = 56;  // Góc cao bao quát toàn bộ bàn cờ
 const FOCUS_ELEVATION_DEG = 37;     // Hạ thấp góc nhìn xuống ~37° khi bấm focus vào Clearing để thấy rõ chiều sâu quân cờ & rừng
 const MIN_ELEVATION_DEG = 32;       // Góc thấp nhất khi zoom sát tối đa
-const OVERVIEW_TARGET = new THREE.Vector3(-2.40, 0, 0.45);
-const OVERVIEW_DISTANCE = 51.0;
-const FOCUS_DISTANCE = 24.5;
-const MIN_DISTANCE = 14.0;
-const MAX_DISTANCE = 56.0;
+const OVERVIEW_TARGET = new THREE.Vector3(-2.15, 0, 0.40);
+const OVERVIEW_DISTANCE = 46.5;
+const FOCUS_DISTANCE = 23.5;
+const MIN_DISTANCE = 13.5;
+const MAX_DISTANCE = 51.0;
 const _camDir = new THREE.Vector3();
 
 function getCameraOffsetDir(distance, out = _camDir) {
@@ -38,10 +38,10 @@ function getCameraOffsetDir(distance, out = _camDir) {
 
 // Giới hạn vùng kéo Pan trên mặt phẳng bàn cờ (bao trọn cả 12 Clearing + Hang ngầm The Burrow)
 const PAN_BOUNDS = {
-    minX: -26.0,
-    maxX: 18.6,
-    minZ: -17.4,
-    maxZ: 17.2
+    minX: -23.4,
+    maxX: 16.7,
+    minZ: -15.6,
+    maxZ: 15.4
 };
 
 const SUIT_COLORS = {
@@ -823,22 +823,22 @@ function buildBoard(map) {
     scene.add(outerTerrain);
 
     // 2. Thảm cỏ trung tâm của khu rừng chơi chính (ôm trọn cả 12 Clearing lẫn The Burrow, bo tròn mềm mại, không có cạnh bàn cắt cụt)
-    const gladeShape = makeRoundedRectShape(56.0, 46.0, 7.8);
+    const gladeShape = makeRoundedRectShape(50.5, 41.5, 7.0);
     const innerGlade = new THREE.Mesh(
         new THREE.ShapeGeometry(gladeShape, 24),
         new THREE.MeshStandardMaterial({ color: 0x58853c, roughness: 0.98 }));
     innerGlade.rotation.x = -Math.PI / 2;
-    innerGlade.position.set(-3.1, -0.04, 0);
+    innerGlade.position.set(-2.8, -0.04, 0);
     innerGlade.receiveShadow = true;
     scene.add(innerGlade);
 
     // Vùng thảm rêu chuyển màu mềm giữa bản đồ chính và rừng sâu xung quanh
-    const midMeadowShape = makeRoundedRectShape(78.0, 64.0, 14.0);
+    const midMeadowShape = makeRoundedRectShape(70.0, 58.0, 12.5);
     const midMeadow = new THREE.Mesh(
         new THREE.ShapeGeometry(midMeadowShape, 24),
         new THREE.MeshStandardMaterial({ color: 0x436a2f, roughness: 1.0 }));
     midMeadow.rotation.x = -Math.PI / 2;
-    midMeadow.position.set(-3.1, -0.07, -1);
+    midMeadow.position.set(-2.8, -0.07, -1);
     midMeadow.receiveShadow = true;
     scene.add(midMeadow);
 
