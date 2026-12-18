@@ -8,19 +8,19 @@ import { OrbitControls } from 'https://esm.sh/three@0.170.0/examples/jsm/control
 import { GLTFLoader } from 'https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js';
 import { buildExtrudedMeepleFromImage } from './meeple3d.js';
 
-const SCALE = 0.26;            // map 0..100 → world ~ -13..13 (mở rộng toàn bản đồ & đường đi)
-const CLEARING_RADIUS = 1.78;
+const SCALE = 0.31;            // map 0..100 → world ~ -15.5..15.5 (kéo dài đường đi & mở rộng bản đồ)
+const CLEARING_RADIUS = 2.12;
 
 // --- Thông số Camera chiến thuật (phong cách Root Digital: trên cao khi toàn cảnh, hạ thấp góc nhìn khi zoom/focus ô) ---
 const CAM_FOV = 42;
 const OVERVIEW_ELEVATION_DEG = 56;  // Góc cao bao quát toàn bộ bàn cờ
 const FOCUS_ELEVATION_DEG = 37;     // Hạ thấp góc nhìn xuống ~37° khi bấm focus vào Clearing để thấy rõ chiều sâu quân cờ & rừng
 const MIN_ELEVATION_DEG = 32;       // Góc thấp nhất khi zoom sát tối đa
-const OVERVIEW_TARGET = new THREE.Vector3(-1.60, 0, 0.30);
-const OVERVIEW_DISTANCE = 36.5;
-const FOCUS_DISTANCE = 20.0;
-const MIN_DISTANCE = 12.5;
-const MAX_DISTANCE = 40.0;
+const OVERVIEW_TARGET = new THREE.Vector3(-1.90, 0, 0.36);
+const OVERVIEW_DISTANCE = 42.5;
+const FOCUS_DISTANCE = 22.5;
+const MIN_DISTANCE = 13.5;
+const MAX_DISTANCE = 46.5;
 const _camDir = new THREE.Vector3();
 
 function getCameraOffsetDir(distance, out = _camDir) {
@@ -38,10 +38,10 @@ function getCameraOffsetDir(distance, out = _camDir) {
 
 // Giới hạn vùng kéo Pan trên mặt phẳng bàn cờ (bao trọn cả 12 Clearing + Hang ngầm The Burrow)
 const PAN_BOUNDS = {
-    minX: -17.5,
-    maxX: 12.4,
-    minZ: -11.6,
-    maxZ: 11.4
+    minX: -20.8,
+    maxX: 14.8,
+    minZ: -13.8,
+    maxZ: 13.6
 };
 
 const SUIT_COLORS = {
@@ -823,22 +823,22 @@ function buildBoard(map) {
     scene.add(outerTerrain);
 
     // 2. Thảm cỏ trung tâm của khu rừng chơi chính (ôm trọn cả 12 Clearing lẫn The Burrow, bo tròn mềm mại, không có cạnh bàn cắt cụt)
-    const gladeShape = makeRoundedRectShape(37.5, 30.5, 5.2);
+    const gladeShape = makeRoundedRectShape(44.5, 36.5, 6.2);
     const innerGlade = new THREE.Mesh(
         new THREE.ShapeGeometry(gladeShape, 24),
         new THREE.MeshStandardMaterial({ color: 0x58853c, roughness: 0.98 }));
     innerGlade.rotation.x = -Math.PI / 2;
-    innerGlade.position.set(-2.1, -0.04, 0);
+    innerGlade.position.set(-2.5, -0.04, 0);
     innerGlade.receiveShadow = true;
     scene.add(innerGlade);
 
     // Vùng thảm rêu chuyển màu mềm giữa bản đồ chính và rừng sâu xung quanh
-    const midMeadowShape = makeRoundedRectShape(52, 43, 9.5);
+    const midMeadowShape = makeRoundedRectShape(62, 51, 11);
     const midMeadow = new THREE.Mesh(
         new THREE.ShapeGeometry(midMeadowShape, 24),
         new THREE.MeshStandardMaterial({ color: 0x436a2f, roughness: 1.0 }));
     midMeadow.rotation.x = -Math.PI / 2;
-    midMeadow.position.set(-2.1, -0.07, -1);
+    midMeadow.position.set(-2.5, -0.07, -1);
     midMeadow.receiveShadow = true;
     scene.add(midMeadow);
 
@@ -1592,7 +1592,7 @@ function makeOrganicSlotTexture() {
 }
 
 function makeBuildingSlotSquare(slotPatchMat, seedVal = 0) {
-    const plane = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 0.86), slotPatchMat);
+    const plane = new THREE.Mesh(new THREE.PlaneGeometry(0.98, 0.98), slotPatchMat);
     plane.rotation.x = -Math.PI / 2;
     // Xoay lệch nhẹ vài độ tự nhiên giữa các ô đất như vẽ tay trên bản đồ đất
     plane.rotation.z = ((seedVal % 7) - 3) * 0.032;
@@ -1628,13 +1628,13 @@ function makeRuinSquareMesh(clearingId) {
     ensureMapUiMaterials();
     const g = new THREE.Group();
     const base = new THREE.Mesh(
-        new THREE.BoxGeometry(0.60, 0.11, 0.60),
+        new THREE.BoxGeometry(0.70, 0.12, 0.70),
         new THREE.MeshStandardMaterial({ color: 0x5d644c, roughness: 0.88 }));
     base.castShadow = true;
     base.receiveShadow = true;
     base.userData.clearingId = clearingId;
 
-    const topPlate = new THREE.Mesh(new THREE.PlaneGeometry(0.52, 0.52), ctx.ruinMaterial);
+    const topPlate = new THREE.Mesh(new THREE.PlaneGeometry(0.60, 0.60), ctx.ruinMaterial);
     topPlate.rotation.x = -Math.PI / 2;
     topPlate.position.y = 0.048;
     topPlate.userData.clearingId = clearingId;
@@ -2063,17 +2063,17 @@ function drawTunnelArc(fromPos, toPos) {
 }
 
 function slotOffset(i, total) {
-    if (total <= 1) return new THREE.Vector3(-1.52, 0, -0.18);
+    if (total <= 1) return new THREE.Vector3(-1.80, 0, -0.22);
     if (total === 2) {
         return i === 0
-            ? new THREE.Vector3(-1.54, 0, -0.14)
-            : new THREE.Vector3(1.54, 0, -0.14);
+            ? new THREE.Vector3(-1.82, 0, -0.18)
+            : new THREE.Vector3(1.82, 0, -0.18);
     }
     const edgeSlots = [
-        [-1.58, -0.48],
-        [ 1.58, -0.48],
-        [-1.52,  0.50],
-        [ 1.52,  0.50]
+        [-1.86, -0.58],
+        [ 1.86, -0.58],
+        [-1.80,  0.58],
+        [ 1.80,  0.58]
     ];
     const [x, z] = edgeSlots[i % edgeSlots.length];
     return new THREE.Vector3(x, 0, z);
@@ -2128,11 +2128,11 @@ function placePieces(c, cs) {
     const presetOffsets = presentGroups.length === 1
         ? [[0.0, 0.0]]
         : presentGroups.length === 2
-            ? [[-0.56, 0.08], [0.56, 0.08]]
+            ? [[-0.66, 0.10], [0.66, 0.10]]
             : [
-                [-0.58, -0.26], [ 0.58, -0.26],
-                [-0.58,  0.38], [ 0.58,  0.38],
-                [ 0.00, -0.60], [ 0.00,  0.62]
+                [-0.68, -0.32], [ 0.68, -0.32],
+                [-0.68,  0.44], [ 0.68,  0.44],
+                [ 0.00, -0.70], [ 0.00,  0.72]
             ];
     presentGroups.forEach(([faction, cnt], idx) => {
         const [ox, oz] = presetOffsets[idx % presetOffsets.length];
@@ -2142,7 +2142,7 @@ function placePieces(c, cs) {
     // Thực thể đặc biệt The Warlord (tướng lớn đội vương miện sừng vàng)
     if (cs.hasWarlord) {
         const warlord = makeWarlord();
-        warlord.position.copy(c.pos).add(new THREE.Vector3(0.14, baseY, 0.10));
+        warlord.position.copy(c.pos).add(new THREE.Vector3(0.16, baseY, 0.12));
         c.pieces.add(warlord);
     }
 
@@ -2154,7 +2154,7 @@ function placePieces(c, cs) {
             : new THREE.Mesh(
                 new THREE.CylinderGeometry(0.12, 0.12, 0.11, 10),
                 new THREE.MeshStandardMaterial({ color: 0x8b5a2b }));
-        w.position.copy(c.pos).add(new THREE.Vector3(-0.76 + (i % 4) * 0.26, customWood ? baseY : baseY + 0.06 + Math.floor(i / 4) * 0.12, 0.78));
+        w.position.copy(c.pos).add(new THREE.Vector3(-0.88 + (i % 4) * 0.28, customWood ? baseY : baseY + 0.06 + Math.floor(i / 4) * 0.12, 0.92));
         w.castShadow = true;
         c.pieces.add(w);
     }
@@ -2163,7 +2163,7 @@ function placePieces(c, cs) {
     if (cs.keep) {
         const customKeep = ctx.tokenTemplates.get('Keep');
         const keep = customKeep ? customKeep.clone(true) : makeMarquiseKeep();
-        keep.position.copy(c.pos).add(new THREE.Vector3(0.0, baseY, -1.24));
+        keep.position.copy(c.pos).add(new THREE.Vector3(0.0, baseY, -1.46));
         c.pieces.add(keep);
     }
 
@@ -2172,7 +2172,7 @@ function placePieces(c, cs) {
         const customTunnel = ctx.tokenTemplates.get('Tunnel');
         if (customTunnel) {
             const tunnel = customTunnel.clone(true);
-            tunnel.position.copy(c.pos).add(new THREE.Vector3(-0.88, baseY, 1.14));
+            tunnel.position.copy(c.pos).add(new THREE.Vector3(-1.05, baseY, 1.34));
             c.pieces.add(tunnel);
         } else {
             const tunnel = new THREE.Group();
@@ -2184,7 +2184,7 @@ function placePieces(c, cs) {
                 new THREE.CylinderGeometry(0.18, 0.18, 0.04, 16),
                 new THREE.MeshBasicMaterial({ color: 0x120b07 }));
             tunnel.add(arch, hole);
-            tunnel.position.copy(c.pos).add(new THREE.Vector3(-0.88, baseY + 0.03, 1.14));
+            tunnel.position.copy(c.pos).add(new THREE.Vector3(-1.05, baseY + 0.03, 1.34));
             c.pieces.add(tunnel);
         }
     }
@@ -2192,7 +2192,7 @@ function placePieces(c, cs) {
     // Token Mob (Chuột Đỏ) — đặt ở góc trước-phải tách biệt hẳn với công trình, quân cờ, Tunnel & Plot
     if (cs.mob) {
         const customMob = ctx.tokenTemplates.get('Mob');
-        const mobPos = new THREE.Vector3(0.96, baseY, 1.06);
+        const mobPos = new THREE.Vector3(1.12, baseY, 1.24);
         if (customMob) {
             const mob = customMob.clone(true);
             mob.position.copy(c.pos).add(mobPos);
@@ -2212,7 +2212,7 @@ function placePieces(c, cs) {
         const crate = new THREE.Mesh(
             new THREE.BoxGeometry(0.26, 0.22, 0.26),
             new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.35, roughness: 0.5 }));
-        crate.position.copy(c.pos).add(new THREE.Vector3(0, baseY + 0.11, 0.78));
+        crate.position.copy(c.pos).add(new THREE.Vector3(0, baseY + 0.11, 0.92));
         crate.castShadow = true;
         c.pieces.add(crate);
     }
@@ -2224,7 +2224,7 @@ function placePieces(c, cs) {
     if (cs.plots && cs.plots.length > 0) {
         const p = cs.plots[0];
         const plotSprite = makePlot2dSprite(p);
-        plotSprite.position.copy(c.pos).add(new THREE.Vector3(0.42, baseY + 0.32, 1.14));
+        plotSprite.position.copy(c.pos).add(new THREE.Vector3(0.48, baseY + 0.32, 1.34));
         c.pieces.add(plotSprite);
     }
 }
@@ -2553,12 +2553,16 @@ function makeDuchyBuilding(type) {
 
 function makeEyrieRoost() {
     const g = new THREE.Group();
-    const branchMat = new THREE.MeshStandardMaterial({ color: 0x4d3018, roughness: 0.92, flatShading: true });
-    const twigMat = new THREE.MeshStandardMaterial({ color: 0x7c512a, roughness: 0.9, flatShading: true });
-    const strawMat = new THREE.MeshStandardMaterial({ color: 0xcfa968, roughness: 0.88, flatShading: true });
-    const blueMat = new THREE.MeshStandardMaterial({ color: 0x2658a8, roughness: 0.72, flatShading: true });
+    const barkMat = new THREE.MeshStandardMaterial({ color: 0x4b2e16, roughness: 0.94, flatShading: true });
+    const deckWoodMat = new THREE.MeshStandardMaterial({ color: 0x7a4e26, roughness: 0.88, flatShading: true });
+    const wallWoodMat = new THREE.MeshStandardMaterial({ color: 0xa67342, roughness: 0.84, flatShading: true });
+    const darkBeamMat = new THREE.MeshStandardMaterial({ color: 0x3c2411, roughness: 0.9, flatShading: true });
+    const leafDarkMat = new THREE.MeshStandardMaterial({ color: 0x34642f, roughness: 0.88, flatShading: true });
+    const leafLightMat = new THREE.MeshStandardMaterial({ color: 0x4b853e, roughness: 0.85, flatShading: true });
+    const blueRoofMat = new THREE.MeshStandardMaterial({ color: 0x2658a8, roughness: 0.65, flatShading: true });
+    const blueTrimMat = new THREE.MeshStandardMaterial({ color: 0x193d78, roughness: 0.72, flatShading: true });
     const goldMat = new THREE.MeshStandardMaterial({ color: 0xf2c14e, roughness: 0.45, metalness: 0.35, flatShading: true });
-    const eggMat = new THREE.MeshStandardMaterial({ color: 0xf2ead7, roughness: 0.65, flatShading: true });
+    const windowMat = new THREE.MeshStandardMaterial({ color: 0xffe082, emissive: 0xffb300, emissiveIntensity: 0.45, roughness: 0.4 });
 
     const addPart = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => {
         const m = new THREE.Mesh(geo, mat);
@@ -2572,24 +2576,52 @@ function makeEyrieRoost() {
         return m;
     };
 
-    // Chân cành cây chéo nâng tổ chim lên cao
-    addPart(new THREE.CylinderGeometry(0.032, 0.045, 0.24, 6), branchMat, -0.10, 0.12, 0.08, 0.15, 0, -0.20);
-    addPart(new THREE.CylinderGeometry(0.032, 0.045, 0.24, 6), branchMat, 0.10, 0.12, 0.08, 0.15, 0, 0.20);
-    addPart(new THREE.CylinderGeometry(0.032, 0.045, 0.24, 6), branchMat, 0, 0.12, -0.11, -0.20, 0, 0);
+    // 1. Thân cây cổ thụ to + rễ bạnh 4 hướng & cành lớn vươn lên nâng sàn nhà
+    addPart(new THREE.CylinderGeometry(0.11, 0.17, 0.38, 8), barkMat, 0, 0.19, 0);
+    for (let i = 0; i < 4; i++) {
+        const ang = (i * Math.PI) / 2 + Math.PI / 4;
+        addPart(
+            new THREE.CylinderGeometry(0.035, 0.06, 0.22, 6),
+            barkMat,
+            Math.cos(ang) * 0.14, 0.06, Math.sin(ang) * 0.14,
+            Math.sin(ang) * 0.55, 0, -Math.cos(ang) * 0.55
+        );
+    }
+    // 3 nhánh cành nâng bệ gỗ
+    addPart(new THREE.CylinderGeometry(0.032, 0.048, 0.24, 6), barkMat, -0.10, 0.31, 0.06, 0.20, 0, 0.42);
+    addPart(new THREE.CylinderGeometry(0.032, 0.048, 0.24, 6), barkMat,  0.10, 0.31, 0.06, 0.20, 0, -0.42);
+    addPart(new THREE.CylinderGeometry(0.032, 0.048, 0.24, 6), barkMat,  0.00, 0.31, -0.10, -0.42, 0, 0);
 
-    // Lòng tổ đan cành cây hình chén
-    addPart(new THREE.CylinderGeometry(0.24, 0.16, 0.14, 9), twigMat, 0, 0.26, 0);
-    addPart(new THREE.TorusGeometry(0.21, 0.045, 6, 10), twigMat, 0, 0.33, 0, Math.PI / 2, 0, 0);
-    addPart(new THREE.CylinderGeometry(0.17, 0.15, 0.04, 8), strawMat, 0, 0.31, 0);
+    // 2. Tán lá xanh rậm ôm quanh thân và hai bên ngôi nhà gỗ
+    addPart(new THREE.DodecahedronGeometry(0.17, 0), leafDarkMat, -0.20, 0.40, -0.06);
+    addPart(new THREE.DodecahedronGeometry(0.16, 0), leafLightMat, 0.20, 0.39, -0.05);
+    addPart(new THREE.DodecahedronGeometry(0.18, 0), leafDarkMat, 0.00, 0.42, -0.18);
+    addPart(new THREE.DodecahedronGeometry(0.12, 0), leafLightMat, -0.15, 0.48, -0.14);
 
-    // Trứng chim nhỏ nằm trong tổ
-    addPart(new THREE.SphereGeometry(0.045, 7, 6), eggMat, -0.05, 0.34, 0.02);
-    addPart(new THREE.SphereGeometry(0.042, 7, 6), eggMat, 0.05, 0.34, -0.03);
+    // 3. Sàn gỗ trên cây & lan can bao quanh
+    addPart(new THREE.BoxGeometry(0.42, 0.04, 0.38), deckWoodMat, 0, 0.38, 0);
+    addPart(new THREE.BoxGeometry(0.42, 0.03, 0.02), darkBeamMat, 0, 0.43, 0.18);
+    addPart(new THREE.BoxGeometry(0.02, 0.03, 0.36), darkBeamMat, -0.20, 0.43, 0);
+    addPart(new THREE.BoxGeometry(0.02, 0.03, 0.36), darkBeamMat,  0.20, 0.43, 0);
 
-    // Cờ hiệu hoàng gia xanh lam + đỉnh vàng
-    addPart(new THREE.CylinderGeometry(0.012, 0.014, 0.28, 6), goldMat, 0.16, 0.44, -0.08);
-    addPart(new THREE.BoxGeometry(0.13, 0.075, 0.014), blueMat, 0.225, 0.53, -0.08);
-    addPart(new THREE.BoxGeometry(0.14, 0.06, 0.02), blueMat, 0, 0.24, 0.205);
+    // 4. Ngôi nhà gỗ của Chim (thân gỗ, cột viền, cửa ra vào & cửa sổ sáng ấm)
+    addPart(new THREE.BoxGeometry(0.28, 0.20, 0.24), wallWoodMat, 0, 0.50, 0);
+    for (const [cx, cz] of [[-0.135, -0.115], [0.135, -0.115], [-0.135, 0.115], [0.135, 0.115]]) {
+        addPart(new THREE.BoxGeometry(0.026, 0.205, 0.026), darkBeamMat, cx, 0.50, cz);
+    }
+    addPart(new THREE.BoxGeometry(0.075, 0.12, 0.018), darkBeamMat, 0, 0.46, 0.122);
+    addPart(new THREE.BoxGeometry(0.055, 0.055, 0.018), windowMat, 0.085, 0.52, 0.122);
+    addPart(new THREE.BoxGeometry(0.018, 0.055, 0.055), windowMat, -0.142, 0.52, 0);
+
+    // 5. Mái ngói xanh dốc 2 bên + nóc vàng + cờ hiệu hoàng gia Eyrie
+    addPart(new THREE.BoxGeometry(0.23, 0.035, 0.32), blueRoofMat, -0.095, 0.65, 0, 0, 0, 0.62);
+    addPart(new THREE.BoxGeometry(0.23, 0.035, 0.32), blueRoofMat,  0.095, 0.65, 0, 0, 0, -0.62);
+    addPart(new THREE.BoxGeometry(0.045, 0.04, 0.33), blueTrimMat, 0, 0.715, 0);
+    addPart(new THREE.BoxGeometry(0.26, 0.06, 0.22), wallWoodMat, 0, 0.62, 0, 0, 0, 0); // đầu hồi gỗ dưới mái
+
+    // Cờ hiệu xanh lam đỉnh vàng trên nóc nhà
+    addPart(new THREE.CylinderGeometry(0.012, 0.014, 0.20, 6), goldMat, 0, 0.82, 0);
+    addPart(new THREE.BoxGeometry(0.13, 0.075, 0.014), blueRoofMat, 0.065, 0.88, 0);
     return g;
 }
 
@@ -2746,28 +2778,28 @@ function makeBuilding(b) {
     const customBuilding = ctx.buildingTemplates.get(b.type);
     if (customBuilding) {
         const clone = customBuilding.clone(true);
-        clone.scale.multiplyScalar(1.26);
+        clone.scale.multiplyScalar(1.48);
         return clone;
     }
 
     if (b.owner === 'MarquiseCat' && (b.type === 'Sawmill' || b.type === 'Workshop' || b.type === 'Recruiter')) {
         const m = makeCatBuilding(b.type);
-        m.scale.multiplyScalar(1.26);
+        m.scale.multiplyScalar(1.48);
         return m;
     }
     if (b.owner === 'UndergroundDuchy' && (b.type === 'Citadel' || b.type === 'Market')) {
         const m = makeDuchyBuilding(b.type);
-        m.scale.multiplyScalar(1.26);
+        m.scale.multiplyScalar(1.48);
         return m;
     }
     if (b.owner === 'EyrieDynasty' && b.type === 'Roost') {
         const m = makeEyrieRoost();
-        m.scale.multiplyScalar(1.26);
+        m.scale.multiplyScalar(1.48);
         return m;
     }
     if (b.owner === 'LordOfTheHundreds' && b.type === 'Stronghold') {
         const m = makeHundredsStronghold();
-        m.scale.multiplyScalar(1.26);
+        m.scale.multiplyScalar(1.48);
         return m;
     }
 
@@ -2788,7 +2820,7 @@ function makeBuilding(b) {
     const icon = makeLabel(BUILDING_ICONS[b.type] ?? '🏠', null, 0.42);
     icon.position.y = 0.84;
     g.add(icon);
-    g.scale.multiplyScalar(1.26);
+    g.scale.multiplyScalar(1.48);
     return g;
 }
 
