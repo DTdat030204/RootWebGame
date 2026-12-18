@@ -264,6 +264,46 @@
                                  OnCancel="() => SkipFieldHospital()" />
             }
 
+            @* Hộp thoại xác nhận khi người chơi vẫn còn lượt hành động / tuyển quân / Craft có thể làm nhưng bấm chuyển bước *@
+            @if (_pendingEndPhaseConfirmMessage is string confirmMsg && Engine.MatchPhase == MatchPhase.InProgress)
+            {
+                var curFaction = Engine.CurrentTurn;
+                <div class="board-modal-backdrop" @onclick="() => _pendingEndPhaseConfirmMessage = null">
+                    <section class="end-confirm-modal faction-@curFaction"
+                             style="background-image:url('@FactionTheme.BoardUrl(curFaction)')"
+                             @onclick:stopPropagation="true">
+                        <header class="hlm-banner hcm-banner"
+                                style="background-image:url('@FactionTheme.Common.BannerScrollBg')">
+                            <img class="ecm-portrait"
+                                 src="@FactionTheme.PortraitUrl(Engine.State, curFaction)"
+                                 alt="@curFaction"
+                                 onerror="@FactionTheme.PortraitOnError(Engine.State, curFaction)" />
+                            <h3>Xác nhận chuyển bước</h3>
+                        </header>
+
+                        <div class="hcm-parchment ecm-parchment">
+                            <p>@confirmMsg</p>
+                            <small>Bạn có chắc chắn muốn bỏ qua để chuyển sang bước tiếp theo không?</small>
+                        </div>
+
+                        <footer class="ecm-actions">
+                            <button type="button"
+                                    class="hcm-btn"
+                                    style="background-image:url('@FactionTheme.Common.ModalBtnBg')"
+                                    @onclick="() => _pendingEndPhaseConfirmMessage = null">
+                                <span>✕ Quay lại</span>
+                            </button>
+                            <button type="button"
+                                    class="hcm-btn ecm-ok"
+                                    style="background-image:url('@FactionTheme.Common.ModalBtnBg')"
+                                    @onclick="ConfirmEndPhaseAsync">
+                                <span>✓ Tiếp tục</span>
+                            </button>
+                        </footer>
+                    </section>
+                </div>
+            }
+
             @* Hộp thoại hỏi người chơi tự chọn lá bài trên tay cho mọi hành động cần bỏ / đưa / lộ bài (không lấy tự động) *@
             @if (NeedsEveningExcessDiscard)
             {
@@ -767,6 +807,9 @@
     private int _lastSeenLogCount;
     private int _bannerAnnounceSeq;
     private string? _bannerAnnouncement;
+    private string? _pendingEndPhaseConfirmMessage;
+    private int _eveningAutoSeq;
+    private CancellationTokenSource? _eveningAutoCts;
     private BoardFeedbackPopup? _hudVpPopup;
     private CancellationTokenSource? _hudVpCts;
     private CancellationTokenSource? _bannerAnnounceCts;
@@ -1232,6 +1275,7 @@
         _pendingPlacePlotClearingId = null;
         _pendingExpose = null;
         _pendingCardChoice = null;
+        _pendingEndPhaseConfirmMessage = null;
         _choosingMayorCopy = false;
         _activeHandCardId = null;
         StateHasChanged();
@@ -1331,10 +1375,10 @@
                 {
                     // Đã mở khung chọn số lượng quân di chuyển dùng chung (Hình 11)
                 }
-                else if (Engine.Board.TryGetNode(clearingId, out var altOrigin) && altOrigin.Warriors[me] > 0)
+                else if (Engine.Board.TryGetNode(clearingId, out var altOrigin) && altOrigin.EffectiveWarriors(me) > 0)
                 {
                     _selected = clearingId;
-                    _moveCount = altOrigin.Warriors[me];
+                    _moveCount = altOrigin.EffectiveWarriors(me);
                 }
                 else
                 {
@@ -1345,8 +1389,8 @@
 
             case InteractionMode.Move:
                 _selected = _selected == clearingId ? null : clearingId;
-                if (_selected is int pickedId && Engine.Board.TryGetNode(pickedId, out var pickedNode) && pickedNode.Warriors[me] > 0)
-                    _moveCount = pickedNode.Warriors[me];
+                if (_selected is int pickedId && Engine.Board.TryGetNode(pickedId, out var pickedNode) && pickedNode.EffectiveWarriors(me) > 0)
+                    _moveCount = pickedNode.EffectiveWarriors(me);
                 break;
 
             case InteractionMode.Battle:
@@ -1573,18 +1617,16 @@
                                 !fromNode.IsBurrow &&
                                 fromNode.HasWarlord;
 
-        int maxWarriors = fromNode.Warriors[faction];
+        int maxWarriors = canToggleWarlord ? fromNode.EffectiveWarriors(faction) : fromNode.Warriors[faction];
         int effectiveMax = Math.Max(1, maxWarriors);
         if (maxWarriors <= 0 && !canToggleWarlord)
             return false;
 
-        int testCount = maxWarriors > 0 ? 1 : 1;
-        if (!Engine.Board.CanMove(faction, fromId, toId, testCount).Success)
+        if (!Engine.Board.CanMove(faction, fromId, toId, 1).Success)
             return false;
 
-        _moveCount = Math.Clamp(_moveCount, 1, effectiveMax);
-        if (maxWarriors > 0 && _moveCount < 1)
-            _moveCount = effectiveMax;
+        _includeWarlord = canToggleWarlord;
+        _moveCount = effectiveMax;
 
         _pendingMove = new PendingMovePrompt(
             faction,
@@ -2130,6 +2172,28 @@
     {
         if (Engine is null) return;
         if (NeedsEveningExcessDiscard) return;
+
+        var warning = GetUnusedActionWarning();
+        if (!string.IsNullOrWhiteSpace(warning))
+        {
+            _pendingEndPhaseConfirmMessage = warning;
+            return;
+        }
+
+        await EndPhaseCoreAsync();
+    }
+
+    private async Task ConfirmEndPhaseAsync()
+    {
+        _pendingEndPhaseConfirmMessage = null;
+        await EndPhaseCoreAsync();
+    }
+
+    private async Task EndPhaseCoreAsync()
+    {
+        if (Engine is null) return;
+        if (NeedsEveningExcessDiscard) return;
+        _eveningAutoCts?.Cancel();
         var prevTurn = Engine.CurrentTurn;
         if (Session.Apply(new EndPhaseAction(Engine.CurrentTurn)))
         {
@@ -2141,6 +2205,7 @@
             _pendingExpose = null;
             _pendingCardChoice = null;
             _pendingContemptCraftCard = null;
+            _pendingEndPhaseConfirmMessage = null;
             _choosingMayorCopy = false;
             if (Engine.CurrentTurn != prevTurn)
             {
@@ -2148,6 +2213,75 @@
                 await Three.ResetCameraOverviewAsync();
             }
         }
+    }
+
+    private string? GetUnusedActionWarning()
+    {
+        if (Engine is null || Engine.MatchPhase != MatchPhase.InProgress || Engine.State.IsGameOver)
+            return null;
+
+        var cur = Engine.CurrentTurn;
+        if (Engine.State.IsInCraftWindow)
+        {
+            int craftCount = CraftResolver.GetCraftableCardIdsNow(Engine, cur).Count;
+            if (craftCount > 0)
+                return $"Bạn vẫn còn {craftCount} lá bài có thể Chế tạo (Craft) ngay lúc này.";
+            return null;
+        }
+
+        switch (cur)
+        {
+            case FactionId.MarquiseCat when Engine.CurrentPhase == TurnPhase.Daylight:
+                if (Engine.State.Marquise.ActionsRemaining > 0)
+                    return $"Tộc Mèo vẫn còn {Engine.State.Marquise.ActionsRemaining} lượt hành động (Action) chưa dùng trong ngày.";
+                break;
+
+            case FactionId.CorvidConspiracy:
+                if (Engine.CurrentPhase == TurnPhase.Birdsong)
+                {
+                    if (Engine.State.CurrentSubStep == TurnSubStep.CorvidFlip)
+                    {
+                        int flips = CorvidConspiracyLogic.GetValidFlipPlotClearings(Engine).Count;
+                        if (flips > 0)
+                            return $"Tộc Quạ vẫn còn {flips} Plot úp mặt có thể Lật (Flip) để ghi điểm!";
+                    }
+                    else if (Engine.State.CurrentSubStep == TurnSubStep.CorvidRecruit &&
+                             !Engine.State.Corvid.RecruitedThisTurn &&
+                             Engine.State.Corvid.WarriorSupply > 0 &&
+                             Engine.State.Corvid.Hand.Count > 0)
+                    {
+                        return "Tộc Quạ vẫn chưa Tuyển quân (Recruit) trong Bình minh (nút Quạ đang sáng ở góc phải dưới).";
+                    }
+                }
+                else if (Engine.CurrentPhase == TurnPhase.Daylight && Engine.State.Corvid.ActionsRemaining > 0)
+                {
+                    return $"Tộc Quạ vẫn còn {Engine.State.Corvid.ActionsRemaining} lượt hành động chưa dùng trong ngày.";
+                }
+                break;
+
+            case FactionId.UndergroundDuchy when Engine.CurrentPhase == TurnPhase.Daylight:
+                var d = Engine.State.Duchy;
+                int dRem = d.ActionsRemaining + d.FreeMoves + d.FreeBattles + d.FreeBuilds;
+                if (dRem > 0)
+                    return $"Chuột Chũi vẫn còn {dRem} lượt hành động Quốc hội / miễn phí chưa sử dụng.";
+                break;
+
+            case FactionId.LordOfTheHundreds:
+                var h = Engine.State.Hundreds;
+                if (Engine.CurrentPhase == TurnPhase.Daylight)
+                {
+                    int hRem = h.CommandActionsRemaining + h.WarlordActionsRemaining;
+                    if (hRem > 0)
+                        return $"Chuột Đỏ vẫn còn {hRem} lượt hành động (Command / Warlord) chưa dùng.";
+                }
+                else if (Engine.CurrentPhase == TurnPhase.Evening &&
+                         LordOfTheHundredsLogic.GetValidInciteClearings(Engine).Count > 0)
+                {
+                    return "Chuột Đỏ vẫn có thể dùng bài trên tay để đặt thêm token Mob (Incite) trong Buổi tối.";
+                }
+                break;
+        }
+        return null;
     }
 
     private void HandleEyrieDecreeClick(int clearingId)
@@ -2255,6 +2389,71 @@
             SyncDefaultsForTurn();
         }
         ProcessFeedbackNotifications();
+        ScheduleEveningAutoAdvanceIfReady();
+    }
+
+    private void ScheduleEveningAutoAdvanceIfReady()
+    {
+        if (Engine is null ||
+            Engine.MatchPhase != MatchPhase.InProgress ||
+            Engine.State.IsGameOver ||
+            Engine.CurrentPhase != TurnPhase.Evening ||
+            !Session.CanLocalPlayerControl(Engine.CurrentTurn) ||
+            NeedsEveningExcessDiscard ||
+            ActiveCombat is not null ||
+            Engine.State.PendingFieldHospital is not null ||
+            _pendingEndPhaseConfirmMessage is not null)
+        {
+            _eveningAutoCts?.Cancel();
+            return;
+        }
+
+        // Nếu Quạ đang ở Buổi tối và chưa Exert (hoặc đã Exert còn hành động), hoặc Chuột Đỏ còn ô Incite hợp lệ → chờ người chơi thao tác
+        if (Engine.CurrentTurn == FactionId.CorvidConspiracy &&
+            (!Engine.State.Corvid.ExertedThisTurn || Engine.State.Corvid.ActionsRemaining > 0))
+        {
+            _eveningAutoCts?.Cancel();
+            return;
+        }
+        if (Engine.CurrentTurn == FactionId.LordOfTheHundreds &&
+            LordOfTheHundredsLogic.GetValidInciteClearings(Engine).Count > 0)
+        {
+            _eveningAutoCts?.Cancel();
+            return;
+        }
+
+        if (_eveningAutoCts is not null && !_eveningAutoCts.IsCancellationRequested)
+            return;
+
+        _eveningAutoCts?.Dispose();
+        _eveningAutoCts = CancellationTokenSource.CreateLinkedTokenSource(_disposeCts.Token);
+        int seq = ++_eveningAutoSeq;
+        _ = AutoAdvanceEveningAfterDelayAsync(seq, Engine.CurrentTurn, Engine.State.RoundNumber, _eveningAutoCts.Token);
+    }
+
+    private async Task AutoAdvanceEveningAfterDelayAsync(int seq, FactionId turnFaction, int round, CancellationToken token)
+    {
+        try
+        {
+            await Task.Delay(3000, token);
+            await InvokeAsync(async () =>
+            {
+                if (_eveningAutoSeq != seq || Engine is null) return;
+                if (Engine.MatchPhase == MatchPhase.InProgress &&
+                    !Engine.State.IsGameOver &&
+                    Engine.CurrentPhase == TurnPhase.Evening &&
+                    Engine.CurrentTurn == turnFaction &&
+                    Engine.State.RoundNumber == round &&
+                    Session.CanLocalPlayerControl(turnFaction) &&
+                    !NeedsEveningExcessDiscard &&
+                    ActiveCombat is null &&
+                    Engine.State.PendingFieldHospital is null)
+                {
+                    await EndPhaseCoreAsync();
+                }
+            });
+        }
+        catch (OperationCanceledException) { }
     }
 
     private void SyncDefaultsForTurn()
@@ -2674,6 +2873,8 @@
         _hudVpCts?.Dispose();
         _bannerAnnounceCts?.Cancel();
         _bannerAnnounceCts?.Dispose();
+        _eveningAutoCts?.Cancel();
+        _eveningAutoCts?.Dispose();
         _disposeCts.Dispose();
         await Three.DisposeAsync();
         _selfRef?.Dispose();

@@ -8,19 +8,19 @@ import { OrbitControls } from 'https://esm.sh/three@0.170.0/examples/jsm/control
 import { GLTFLoader } from 'https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js';
 import { buildExtrudedMeepleFromImage } from './meeple3d.js';
 
-const SCALE = 0.22;            // map 0..100 → world ~ -11..11 (Burrow x=-14 → -14.08)
-const CLEARING_RADIUS = 1.48;
+const SCALE = 0.26;            // map 0..100 → world ~ -13..13 (mở rộng toàn bản đồ & đường đi)
+const CLEARING_RADIUS = 1.78;
 
 // --- Thông số Camera chiến thuật (phong cách Root Digital: trên cao khi toàn cảnh, hạ thấp góc nhìn khi zoom/focus ô) ---
 const CAM_FOV = 42;
 const OVERVIEW_ELEVATION_DEG = 56;  // Góc cao bao quát toàn bộ bàn cờ
 const FOCUS_ELEVATION_DEG = 37;     // Hạ thấp góc nhìn xuống ~37° khi bấm focus vào Clearing để thấy rõ chiều sâu quân cờ & rừng
 const MIN_ELEVATION_DEG = 32;       // Góc thấp nhất khi zoom sát tối đa
-const OVERVIEW_TARGET = new THREE.Vector3(-1.35, 0, 0.25);
-const OVERVIEW_DISTANCE = 31.5;
-const FOCUS_DISTANCE = 17.5;
-const MIN_DISTANCE = 11.5;
-const MAX_DISTANCE = 34.5;
+const OVERVIEW_TARGET = new THREE.Vector3(-1.60, 0, 0.30);
+const OVERVIEW_DISTANCE = 36.5;
+const FOCUS_DISTANCE = 20.0;
+const MIN_DISTANCE = 12.5;
+const MAX_DISTANCE = 40.0;
 const _camDir = new THREE.Vector3();
 
 function getCameraOffsetDir(distance, out = _camDir) {
@@ -38,10 +38,10 @@ function getCameraOffsetDir(distance, out = _camDir) {
 
 // Giới hạn vùng kéo Pan trên mặt phẳng bàn cờ (bao trọn cả 12 Clearing + Hang ngầm The Burrow)
 const PAN_BOUNDS = {
-    minX: -14.8,
-    maxX: 10.4,
-    minZ: -9.8,
-    maxZ: 9.6
+    minX: -17.5,
+    maxX: 12.4,
+    minZ: -11.6,
+    maxZ: 11.4
 };
 
 const SUIT_COLORS = {
@@ -403,6 +403,7 @@ export async function initBoard(host, map, dotnetRef) {
         updateRiverAndWildlife(dt, now * 0.001);
         updateStrategyCamera(dt);
         updateWorkshopSmoke(now * 0.001);
+        updateMobFlames(now * 0.001);
         updateMoveAnimations(now);
         updateCombatEffect(dt, now * 0.001);
         updateFloatingPopups(now);
@@ -448,6 +449,7 @@ export function updateState(snapshot) {
     }
     clearGroup(ctx.tunnelLinks);
     ctx.smokePuffs = [];
+    ctx.mobFlames = [];
     const burrow = ctx.clearings.get(0);
 
     for (const cs of snapshot.clearings) {
@@ -821,22 +823,22 @@ function buildBoard(map) {
     scene.add(outerTerrain);
 
     // 2. Thảm cỏ trung tâm của khu rừng chơi chính (ôm trọn cả 12 Clearing lẫn The Burrow, bo tròn mềm mại, không có cạnh bàn cắt cụt)
-    const gladeShape = makeRoundedRectShape(31.5, 25.5, 4.5);
+    const gladeShape = makeRoundedRectShape(37.5, 30.5, 5.2);
     const innerGlade = new THREE.Mesh(
         new THREE.ShapeGeometry(gladeShape, 24),
         new THREE.MeshStandardMaterial({ color: 0x58853c, roughness: 0.98 }));
     innerGlade.rotation.x = -Math.PI / 2;
-    innerGlade.position.set(-1.8, -0.04, 0);
+    innerGlade.position.set(-2.1, -0.04, 0);
     innerGlade.receiveShadow = true;
     scene.add(innerGlade);
 
     // Vùng thảm rêu chuyển màu mềm giữa bản đồ chính và rừng sâu xung quanh
-    const midMeadowShape = makeRoundedRectShape(44, 36, 8);
+    const midMeadowShape = makeRoundedRectShape(52, 43, 9.5);
     const midMeadow = new THREE.Mesh(
         new THREE.ShapeGeometry(midMeadowShape, 24),
         new THREE.MeshStandardMaterial({ color: 0x436a2f, roughness: 1.0 }));
     midMeadow.rotation.x = -Math.PI / 2;
-    midMeadow.position.set(-1.8, -0.07, -1);
+    midMeadow.position.set(-2.1, -0.07, -1);
     midMeadow.receiveShadow = true;
     scene.add(midMeadow);
 
@@ -1590,7 +1592,7 @@ function makeOrganicSlotTexture() {
 }
 
 function makeBuildingSlotSquare(slotPatchMat, seedVal = 0) {
-    const plane = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 0.72), slotPatchMat);
+    const plane = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 0.86), slotPatchMat);
     plane.rotation.x = -Math.PI / 2;
     // Xoay lệch nhẹ vài độ tự nhiên giữa các ô đất như vẽ tay trên bản đồ đất
     plane.rotation.z = ((seedVal % 7) - 3) * 0.032;
@@ -1626,13 +1628,13 @@ function makeRuinSquareMesh(clearingId) {
     ensureMapUiMaterials();
     const g = new THREE.Group();
     const base = new THREE.Mesh(
-        new THREE.BoxGeometry(0.50, 0.09, 0.50),
+        new THREE.BoxGeometry(0.60, 0.11, 0.60),
         new THREE.MeshStandardMaterial({ color: 0x5d644c, roughness: 0.88 }));
     base.castShadow = true;
     base.receiveShadow = true;
     base.userData.clearingId = clearingId;
 
-    const topPlate = new THREE.Mesh(new THREE.PlaneGeometry(0.44, 0.44), ctx.ruinMaterial);
+    const topPlate = new THREE.Mesh(new THREE.PlaneGeometry(0.52, 0.52), ctx.ruinMaterial);
     topPlate.rotation.x = -Math.PI / 2;
     topPlate.position.y = 0.048;
     topPlate.userData.clearingId = clearingId;
@@ -2061,17 +2063,17 @@ function drawTunnelArc(fromPos, toPos) {
 }
 
 function slotOffset(i, total) {
-    if (total <= 1) return new THREE.Vector3(-1.26, 0, -0.14);
+    if (total <= 1) return new THREE.Vector3(-1.52, 0, -0.18);
     if (total === 2) {
         return i === 0
-            ? new THREE.Vector3(-1.28, 0, -0.12)
-            : new THREE.Vector3(1.28, 0, -0.12);
+            ? new THREE.Vector3(-1.54, 0, -0.14)
+            : new THREE.Vector3(1.54, 0, -0.14);
     }
     const edgeSlots = [
-        [-1.32, -0.40],
-        [ 1.32, -0.40],
-        [-1.26,  0.42],
-        [ 1.26,  0.42]
+        [-1.58, -0.48],
+        [ 1.58, -0.48],
+        [-1.52,  0.50],
+        [ 1.52,  0.50]
     ];
     const [x, z] = edgeSlots[i % edgeSlots.length];
     return new THREE.Vector3(x, 0, z);
@@ -2126,11 +2128,11 @@ function placePieces(c, cs) {
     const presetOffsets = presentGroups.length === 1
         ? [[0.0, 0.0]]
         : presentGroups.length === 2
-            ? [[-0.48, 0.08], [0.48, 0.08]]
+            ? [[-0.56, 0.08], [0.56, 0.08]]
             : [
-                [-0.50, -0.22], [ 0.50, -0.22],
-                [-0.50,  0.34], [ 0.50,  0.34],
-                [ 0.00, -0.52], [ 0.00,  0.54]
+                [-0.58, -0.26], [ 0.58, -0.26],
+                [-0.58,  0.38], [ 0.58,  0.38],
+                [ 0.00, -0.60], [ 0.00,  0.62]
             ];
     presentGroups.forEach(([faction, cnt], idx) => {
         const [ox, oz] = presetOffsets[idx % presetOffsets.length];
@@ -2140,7 +2142,7 @@ function placePieces(c, cs) {
     // Thực thể đặc biệt The Warlord (tướng lớn đội vương miện sừng vàng)
     if (cs.hasWarlord) {
         const warlord = makeWarlord();
-        warlord.position.copy(c.pos).add(new THREE.Vector3(0.12, baseY, 0.08));
+        warlord.position.copy(c.pos).add(new THREE.Vector3(0.14, baseY, 0.10));
         c.pieces.add(warlord);
     }
 
@@ -2152,7 +2154,7 @@ function placePieces(c, cs) {
             : new THREE.Mesh(
                 new THREE.CylinderGeometry(0.12, 0.12, 0.11, 10),
                 new THREE.MeshStandardMaterial({ color: 0x8b5a2b }));
-        w.position.copy(c.pos).add(new THREE.Vector3(-0.62 + (i % 4) * 0.24, customWood ? baseY : baseY + 0.06 + Math.floor(i / 4) * 0.12, 0.62));
+        w.position.copy(c.pos).add(new THREE.Vector3(-0.76 + (i % 4) * 0.26, customWood ? baseY : baseY + 0.06 + Math.floor(i / 4) * 0.12, 0.78));
         w.castShadow = true;
         c.pieces.add(w);
     }
@@ -2161,7 +2163,7 @@ function placePieces(c, cs) {
     if (cs.keep) {
         const customKeep = ctx.tokenTemplates.get('Keep');
         const keep = customKeep ? customKeep.clone(true) : makeMarquiseKeep();
-        keep.position.copy(c.pos).add(new THREE.Vector3(0.0, baseY, -1.04));
+        keep.position.copy(c.pos).add(new THREE.Vector3(0.0, baseY, -1.24));
         c.pieces.add(keep);
     }
 
@@ -2170,7 +2172,7 @@ function placePieces(c, cs) {
         const customTunnel = ctx.tokenTemplates.get('Tunnel');
         if (customTunnel) {
             const tunnel = customTunnel.clone(true);
-            tunnel.position.copy(c.pos).add(new THREE.Vector3(-0.72, baseY, 0.96));
+            tunnel.position.copy(c.pos).add(new THREE.Vector3(-0.88, baseY, 1.14));
             c.pieces.add(tunnel);
         } else {
             const tunnel = new THREE.Group();
@@ -2182,29 +2184,25 @@ function placePieces(c, cs) {
                 new THREE.CylinderGeometry(0.18, 0.18, 0.04, 16),
                 new THREE.MeshBasicMaterial({ color: 0x120b07 }));
             tunnel.add(arch, hole);
-            tunnel.position.copy(c.pos).add(new THREE.Vector3(-0.72, baseY + 0.03, 0.96));
+            tunnel.position.copy(c.pos).add(new THREE.Vector3(-0.88, baseY + 0.03, 1.14));
             c.pieces.add(tunnel);
         }
     }
 
-    // Token Mob (Chuột Lửa)
+    // Token Mob (Chuột Đỏ) — đặt ở góc trước-phải tách biệt hẳn với công trình, quân cờ, Tunnel & Plot
     if (cs.mob) {
         const customMob = ctx.tokenTemplates.get('Mob');
+        const mobPos = new THREE.Vector3(0.96, baseY, 1.06);
         if (customMob) {
             const mob = customMob.clone(true);
-            mob.position.copy(c.pos).add(new THREE.Vector3(0.95, baseY, 0.0));
+            mob.position.copy(c.pos).add(mobPos);
             c.pieces.add(mob);
         } else {
-            const mob = new THREE.Group();
-            const flame = new THREE.Mesh(
-                new THREE.ConeGeometry(0.2, 0.48, 7),
-                new THREE.MeshStandardMaterial({ color: 0xff5722, emissive: 0x8c1d00 }));
-            flame.position.y = 0.24;
-            flame.castShadow = true;
-            const icon = makeLabel('🔥', null, 0.42);
-            icon.position.y = 0.65;
-            mob.add(flame, icon);
-            mob.position.copy(c.pos).add(new THREE.Vector3(0.95, baseY + 0.01, 0.0));
+            const mob = makeHundredsMob();
+            mob.position.copy(c.pos).add(mobPos);
+            if (mob.userData.mobFlames) {
+                ctx.mobFlames.push(...mob.userData.mobFlames);
+            }
             c.pieces.add(mob);
         }
     }
@@ -2214,7 +2212,7 @@ function placePieces(c, cs) {
         const crate = new THREE.Mesh(
             new THREE.BoxGeometry(0.26, 0.22, 0.26),
             new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.35, roughness: 0.5 }));
-        crate.position.copy(c.pos).add(new THREE.Vector3(0, baseY + 0.11, 0.62));
+        crate.position.copy(c.pos).add(new THREE.Vector3(0, baseY + 0.11, 0.78));
         crate.castShadow = true;
         c.pieces.add(crate);
     }
@@ -2226,7 +2224,7 @@ function placePieces(c, cs) {
     if (cs.plots && cs.plots.length > 0) {
         const p = cs.plots[0];
         const plotSprite = makePlot2dSprite(p);
-        plotSprite.position.copy(c.pos).add(new THREE.Vector3(0.36, baseY + 0.32, 0.96));
+        plotSprite.position.copy(c.pos).add(new THREE.Vector3(0.42, baseY + 0.32, 1.14));
         c.pieces.add(plotSprite);
     }
 }
@@ -2639,21 +2637,138 @@ function makeHundredsStronghold() {
     return g;
 }
 
+function updateMobFlames(timeSec) {
+    if (!ctx || !ctx.mobFlames || ctx.mobFlames.length === 0) return;
+    for (const f of ctx.mobFlames) {
+        const t = timeSec * f.speed + f.phase;
+        if (f.isSpark) {
+            const cycle = (timeSec * 0.85 + f.phase) % 1;
+            f.mesh.position.y = f.baseY + cycle * 0.34;
+            f.mesh.position.x = f.baseX + Math.sin(t) * 0.05;
+            f.mesh.position.z = f.baseZ + Math.cos(t * 0.9) * 0.05;
+            const s = Math.max(0.15, 1 - cycle * 0.85);
+            f.mesh.scale.setScalar(s);
+        } else {
+            const sy = 0.88 + 0.18 * Math.sin(t) + 0.08 * Math.cos(t * 2.1);
+            const sxz = 0.94 + 0.08 * Math.cos(t * 1.4);
+            f.mesh.scale.set(sxz, sy, sxz);
+            f.mesh.rotation.y = Math.sin(t * 0.4) * 0.18;
+        }
+    }
+}
+
+function makeHundredsMob() {
+    const g = new THREE.Group();
+    const stoneMat = new THREE.MeshStandardMaterial({ color: 0x3a2e2a, roughness: 0.92 });
+    const rimMat = new THREE.MeshStandardMaterial({ color: 0xb71c1c, roughness: 0.65 });
+    const woodMat = new THREE.MeshStandardMaterial({ color: 0x5d3a1a, roughness: 0.85 });
+    const ironMat = new THREE.MeshStandardMaterial({ color: 0x455a64, metalness: 0.65, roughness: 0.4 });
+
+    // Đế đá cháy & vòng gỗ đỏ đặc trưng phe Chuột Đỏ
+    const baseRim = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.31, 0.06, 12), rimMat);
+    baseRim.position.y = 0.03;
+    baseRim.castShadow = baseRim.receiveShadow = true;
+    const ashBed = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.24, 0.05, 10), stoneMat);
+    ashBed.position.y = 0.055;
+    g.add(baseRim, ashBed);
+
+    // Ánh cam hắt xuống mặt đất quanh đống lửa Mob
+    const glow = new THREE.Mesh(
+        new THREE.CircleGeometry(0.36, 16),
+        new THREE.MeshBasicMaterial({ color: 0xff6d00, transparent: true, opacity: 0.26, depthWrite: false }));
+    glow.rotation.x = -Math.PI / 2;
+    glow.position.y = 0.012;
+    g.add(glow);
+
+    // Các thanh củi xếp chéo
+    for (let i = 0; i < 3; i++) {
+        const log = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.036, 0.34, 6), woodMat);
+        log.position.set(0, 0.09, 0);
+        log.rotation.z = Math.PI / 2 - 0.14;
+        log.rotation.y = (i * Math.PI) / 3;
+        log.castShadow = true;
+        g.add(log);
+    }
+
+    // Hai cây đuốc / chĩa bạo loạn cắm chéo
+    for (const s of [-1, 1]) {
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.026, 0.42, 6), woodMat);
+        pole.position.set(s * 0.10, 0.22, -0.04);
+        pole.rotation.z = -s * 0.28;
+        pole.rotation.x = 0.10;
+        pole.castShadow = true;
+        const head = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.025, 0.08, 6), ironMat);
+        head.position.set(s * 0.16, 0.40, -0.06);
+        head.rotation.z = -s * 0.28;
+        g.add(pole, head);
+    }
+
+    // Ngọn lửa 3 lớp bập bùng
+    const mobFlames = [];
+    const outerFlame = new THREE.Mesh(
+        new THREE.ConeGeometry(0.16, 0.42, 7),
+        new THREE.MeshStandardMaterial({ color: 0xff3d00, emissive: 0xbf360c, emissiveIntensity: 0.9, roughness: 0.4 }));
+    outerFlame.position.y = 0.27;
+    outerFlame.castShadow = true;
+    const midFlame = new THREE.Mesh(
+        new THREE.ConeGeometry(0.11, 0.32, 7),
+        new THREE.MeshStandardMaterial({ color: 0xff9100, emissive: 0xff6d00, emissiveIntensity: 1.0, roughness: 0.3 }));
+    midFlame.position.set(0.02, 0.24, 0.02);
+    const coreFlame = new THREE.Mesh(
+        new THREE.ConeGeometry(0.06, 0.20, 6),
+        new THREE.MeshBasicMaterial({ color: 0xffee58 }));
+    coreFlame.position.y = 0.19;
+    g.add(outerFlame, midFlame, coreFlame);
+
+    mobFlames.push(
+        { mesh: outerFlame, speed: 7.5, phase: 0.2, isSpark: false },
+        { mesh: midFlame, speed: 9.2, phase: 1.7, isSpark: false },
+        { mesh: coreFlame, speed: 11.4, phase: 3.1, isSpark: false }
+    );
+
+    // Tàn lửa bay lên
+    for (let i = 0; i < 3; i++) {
+        const spark = new THREE.Mesh(
+            new THREE.OctahedronGeometry(0.026, 0),
+            new THREE.MeshBasicMaterial({ color: i === 0 ? 0xfff176 : 0xff7043 }));
+        const bx = (i - 1) * 0.06;
+        const bz = (i % 2 === 0 ? 1 : -1) * 0.05;
+        spark.position.set(bx, 0.34, bz);
+        g.add(spark);
+        mobFlames.push({ mesh: spark, speed: 5.5, phase: i * 0.37, isSpark: true, baseX: bx, baseY: 0.32, baseZ: bz });
+    }
+
+    g.userData.mobFlames = mobFlames;
+    return g;
+}
+
 function makeBuilding(b) {
     const customBuilding = ctx.buildingTemplates.get(b.type);
-    if (customBuilding) return customBuilding.clone(true);
+    if (customBuilding) {
+        const clone = customBuilding.clone(true);
+        clone.scale.multiplyScalar(1.26);
+        return clone;
+    }
 
     if (b.owner === 'MarquiseCat' && (b.type === 'Sawmill' || b.type === 'Workshop' || b.type === 'Recruiter')) {
-        return makeCatBuilding(b.type);
+        const m = makeCatBuilding(b.type);
+        m.scale.multiplyScalar(1.26);
+        return m;
     }
     if (b.owner === 'UndergroundDuchy' && (b.type === 'Citadel' || b.type === 'Market')) {
-        return makeDuchyBuilding(b.type);
+        const m = makeDuchyBuilding(b.type);
+        m.scale.multiplyScalar(1.26);
+        return m;
     }
     if (b.owner === 'EyrieDynasty' && b.type === 'Roost') {
-        return makeEyrieRoost();
+        const m = makeEyrieRoost();
+        m.scale.multiplyScalar(1.26);
+        return m;
     }
     if (b.owner === 'LordOfTheHundreds' && b.type === 'Stronghold') {
-        return makeHundredsStronghold();
+        const m = makeHundredsStronghold();
+        m.scale.multiplyScalar(1.26);
+        return m;
     }
 
     const g = new THREE.Group();
@@ -2673,6 +2788,7 @@ function makeBuilding(b) {
     const icon = makeLabel(BUILDING_ICONS[b.type] ?? '🏠', null, 0.42);
     icon.position.y = 0.84;
     g.add(icon);
+    g.scale.multiplyScalar(1.26);
     return g;
 }
 

@@ -56,7 +56,7 @@
     <div class="tray-stage">
         <PhaseSunBehind CurrentPhase="Engine.CurrentPhase" />
 
-        <div class="corvid-action-tray @(!CanAct ? "locked" : "")"
+        <div class="corvid-action-tray @(!(CanAct || CanRecruitByCard || CanExert) ? "locked" : "")"
              style="background-image:url('@FactionTheme.Corvid.ActionTrayBg')">
 
             @* Bộ đếm Action hình vuông không viền đen nằm bên trái trên *@
@@ -110,7 +110,7 @@
         @* Nửa bên phải vạch dọc: Cột dọc 2 ô (Tuyển quân Birdsong act_corvid xếp trên Exert Evening act_exert) + Nút vuông to Bỏ qua / Hủy X *@
         <div class="corvid-right-group">
             <div class="corvid-mid-col">
-                <button class="corvid-act-slot @(Mode == InteractionMode.Recruit ? "active" : "")"
+                <button class="corvid-act-slot @(Mode == InteractionMode.Recruit ? "active" : "") @(CanRecruitByCard ? "is-ready-pulse" : "")"
                         disabled="@(!CanRecruitByCard)"
                         title="Tuyển quân (Bình minh): Chọn 1 lá bài trên tay để bỏ và đặt 1 quân Quạ vào mọi bãi cùng chất (chỉ dùng ở bước Tuyển quân trong Bình minh)"
                         @onclick="OnPromptRecruitCard">

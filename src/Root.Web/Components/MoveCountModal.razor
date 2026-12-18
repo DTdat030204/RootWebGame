@@ -24,12 +24,12 @@
                          onload="@FactionTheme.HideFallbackOnLoad"
                          onerror="@FactionTheme.HideImgOnError" />
                 </span>
-                <span class="mw-ratio">@Count/@MaxCount</span>
+                <span class="mw-ratio">@Count/@EffectiveMax</span>
             </div>
 
             <button type="button"
                     class="mw-step-btn plus"
-                    disabled="@(Count >= MaxCount)"
+                    disabled="@(Count >= EffectiveMax)"
                     title="Tăng số quân di chuyển"
                     @onclick="() => ChangeCount(1)">
                 <span class="mw-step-fb">+</span>
@@ -43,7 +43,8 @@
         {
             <label class="mw-warlord-toggle" @onclick:stopPropagation="true">
                 <input type="checkbox" checked="@IncludeWarlord"
-                       @onchange="e => IncludeWarlordChanged.InvokeAsync(e.Value is true)" />
+                       disabled="@(MaxCount <= 1)"
+                       @onchange="ToggleWarlord" />
                 <span>👑 Đi kèm Tướng Warlord</span>
             </label>
         }
@@ -85,9 +86,22 @@
         _ => FactionTheme.Common.MoveBootIcon
     };
 
+    private int EffectiveMax => (CanToggleWarlord && !IncludeWarlord)
+        ? Math.Max(1, MaxCount - 1)
+        : Math.Max(1, MaxCount);
+
+    private async Task ToggleWarlord(ChangeEventArgs e)
+    {
+        bool nextInclude = e.Value is true;
+        await IncludeWarlordChanged.InvokeAsync(nextInclude);
+        int limit = nextInclude ? Math.Max(1, MaxCount) : Math.Max(1, MaxCount - 1);
+        if (Count > limit)
+            await CountChanged.InvokeAsync(limit);
+    }
+
     private Task ChangeCount(int delta)
     {
-        int next = Math.Clamp(Count + delta, 1, Math.Max(1, MaxCount));
+        int next = Math.Clamp(Count + delta, 1, EffectiveMax);
         return CountChanged.InvokeAsync(next);
     }
 }
