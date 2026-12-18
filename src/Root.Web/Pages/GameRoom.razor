@@ -512,6 +512,66 @@
                     </button>
                 </div>
 
+                @* Dải dọc các lá bài Kỹ năng đã Craft bên cạnh phải màn hình để bấm dùng / xem nhanh mà không cần mở bảng phe *@
+                @if (MyFaction is FactionId myRight &&
+                     Engine.State.Factions.TryGetValue(myRight, out var myRightState) &&
+                     myRightState.CraftedCards.Count > 0)
+                {
+                    bool canUseCraftedNow = Engine.MatchPhase == MatchPhase.InProgress &&
+                                            myRight == Engine.CurrentTurn &&
+                                            !Engine.State.IsInCraftWindow &&
+                                            Session.CanLocalPlayerControl(myRight);
+
+                    <div class="crafted-side-strip" @onclick:stopPropagation="true">
+                        @foreach (var cc in myRightState.CraftedCards)
+                        {
+                            var craftedCard = cc;
+                            bool usedThisTurn = myRightState.UsedCraftedCardIdsThisTurn.Contains(craftedCard.Id);
+                            bool canActivateNow = canUseCraftedNow && CanActivateCraftedCardNow(craftedCard, myRightState, Engine.CurrentPhase);
+                            bool isActiveType = CanActivateInspectedCard(craftedCard, myRightState) || usedThisTurn;
+
+                            <div class="css-card-row suit-@craftedCard.Suit @(canActivateNow ? "is-ready" : "") @(usedThisTurn ? "is-used" : "")">
+                                <button type="button"
+                                        class="css-card-main"
+                                        title="@($"{craftedCard.Name} — {craftedCard.Description}{(canActivateNow ? " (Bấm để kích hoạt ngay!)" : " (Bấm để phóng to)")}")"
+                                        @onclick="() => OnCraftedStripCardClicked(craftedCard, myRightState, canActivateNow)">
+                                    <img class="css-thumb"
+                                         src="@FactionTheme.CardArtUrl(craftedCard)"
+                                         alt="@craftedCard.Name"
+                                         onerror="@FactionTheme.CardArtOnError(craftedCard)" />
+                                    <div class="css-info">
+                                        <span class="css-name">@craftedCard.Name</span>
+                                        <span class="css-tag">
+                                            @if (usedThisTurn)
+                                            {
+                                                <span>✓ Đã dùng</span>
+                                            }
+                                            else if (canActivateNow)
+                                            {
+                                                <span>⚡ Bấm để dùng</span>
+                                            }
+                                            else if (isActiveType)
+                                            {
+                                                <span>⏱ Chờ đúng pha</span>
+                                            }
+                                            else
+                                            {
+                                                <span>🛡 Bị động</span>
+                                            }
+                                        </span>
+                                    </div>
+                                </button>
+                                <button type="button"
+                                        class="css-zoom"
+                                        title="Phóng to xem chi tiết @craftedCard.Name"
+                                        @onclick='() => OpenCardInspector(craftedCard, myRightState, true, "Kỹ năng đã chế tạo")'>
+                                    🔍
+                                </button>
+                            </div>
+                        }
+                    </div>
+                }
+
                 @if (_selected is int sel && Engine.Board.TryGetNode(sel, out var c))
                 {
                     <div class="clearing-info">
@@ -2325,6 +2385,29 @@
         card.Effect is CardEffectType.RoyalClaim or CardEffectType.BetterBurrowBank or CardEffectType.StandAndDeliver
             or CardEffectType.TaxCollector or CardEffectType.Codebreakers
             or CardEffectType.CommandWarren or CardEffectType.Cobbler;
+
+    private static bool CanActivateCraftedCardNow(Card card, FactionState fs, TurnPhase phase)
+    {
+        if (fs.UsedCraftedCardIdsThisTurn.Contains(card.Id)) return false;
+        return card.Effect switch
+        {
+            CardEffectType.RoyalClaim or CardEffectType.BetterBurrowBank or CardEffectType.StandAndDeliver
+                => phase == TurnPhase.Birdsong,
+            CardEffectType.TaxCollector or CardEffectType.Codebreakers or CardEffectType.CommandWarren
+                => phase == TurnPhase.Daylight,
+            CardEffectType.Cobbler
+                => phase is TurnPhase.Daylight or TurnPhase.Evening,
+            _ => false
+        };
+    }
+
+    private void OnCraftedStripCardClicked(Card card, FactionState ownerState, bool canActivateNow)
+    {
+        if (canActivateNow)
+            UseCraftedCard(card.Id);
+        else
+            OpenCardInspector(card, ownerState, true, "Kỹ năng đã chế tạo");
+    }
 
     private bool CanLocalPeekHand(FactionId targetFaction)
     {

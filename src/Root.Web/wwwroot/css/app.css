@@ -76,6 +76,102 @@ html, body {
 .hud-top-right .clearing-info, .hud-top-right .game-log { width: 100%; }
 .hud-top-right .game-log { max-height: 240px; }
 
+/* Dải dọc các lá bài Kỹ năng đã Craft ở cạnh phải màn hình */
+.crafted-side-strip {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+    max-height: 250px;
+    overflow-y: auto;
+    padding-right: 2px;
+}
+.css-card-row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    width: 196px;
+    padding: 4px 6px 4px 4px;
+    border-radius: 9px;
+    background: rgba(24, 18, 12, 0.90);
+    border: 2px solid #3c2b1a;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.48);
+    transition: transform .12s ease, border-color .15s ease, box-shadow .15s ease;
+}
+.css-card-row.is-ready {
+    border-color: #ffffff;
+    box-shadow: 0 0 12px rgba(255, 246, 200, 0.55), 0 4px 12px rgba(0, 0, 0, 0.55);
+}
+.css-card-row.is-ready:hover {
+    transform: translateX(-3px);
+}
+.css-card-row.is-used {
+    opacity: 0.58;
+}
+.css-card-main {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex: 1;
+    min-width: 0;
+    background: none;
+    border: none;
+    padding: 0;
+    color: #f6ebd4;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+.css-thumb {
+    width: 32px;
+    height: 44px;
+    border-radius: 5px;
+    object-fit: cover;
+    border: 1.5px solid #2b1d0e;
+    flex-shrink: 0;
+    background: #1c150f;
+}
+.css-info {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    gap: 2px;
+}
+.css-name {
+    font-size: .75rem;
+    font-weight: 800;
+    line-height: 1.15;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.css-tag {
+    font-size: .66rem;
+    font-weight: 700;
+    color: #d7c39a;
+}
+.css-card-row.is-ready .css-tag {
+    color: #ffe27a;
+}
+.css-zoom {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(255, 240, 200, 0.45);
+    background: rgba(16, 12, 8, 0.8);
+    color: #fff6dc;
+    font-size: .68rem;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    padding: 0;
+}
+.css-zoom:hover {
+    border-color: #ffe27a;
+    background: #2c1e0f;
+}
+
 .tr-tools { display: flex; gap: 8px; }
 .tr-icon-btn {
     width: 44px; height: 44px; border-radius: 9px;
