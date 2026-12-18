@@ -2778,28 +2778,28 @@ function makeBuilding(b) {
     const customBuilding = ctx.buildingTemplates.get(b.type);
     if (customBuilding) {
         const clone = customBuilding.clone(true);
-        clone.scale.multiplyScalar(1.48);
+        clone.scale.multiplyScalar(1.8);
         return clone;
     }
 
     if (b.owner === 'MarquiseCat' && (b.type === 'Sawmill' || b.type === 'Workshop' || b.type === 'Recruiter')) {
         const m = makeCatBuilding(b.type);
-        m.scale.multiplyScalar(1.48);
+        m.scale.multiplyScalar(1.8);
         return m;
     }
     if (b.owner === 'UndergroundDuchy' && (b.type === 'Citadel' || b.type === 'Market')) {
         const m = makeDuchyBuilding(b.type);
-        m.scale.multiplyScalar(1.48);
+        m.scale.multiplyScalar(1.8);
         return m;
     }
     if (b.owner === 'EyrieDynasty' && b.type === 'Roost') {
         const m = makeEyrieRoost();
-        m.scale.multiplyScalar(1.48);
+        m.scale.multiplyScalar(1.8);
         return m;
     }
     if (b.owner === 'LordOfTheHundreds' && b.type === 'Stronghold') {
         const m = makeHundredsStronghold();
-        m.scale.multiplyScalar(1.48);
+        m.scale.multiplyScalar(1.8);
         return m;
     }
 
