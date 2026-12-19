@@ -141,7 +141,7 @@
                     </div>
                 }
                 <div class="cbt-die">
-                    @if (Combat.DiceRolled)
+                    @if (Combat.DiceRolled && _revealStep >= 1)
                     {
                         <span class="cbt-die-num">@Combat.AttackerDie</span>
                         <img src="@FactionTheme.Combat.DiceFaceUrl(Combat.AttackerDie)" alt="Die @Combat.AttackerDie"
@@ -158,7 +158,7 @@
             <div class="cbt-die-slot right @(_animateRoll ? "rolling" : "")"
                  title="@(Combat.DiceRolled ? $"Xúc xắc của phe Thủ: {Combat.DefenderDie}" : "Chưa tung xúc xắc (đang xử lý trước giao tranh)")">
                 <div class="cbt-die">
-                    @if (Combat.DiceRolled)
+                    @if (Combat.DiceRolled && _revealStep >= 1)
                     {
                         <span class="cbt-die-num">@Combat.DefenderDie</span>
                         <img src="@FactionTheme.Combat.DiceFaceUrl(Combat.DefenderDie)" alt="Die @Combat.DefenderDie"
@@ -177,7 +177,7 @@
         <div class="cbt-calc-row">
             @* Cánh trái: Chi tiết tính Hit của phe Công *@
             <div class="cbt-wing left">
-                @if (Combat.DiceRolled && LiveAttackerExtra != 0)
+                @if (Combat.DiceRolled && _revealStep >= 1 && LiveAttackerExtra != 0)
                 {
                     <div class="cbt-num-box bonus"
                          style="background-image:url('@FactionTheme.Combat.BonusHitFrame')"
@@ -188,7 +188,7 @@
                 <div class="cbt-num-box warriors"
                      style="background-image:url('@FactionTheme.Combat.WarriorCountFrame')"
                      title="Hit cơ bản từ xúc xắc giới hạn theo số lính phe Công trên sân: min(@Combat.AttackerDie, @Combat.AttackerRollCap lính) = @LiveAttackerBase">
-                    @(Combat.DiceRolled ? LiveAttackerBase.ToString() : Combat.AttackerWarriorsAtRoll.ToString())
+                    @((Combat.DiceRolled && _revealStep >= 1) ? LiveAttackerBase.ToString() : Combat.AttackerWarriorsAtRoll.ToString())
                 </div>
                 <div class="cbt-arrow atk" title="Sát thương phe Công gây lên phe Thủ">
                     <span>⬆</span>
@@ -198,13 +198,13 @@
                 </div>
             </div>
 
-            @* Khung trung tâm chia đôi bởi Thanh Gươm: Tổng sát thương cuối cùng *@
+            @* Khung trung tâm chia đôi bởi Thanh Gươm: Tổng sát thương cuối cùng (chỉ hiện sau khi xúc xắc + điểm cộng tính xong) *@
             <div class="cbt-score-board" style="background-image:url('@FactionTheme.Combat.ScoreTotalFrame')">
                 <div class="cbt-score-half left"
                      style="--cbt-fc:@FactionTheme.Combat.MutedBannerColor(Combat.Attacker); background-image:url('@FactionTheme.Combat.FactionScoreThemeUrl(Engine.State, Combat.Attacker)')"
                      data-bg-fallback="@FactionTheme.Combat.FactionScoreThemeUrl(Combat.Attacker)"
                      title="Tổng sát thương cuối cùng phe Công gây ra">
-                    <span>@(Combat.DiceRolled ? LiveFinalOnDefender.ToString() : "—")</span>
+                    <span>@((Combat.DiceRolled && _revealStep >= 2) ? LiveFinalOnDefender.ToString() : "—")</span>
                 </div>
 
                 <div class="cbt-sword-divider" title="Giao tranh tại Bãi #@Combat.ClearingId (@Combat.ClearingSuit)">
@@ -218,7 +218,7 @@
                      style="--cbt-fc:@FactionTheme.Combat.MutedBannerColor(Combat.Defender); background-image:url('@FactionTheme.Combat.FactionScoreThemeUrl(Engine.State, Combat.Defender)')"
                      data-bg-fallback="@FactionTheme.Combat.FactionScoreThemeUrl(Combat.Defender)"
                      title="Tổng sát thương xúc xắc phe Thủ gây trả lại@(Combat.AmbushHitsOnAttacker > 0 ? $" (chưa tính +{Combat.AmbushHitsOnAttacker} Hit Ambush đầu trận)" : "")">
-                    <span>@(Combat.DiceRolled ? LiveFinalOnAttacker.ToString() : "—")</span>
+                    <span>@((Combat.DiceRolled && _revealStep >= 2) ? LiveFinalOnAttacker.ToString() : "—")</span>
                 </div>
             </div>
 
@@ -233,9 +233,9 @@
                 <div class="cbt-num-box warriors"
                      style="background-image:url('@FactionTheme.Combat.WarriorCountFrame')"
                      title="Hit cơ bản từ xúc xắc giới hạn theo số lính phe Thủ trên sân: min(@Combat.DefenderDie, @Combat.DefenderRollCap lính) = @LiveDefenderBase">
-                    @(Combat.DiceRolled ? LiveDefenderBase.ToString() : Combat.DefenderWarriorsAtRoll.ToString())
+                    @((Combat.DiceRolled && _revealStep >= 1) ? LiveDefenderBase.ToString() : Combat.DefenderWarriorsAtRoll.ToString())
                 </div>
-                @if (Combat.DiceRolled && LiveDefenderExtra != 0)
+                @if (Combat.DiceRolled && _revealStep >= 1 && LiveDefenderExtra != 0)
                 {
                     <div class="cbt-num-box bonus"
                          style="background-image:url('@FactionTheme.Combat.BonusHitFrame')"
@@ -381,6 +381,7 @@
     private bool _trackedDiceRolled;
     private CombatStage _trackedStage;
     private bool _animateRoll;
+    private int _revealStep;
 
     private bool _pickBrutal;
     private bool _pickArmorers;
@@ -417,10 +418,23 @@
 
         if (justRolled)
         {
+            _revealStep = 0;
             _animateRoll = true;
             StateHasChanged();
-            await Task.Delay(520);
+            await Task.Delay(540);
             _animateRoll = false;
+            _revealStep = 1;
+            StateHasChanged();
+            await Task.Delay(460);
+            _revealStep = 2;
+        }
+        else if (!Combat.DiceRolled)
+        {
+            _revealStep = 0;
+        }
+        else if (_revealStep < 2 && !_animateRoll)
+        {
+            _revealStep = 2;
         }
     }
 

@@ -4,49 +4,6 @@
    - Ô vuông lớn bên phải: Hủy hành động (X) hoặc Chuyển pha / Kết thúc lượt (▶)
    - Mặt trời / Trăng xoay tròn đằng sau khung + Ô đếm số lệnh còn lại ở góc trái trên *@
 <div class="cat-tray-wrap hundreds-tray-wrap">
-    @* Khung phụ chọn phe phòng thủ khi bấm Battle *@
-    @if (CanActDaylight && Mode == InteractionMode.Battle)
-    {
-        <div class="cat-subpanel hundreds-subpanel">
-            <div class="csp-row">
-                <span>⚔ Mục tiêu:</span>
-                @foreach (var enemy in EnemyFactions)
-                {
-                    var target = enemy;
-                    <button type="button" class="btn tiny @(TargetDefender == target ? "active" : "")"
-                            @onclick="() => TargetDefenderChanged.InvokeAsync(target)">
-                        @ActionBar.ShortName(target)
-                    </button>
-                }
-            </div>
-            <div class="csp-hint">👉 Bấm vào bãi trống đang sáng vàng để giao tranh (nếu phe Thủ có Item sẽ được hỏi Looters!).</div>
-        </div>
-    }
-
-    @* Khung nhắc nhở Anoint ở Birdsong khi Warlord tử trận *@
-    @if (CanAdvance && Engine.CurrentPhase == TurnPhase.Birdsong && !Hundreds.WarlordClearingId.HasValue)
-    {
-        <div class="cat-subpanel hundreds-subpanel">
-            <div class="csp-row">
-                <span>👑 Warlord đã tử trận!</span>
-                <button type="button" class="btn tiny primary @(Mode == InteractionMode.Anoint ? "active" : "")"
-                        @onclick="() => ToggleMode(InteractionMode.Anoint)">
-                    Chọn bãi Phong Tướng (Anoint)
-                </button>
-            </div>
-        </div>
-    }
-
-    @* Khung hướng dẫn Incite ở pha Evening (Hoàng hôn — Hình 7) *@
-    @if (CanActEvening && (Mode == InteractionMode.InciteMob || ValidInciteSpots > 0))
-    {
-        <div class="cat-subpanel hundreds-subpanel evening-incite">
-            <div class="csp-hint">
-                🔥 <b>Incite (Hoàng hôn):</b> Bấm vào ô đất sáng vàng có quân Chuột/Warlord để bỏ 1 lá bài khớp màu và đặt <b>1 token Mob</b> (còn <b>@Hundreds.MobSupply</b> Mob — đặt bao nhiêu lần tùy thích!).
-            </div>
-        </div>
-    }
-
     <div class="tray-stage">
         <PhaseSunBehind CurrentPhase="Engine.CurrentPhase" />
 
