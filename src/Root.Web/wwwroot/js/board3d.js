@@ -346,14 +346,16 @@ export async function initBoard(host, map, dotnetRef) {
         scheduleHoverTooltip(e);
     };
 
-    // Tooltip giải thích khi rê chuột lâu lên công trình, quân cờ, token, Ruin hoặc chất bài trên bản đồ 3D
+    // Tooltip giải thích dùng chung khung giấy da (tooltip_parchment_bg.png) khi rê chuột lâu lên bản đồ 3D
     const hoverTip = document.createElement('div');
     hoverTip.style.cssText = [
         'position:fixed', 'z-index:40', 'pointer-events:none', 'display:none',
-        'max-width:260px', 'padding:6px 11px', 'border-radius:7px',
-        'background:rgba(243,231,203,0.96)', 'color:#24160b',
-        'border:2px solid #3c2613', 'box-shadow:0 6px 16px rgba(0,0,0,0.45)',
-        'font:600 12.5px/1.35 system-ui,-apple-system,sans-serif',
+        'max-width:300px', 'padding:9px 18px',
+        'background-image:url("models/common/ui/tooltip_parchment_bg.png")',
+        'background-size:100% 100%', 'background-repeat:no-repeat',
+        'background-color:transparent', 'color:#24160b',
+        'font:700 13px/1.35 Georgia,"Times New Roman",serif',
+        'filter:drop-shadow(0 6px 12px rgba(0,0,0,0.48))',
         'white-space:nowrap'
     ].join(';');
     document.body.appendChild(hoverTip);
