@@ -16,8 +16,8 @@ const CAM_FOV = 42;
 const OVERVIEW_ELEVATION_DEG = 56;  // Góc cao bao quát toàn bộ bàn cờ
 const FOCUS_ELEVATION_DEG = 37;     // Hạ thấp góc nhìn xuống ~37° khi bấm focus vào Clearing để thấy rõ chiều sâu quân cờ & rừng
 const MIN_ELEVATION_DEG = 32;       // Góc thấp nhất khi zoom sát tối đa
-const OVERVIEW_TARGET = new THREE.Vector3(-2.00, 0, 0.38);
-const OVERVIEW_DISTANCE = 43.5;
+const OVERVIEW_TARGET = new THREE.Vector3(-2.00, 0, 2.20);
+const OVERVIEW_DISTANCE = 44.5;
 const FOCUS_DISTANCE = 22.5;
 const MIN_DISTANCE = 13.0;
 const MAX_DISTANCE = 48.0;
@@ -1820,19 +1820,18 @@ function buildSurroundingHills() {
     const ridgePalette = [0x3b4d3f, 0x485847, 0x334739, 0x545d48].map(c => new THREE.Color(c));
     const dummy = new THREE.Object3D();
 
-    // Đồi tròn thấp quanh 4 cạnh (ngoài bán kính bàn cờ)
-    for (let i = 0; i < 64; i++) {
-        const angle = (i / 64) * Math.PI * 2 + (rand() - 0.5) * 0.08;
-        const rx = 25 + rand() * 18;
-        const rz = 20 + rand() * 16;
-        const x = -1.8 + Math.cos(angle) * rx;
+    // Đồi tròn thấp quanh 3 phía Bắc/Đông/Tây (đẩy ra ngoài rìa bản đồ mở rộng và chừa thoáng hoàn toàn mép Nam gần camera)
+    for (let i = 0; i < 56; i++) {
+        const angle = (i / 56) * Math.PI * 2 + (rand() - 0.5) * 0.08;
+        if (Math.sin(angle) > 0.22) continue; // Không đặt đồi ở phía Nam (+Z) để không che lấp các ô đất dưới cùng
+        const rx = 33 + rand() * 20;
+        const rz = 29 + rand() * 18;
+        const x = -2.2 + Math.cos(angle) * rx;
         const z = -2.0 + Math.sin(angle) * rz;
 
-        // Tránh đồi cao ở sát mép dưới (+Z gần camera) để không chắn tầm nhìn chéo
-        const isSouthEdge = z > 13.5;
-        const sx = 4.2 + rand() * 4.5;
-        const sy = isSouthEdge ? (0.45 + rand() * 0.45) : (1.1 + rand() * 1.8);
-        const sz = 3.8 + rand() * 4.2;
+        const sx = 4.4 + rand() * 4.5;
+        const sy = 1.1 + rand() * 1.8;
+        const sz = 4.0 + rand() * 4.2;
 
         dummy.position.set(x, -0.25, z);
         dummy.rotation.set(0, rand() * Math.PI, 0);
@@ -1843,12 +1842,12 @@ function buildSurroundingHills() {
     }
 
     // Dãy núi xa ở phía Bắc / Đông / Tây làm hậu cảnh chiều sâu
-    for (let i = 0; i < 42; i++) {
-        const t = i / 41;
-        // Vòng cung từ Tây-Nam qua Bắc sang Đông-Nam (-1.15π → +0.15π)
-        const angle = THREE.MathUtils.lerp(-Math.PI * 1.12, Math.PI * 0.12, t) + (rand() - 0.5) * 0.05;
-        const rx = 40 + rand() * 16;
-        const rz = 32 + rand() * 14;
+    for (let i = 0; i < 36; i++) {
+        const t = i / 35;
+        // Vòng cung từ Tây qua Bắc sang Đông (-1.05π → +0.05π)
+        const angle = THREE.MathUtils.lerp(-Math.PI * 1.05, Math.PI * 0.05, t) + (rand() - 0.5) * 0.05;
+        const rx = 46 + rand() * 18;
+        const rz = 38 + rand() * 15;
         const x = -2.0 + Math.cos(angle) * rx;
         const z = -4.0 + Math.sin(angle) * rz;
 
@@ -1987,21 +1986,21 @@ function plantInstancedWoodland(positions, map, riverPoints = []) {
         return true;
     };
 
-    // Đợt 1: Cây trang trí xen giữa các bãi trống bên trong bản đồ chơi (~200 cây)
+    // Đợt 1: Cây trang trí xen giữa các bãi trống bên trong bản đồ chơi (~125 cây cho thoáng và nhẹ)
     let innerPlanted = 0;
-    for (let tries = 0; tries < 2600 && innerPlanted < 200; tries++) {
-        const x = -1.8 + (rand() - 0.5) * 29;
-        const z = (rand() - 0.5) * 23;
+    for (let tries = 0; tries < 2200 && innerPlanted < 125; tries++) {
+        const x = -2.4 + (rand() - 0.5) * 40;
+        const z = (rand() - 0.5) * 32;
         if (tryAddTree(x, z, false)) innerPlanted++;
     }
 
-    // Đợt 2: Rừng rậm bao quanh toàn bộ 4 phía ngoài bàn cờ (~820 cây phủ sâu về hậu cảnh phía Bắc khi hạ góc cam)
+    // Đợt 2: Rừng bao quanh 4 phía ngoài bàn cờ (~380 cây, giảm mật độ cho nhẹ FPS)
     let outerPlanted = 0;
-    for (let tries = 0; tries < 8000 && outerPlanted < 820; tries++) {
-        const x = -2.0 + (rand() - 0.5) * 108;  // [-56 .. +52]
-        const z = -10.0 + (rand() - 0.5) * 92;  // [-56 .. +36]
+    for (let tries = 0; tries < 4500 && outerPlanted < 380; tries++) {
+        const x = -2.4 + (rand() - 0.5) * 124;  // [-64.4 .. +59.6]
+        const z = -10.0 + (rand() - 0.5) * 106; // [-63 .. +43]
         // Chỉ đặt ở vành đai ngoài thảm cỏ chính để không làm quá dày phần trung tâm
-        const insideCore = x > -15.6 && x < 11.8 && z > -11.0 && z < 10.8;
+        const insideCore = x > -22.5 && x < 17.5 && z > -16.0 && z < 16.0;
         if (insideCore) continue;
         if (tryAddTree(x, z, true)) outerPlanted++;
     }
