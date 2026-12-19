@@ -350,13 +350,14 @@ export async function initBoard(host, map, dotnetRef) {
     const hoverTip = document.createElement('div');
     hoverTip.style.cssText = [
         'position:fixed', 'z-index:40', 'pointer-events:none', 'display:none',
-        'max-width:300px', 'padding:9px 18px',
+        'width:max-content', 'max-width:360px', 'box-sizing:border-box',
+        'padding:10px 22px', 'text-align:center',
         'background-image:url("models/common/ui/tooltip_parchment_bg.png")',
         'background-size:100% 100%', 'background-repeat:no-repeat',
         'background-color:transparent', 'color:#24160b',
-        'font:700 13px/1.35 Georgia,"Times New Roman",serif',
+        'font:700 13px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif',
         'filter:drop-shadow(0 6px 12px rgba(0,0,0,0.48))',
-        'white-space:nowrap'
+        'white-space:normal', 'overflow-wrap:break-word'
     ].join(';');
     document.body.appendChild(hoverTip);
     let hoverTimer = null;
