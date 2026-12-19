@@ -343,6 +343,69 @@ export async function initBoard(host, map, dotnetRef) {
         renderer.domElement.style.cursor = down?.dragging
             ? 'grabbing'
             : (pick(e, raycaster, pointer) !== null ? 'pointer' : 'grab');
+        scheduleHoverTooltip(e);
+    };
+
+    // Tooltip giải thích khi rê chuột lâu lên công trình, quân cờ, token, Ruin hoặc chất bài trên bản đồ 3D
+    const hoverTip = document.createElement('div');
+    hoverTip.style.cssText = [
+        'position:fixed', 'z-index:40', 'pointer-events:none', 'display:none',
+        'max-width:260px', 'padding:6px 11px', 'border-radius:7px',
+        'background:rgba(243,231,203,0.96)', 'color:#24160b',
+        'border:2px solid #3c2613', 'box-shadow:0 6px 16px rgba(0,0,0,0.45)',
+        'font:600 12.5px/1.35 system-ui,-apple-system,sans-serif',
+        'white-space:nowrap'
+    ].join(';');
+    document.body.appendChild(hoverTip);
+    let hoverTimer = null;
+    let lastHoverText = null;
+    const hideHoverTooltip = () => {
+        if (hoverTimer) { clearTimeout(hoverTimer); hoverTimer = null; }
+        lastHoverText = null;
+        hoverTip.style.display = 'none';
+    };
+    const pickHoverLabel = e => {
+        if (!ctx) return null;
+        const rect = renderer.domElement.getBoundingClientRect();
+        pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointer, camera);
+        const targets = [];
+        for (const c of ctx.clearings.values()) {
+            if (c.pieces) targets.push(c.pieces);
+            if (c.ruinTile && c.ruinTile.visible) targets.push(c.ruinTile);
+            if (c.suitBadge) targets.push(c.suitBadge);
+        }
+        const hits = raycaster.intersectObjects(targets, true);
+        for (const h of hits) {
+            let cur = h.object;
+            while (cur) {
+                if (cur.userData?.hoverLabel) return cur.userData.hoverLabel;
+                cur = cur.parent;
+            }
+        }
+        return null;
+    };
+    const scheduleHoverTooltip = e => {
+        if (down?.dragging) { hideHoverTooltip(); return; }
+        const cx = e.clientX, cy = e.clientY;
+        const label = pickHoverLabel(e);
+        if (!label) { hideHoverTooltip(); return; }
+        if (label === lastHoverText && hoverTip.style.display === 'block') {
+            hoverTip.style.left = `${Math.min(window.innerWidth - 270, cx + 14)}px`;
+            hoverTip.style.top = `${Math.max(10, cy - 34)}px`;
+            return;
+        }
+        if (hoverTimer) clearTimeout(hoverTimer);
+        hoverTip.style.display = 'none';
+        lastHoverText = label;
+        hoverTimer = setTimeout(() => {
+            if (!ctx || down?.dragging) return;
+            hoverTip.textContent = label;
+            hoverTip.style.left = `${Math.min(window.innerWidth - 270, cx + 14)}px`;
+            hoverTip.style.top = `${Math.max(10, cy - 34)}px`;
+            hoverTip.style.display = 'block';
+        }, 260);
     };
     const onUp = e => {
         const wasClick = down && !down.dragging && Math.hypot(e.clientX - down.x, e.clientY - down.y) <= 6;
@@ -375,14 +438,18 @@ export async function initBoard(host, map, dotnetRef) {
     renderer.domElement.addEventListener('pointerdown', onDown);
     renderer.domElement.addEventListener('pointermove', onMove);
     renderer.domElement.addEventListener('pointerup', onUp);
+    renderer.domElement.addEventListener('pointerleave', hideHoverTooltip);
     renderer.domElement.addEventListener('wheel', onWheel, { passive: true });
     renderer.domElement.addEventListener('touchstart', onTouchStart, { passive: true });
     window.addEventListener('keydown', onKeyDown);
 
     ctx.disposers.push(() => {
+        hideHoverTooltip();
+        hoverTip.remove();
         renderer.domElement.removeEventListener('pointerdown', onDown);
         renderer.domElement.removeEventListener('pointermove', onMove);
         renderer.domElement.removeEventListener('pointerup', onUp);
+        renderer.domElement.removeEventListener('pointerleave', hideHoverTooltip);
         renderer.domElement.removeEventListener('wheel', onWheel);
         renderer.domElement.removeEventListener('touchstart', onTouchStart);
         window.removeEventListener('keydown', onKeyDown);
@@ -1627,20 +1694,45 @@ function ensureMapUiMaterials() {
 function makeRuinSquareMesh(clearingId) {
     ensureMapUiMaterials();
     const g = new THREE.Group();
-    const base = new THREE.Mesh(
-        new THREE.BoxGeometry(0.70, 0.12, 0.70),
-        new THREE.MeshStandardMaterial({ color: 0x5d644c, roughness: 0.88 }));
-    base.castShadow = true;
-    base.receiveShadow = true;
+    const stoneMat = new THREE.MeshStandardMaterial({ color: 0x6c725a, roughness: 0.9, flatShading: true });
+    const stoneDarkMat = new THREE.MeshStandardMaterial({ color: 0x4b513e, roughness: 0.92, flatShading: true });
+    const mossMat = new THREE.MeshStandardMaterial({ color: 0x4a6b35, roughness: 0.92, flatShading: true });
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.45, roughness: 0.4, flatShading: true });
+
+    const base = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.10, 0.68), stoneDarkMat);
+    base.position.y = 0.05;
+    base.castShadow = base.receiveShadow = true;
     base.userData.clearingId = clearingId;
 
-    const topPlate = new THREE.Mesh(new THREE.PlaneGeometry(0.60, 0.60), ctx.ruinMaterial);
+    const topPlate = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.56), ctx.ruinMaterial);
     topPlate.rotation.x = -Math.PI / 2;
-    topPlate.position.y = 0.048;
+    topPlate.position.y = 0.104;
     topPlate.userData.clearingId = clearingId;
 
-    g.add(base, topPlate);
-    g.userData = { clearingId, fallbackBase: base, topPlate };
+    // Hai trụ đá cổ đổ nát kích cỡ vừa phải + thanh đá gãy & rương báu nhỏ ở giữa
+    const pillarL = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.30, 0.14), stoneMat);
+    pillarL.position.set(-0.18, 0.22, -0.15);
+    pillarL.castShadow = true;
+    const pillarR = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.20, 0.13), stoneMat);
+    pillarR.position.set(0.18, 0.17, -0.15);
+    pillarR.castShadow = true;
+    const lintel = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.08, 0.12), stoneDarkMat);
+    lintel.position.set(-0.04, 0.34, -0.15);
+    lintel.rotation.z = -0.22;
+    lintel.castShadow = true;
+    const moss = new THREE.Mesh(new THREE.DodecahedronGeometry(0.08, 0), mossMat);
+    moss.position.set(0.20, 0.13, 0.14);
+    const relicChest = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.11, 0.13), goldMat);
+    relicChest.position.set(0.0, 0.155, 0.06);
+    relicChest.castShadow = true;
+
+    g.add(base, topPlate, pillarL, pillarR, lintel, moss, relicChest);
+    g.userData = {
+        clearingId,
+        fallbackBase: base,
+        topPlate,
+        hoverLabel: 'Tàn tích (Ruin) — Chứa trang bị ẩn để khám phá'
+    };
     return g;
 }
 
@@ -1667,9 +1759,10 @@ function makeSuitDiamondBadge(suit, clearingId) {
     iconPlane.position.z = 0.048;
     iconPlane.userData.clearingId = clearingId;
 
+    const suitVi = suit === 'Fox' ? 'Cáo (Fox)' : suit === 'Rabbit' ? 'Thỏ (Rabbit)' : 'Chuột (Mouse)';
     g.add(frame, fill, iconPlane);
     g.rotation.x = -0.82;
-    g.userData = { clearingId, suit, fallbackMeshes: [frame, fill], iconPlane };
+    g.userData = { clearingId, suit, fallbackMeshes: [frame, fill], iconPlane, hoverLabel: `Chất bãi đất: ${suitVi}` };
     return g;
 }
 
@@ -2108,6 +2201,7 @@ function placePieces(c, cs) {
     c.sawmillPositions = [];
     cs.buildings.forEach((b, i) => {
         const m = makeBuilding(b);
+        m.userData.hoverLabel = `${b.type} — ${b.owner}`;
         m.position.copy(c.pos).add(slotOffset(i, c.slots)).setY(baseY + 0.008);
         if (b.type === 'Sawmill') {
             c.lastSawmillPos = m.position.clone();
@@ -2150,6 +2244,7 @@ function placePieces(c, cs) {
     // Thực thể đặc biệt The Warlord (tướng lớn đội vương miện sừng vàng)
     if (cs.hasWarlord) {
         const warlord = makeWarlord();
+        warlord.userData.hoverLabel = 'Tướng Warlord — Chuột Đỏ';
         warlord.position.copy(c.pos).add(new THREE.Vector3(0.16, baseY, 0.12));
         c.pieces.add(warlord);
     }
@@ -2162,6 +2257,7 @@ function placePieces(c, cs) {
             : new THREE.Mesh(
                 new THREE.CylinderGeometry(0.12, 0.12, 0.11, 10),
                 new THREE.MeshStandardMaterial({ color: 0x8b5a2b }));
+        w.userData.hoverLabel = `Gỗ (Wood ×${cs.wood}) — Phe Mèo`;
         w.position.copy(c.pos).add(new THREE.Vector3(-0.88 + (i % 4) * 0.28, customWood ? baseY : baseY + 0.06 + Math.floor(i / 4) * 0.12, 0.92));
         w.castShadow = true;
         c.pieces.add(w);
@@ -2171,7 +2267,7 @@ function placePieces(c, cs) {
     if (cs.keep) {
         const customKeep = ctx.tokenTemplates.get('Keep');
         const keep = customKeep ? customKeep.clone(true) : makeMarquiseKeep();
-        keep.scale.multiplyScalar(2.1); 
+        keep.userData.hoverLabel = 'Pháo đài Keep — Phe Mèo (cấm phe khác đặt mảnh vào bãi)';
         keep.position.copy(c.pos).add(new THREE.Vector3(0.0, baseY, -1.46));
         c.pieces.add(keep);
     }
@@ -2181,6 +2277,7 @@ function placePieces(c, cs) {
         const customTunnel = ctx.tokenTemplates.get('Tunnel');
         if (customTunnel) {
             const tunnel = customTunnel.clone(true);
+            tunnel.userData.hoverLabel = 'Hầm ngầm Tunnel — Chuột Chũi (kết nối trực tiếp tới Burrow)';
             tunnel.position.copy(c.pos).add(new THREE.Vector3(-1.05, baseY, 1.34));
             c.pieces.add(tunnel);
         } else {
@@ -2193,6 +2290,7 @@ function placePieces(c, cs) {
                 new THREE.CylinderGeometry(0.18, 0.18, 0.04, 16),
                 new THREE.MeshBasicMaterial({ color: 0x120b07 }));
             tunnel.add(arch, hole);
+            tunnel.userData.hoverLabel = 'Hầm ngầm Tunnel — Chuột Chũi (kết nối trực tiếp tới Burrow)';
             tunnel.position.copy(c.pos).add(new THREE.Vector3(-1.05, baseY + 0.03, 1.34));
             c.pieces.add(tunnel);
         }
@@ -2204,11 +2302,13 @@ function placePieces(c, cs) {
         const mobPos = new THREE.Vector3(1.12, baseY, 1.24);
         if (customMob) {
             const mob = customMob.clone(true);
+            mob.userData.hoverLabel = 'Token Mob — Chuột Đỏ (tàn phá công trình/token địch đầu Birdsong)';
             mob.scale.multiplyScalar(1.45);
             mob.position.copy(c.pos).add(mobPos);
             c.pieces.add(mob);
         } else {
             const mob = makeHundredsMob();
+            mob.userData.hoverLabel = 'Token Mob — Chuột Đỏ (tàn phá công trình/token địch đầu Birdsong)';
             mob.scale.multiplyScalar(1.45);
             mob.position.copy(c.pos).add(mobPos);
             if (mob.userData.mobFlames) {
@@ -2246,6 +2346,7 @@ function addWarriors(c, count, faction, xOffset, zOffset, baseY) {
     const shown = Math.min(count, 4);
     for (let i = 0; i < shown; i++) {
         const m = makeWarrior(faction, i, clearingId);
+        m.userData.hoverLabel = `Quân ${faction} (×${count})`;
         const col = i % 2, row = Math.floor(i / 2);
         const spreadX = shown === 1 ? 0 : (col - 0.5) * 0.38;
         const spreadZ = shown <= 2 ? 0 : (row - 0.5) * 0.34;

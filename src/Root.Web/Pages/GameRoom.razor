@@ -660,57 +660,6 @@
                     </div>
                 }
 
-                @if (_selected is int sel && Engine.Board.TryGetNode(sel, out var c))
-                {
-                    <div class="clearing-info">
-                        @if (c.IsBurrow)
-                        {
-                            <h4>🕳 Hang ngầm (The Burrow)</h4>
-                            <div>Kiểm soát: <b>UndergroundDuchy</b></div>
-                            <div>🐾 Quân Chuột Chũi: <b>@c.Warriors[FactionId.UndergroundDuchy]</b></div>
-                            <div>Nối trực tiếp tới @Engine.Board.Neighbors(BoardMap.BurrowId).Count() bãi có Tunnel.</div>
-                        }
-                        else
-                        {
-                            <h4 style="display:flex;align-items:center;gap:6px;"><SuitBadge Suit="c.Suit" Size="xs" /> Bãi trống @c.Id <small>(@c.Suit)</small></h4>
-                            <div>Kiểm soát: <b>@(c.GetRuler()?.ToString() ?? "—")</b> · Ô xây: @c.Buildings.Count/@c.BuildingSlots</div>
-                            <div>
-                                🐱 @c.Warriors[FactionId.MarquiseCat]
-                                · 🦅 @c.Warriors[FactionId.EyrieDynasty]
-                                · 🐾 @c.Warriors[FactionId.UndergroundDuchy]
-                                · 🔥 @c.Warriors[FactionId.LordOfTheHundreds] @(c.HasWarlord ? "(+👑)" : "")
-                                · 🐦‍⬛ @c.Warriors[FactionId.CorvidConspiracy]
-                                · 🦎 @c.Warriors[FactionId.LizardCult]
-                            </div>
-                            @if (c.Buildings.Count > 0) { <div>🏠 @string.Join(", ", c.Buildings.Select(b => b.Type))</div> }
-                            @if (c.Tokens.Count > 0) { <div>🪙 @string.Join(", ", c.Tokens.GroupBy(t => t.Type).Select(g => $"{g.Key}×{g.Count()}"))</div> }
-                            @if (c.Plots.Count > 0)
-                            {
-                                bool showSecretPlot = CanLocalViewerSeeHiddenPlots;
-                                <div>
-                                    🎭 Plot: @string.Join(", ", c.Plots.Select(p =>
-                                        p.IsRevealed ? $"{p.Type} (Ngửa)"
-                                        : showSecretPlot ? $"Úp mặt ({p.Type})"
-                                        : "Úp mặt (?)"))
-                                </div>
-                                @if (Engine.MatchPhase == MatchPhase.InProgress &&
-                                     Engine.CurrentTurn != FactionId.CorvidConspiracy &&
-                                     Engine.CurrentPhase == TurnPhase.Daylight &&
-                                     Session.CanLocalPlayerControl(Engine.CurrentTurn) &&
-                                     c.Plots.Any(p => !p.IsRevealed))
-                                {
-                                    <div style="display:flex;gap:4px;margin-top:5px;align-items:center;">
-                                        <button class="btn tiny primary" @onclick="() => BeginExposeFlowAtClearing(c.Id)">
-                                            🔍 Phán đoán Plot (Exposure)
-                                        </button>
-                                    </div>
-                                }
-                            }
-                            @if (c.Items.Count > 0) { <div>📦 Phế tích: @string.Join(", ", c.Items)</div> }
-                        }
-                    </div>
-                }
-
                 @if (_showLog)
                 {
                     <div class="game-log">
