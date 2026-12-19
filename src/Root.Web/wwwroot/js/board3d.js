@@ -2162,7 +2162,7 @@ function placePieces(c, cs) {
     if (cs.keep) {
         const customKeep = ctx.tokenTemplates.get('Keep');
         const keep = customKeep ? customKeep.clone(true) : makeMarquiseKeep();
-        keep.scale.multiplyScalar(3.1); 
+        keep.scale.multiplyScalar(2.1); 
         keep.position.copy(c.pos).add(new THREE.Vector3(0.0, baseY, -1.46));
         c.pieces.add(keep);
     }
