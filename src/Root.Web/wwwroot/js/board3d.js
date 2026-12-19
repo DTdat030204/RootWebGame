@@ -2193,13 +2193,14 @@ function placePieces(c, cs) {
     if (cs.mob) {
         const customMob = ctx.tokenTemplates.get('Mob');
         const mobPos = new THREE.Vector3(1.12, baseY, 1.24);
-        keep.scale.multiplyScalar(1.6); 
         if (customMob) {
             const mob = customMob.clone(true);
+            mob.scale.multiplyScalar(1.45);
             mob.position.copy(c.pos).add(mobPos);
             c.pieces.add(mob);
         } else {
             const mob = makeHundredsMob();
+            mob.scale.multiplyScalar(1.45);
             mob.position.copy(c.pos).add(mobPos);
             if (mob.userData.mobFlames) {
                 ctx.mobFlames.push(...mob.userData.mobFlames);
