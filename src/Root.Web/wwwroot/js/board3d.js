@@ -2789,17 +2789,17 @@ function makeBuilding(b) {
     }
     if (b.owner === 'UndergroundDuchy' && (b.type === 'Citadel' || b.type === 'Market')) {
         const m = makeDuchyBuilding(b.type);
-        m.scale.multiplyScalar(2.1);
+        m.scale.multiplyScalar(2.6);
         return m;
     }
     if (b.owner === 'EyrieDynasty' && b.type === 'Roost') {
         const m = makeEyrieRoost();
-        m.scale.multiplyScalar(2.1);
+        m.scale.multiplyScalar(2.6);
         return m;
     }
     if (b.owner === 'LordOfTheHundreds' && b.type === 'Stronghold') {
         const m = makeHundredsStronghold();
-        m.scale.multiplyScalar(2.1);
+        m.scale.multiplyScalar(2.6);
         return m;
     }
 
