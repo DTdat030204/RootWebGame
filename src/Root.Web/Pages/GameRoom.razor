@@ -7,7 +7,7 @@
 
 <PageTitle>Root — Woodland Online @(Session.IsOnlineRoom ? $"(#{Session.RoomCode})" : "")</PageTitle>
 
-<div class="game-room" @onclick="ClearActiveHandCard">
+<div class="game-room @(_hideHudForMapView ? "map-only-view" : "")" @onclick="ClearActiveHandCard">
     @* Canvas 3D luôn được render để có ElementReference cho Three.js *@
     <div class="board-host" @ref="_boardHost"></div>
 
@@ -545,10 +545,10 @@
                             @onclick="() => _showLog = !_showLog">
                         📜
                     </button>
-                    <button class="tr-icon-btn"
-                            title="Mở bảng phe đang xem"
-                            @onclick="OpenMyBoard">
-                        📋
+                    <button class="tr-icon-btn map-view-toggle-btn @(_hideHudForMapView ? "active" : "")"
+                            title="@(_hideHudForMapView ? "Hiện lại giao diện trò chơi" : "Ẩn giao diện để xem toàn cảnh bản đồ")"
+                            @onclick="ToggleMapOverviewModeAsync">
+                        @(_hideHudForMapView ? "👁️" : "🗺️")
                     </button>
                 </div>
 
@@ -877,6 +877,15 @@
 
     private void OpenBoard(FactionId faction) => _boardFaction = faction;
     private void CloseBoard() => _boardFaction = null;
+
+    private bool _hideHudForMapView;
+
+    private async Task ToggleMapOverviewModeAsync()
+    {
+        _hideHudForMapView = !_hideHudForMapView;
+        if (_hideHudForMapView)
+            await Three.ResetCameraOverviewAsync();
+    }
 
     private void OpenMyBoard()
     {
