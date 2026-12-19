@@ -1224,7 +1224,8 @@
 
         if (Engine.CurrentTurn == FactionId.LordOfTheHundreds)
         {
-            if (Engine.CurrentPhase == TurnPhase.Birdsong && _mode == InteractionMode.Anoint)
+            if (Engine.CurrentPhase == TurnPhase.Birdsong &&
+                (_mode == InteractionMode.Anoint || !Engine.State.Hundreds.WarlordClearingId.HasValue))
                 return LordOfTheHundredsLogic.GetValidAnointClearings(Engine);
 
             if (Engine.CurrentPhase == TurnPhase.Daylight)
@@ -1354,7 +1355,9 @@
     {
         if (Engine is null || Engine.MatchPhase == MatchPhase.Lobby) return Task.CompletedTask;
 
-        if (_mode is not (InteractionMode.Overwork or InteractionMode.Dig or InteractionMode.ExposePlot or InteractionMode.Recruit or InteractionMode.InciteMob or InteractionMode.Build))
+        bool keepActiveCard = _mode is InteractionMode.Overwork or InteractionMode.Dig or InteractionMode.ExposePlot or InteractionMode.Recruit or InteractionMode.InciteMob or InteractionMode.Build
+            || (Engine.CurrentTurn == FactionId.LordOfTheHundreds && Engine.CurrentPhase == TurnPhase.Evening);
+        if (!keepActiveCard)
             _activeHandCardId = null;
 
         // Đang ở bước đặt quân ban đầu trên bản đồ 3D
@@ -1401,6 +1404,20 @@
             !Engine.State.Eyrie.DecreeCompleted)
         {
             HandleEyrieDecreeClick(clearingId);
+            StateHasChanged();
+            return Task.CompletedTask;
+        }
+
+        // Chuột Đỏ ở pha Birdsong khi Warlord tử trận: cho phép bấm thẳng vào ô đất sáng vàng để Phong Tướng (Anoint)
+        if (me == FactionId.LordOfTheHundreds &&
+            Engine.CurrentPhase == TurnPhase.Birdsong &&
+            !Engine.State.Hundreds.WarlordClearingId.HasValue &&
+            Session.CanLocalPlayerControl(me) &&
+            _mode == InteractionMode.None &&
+            LordOfTheHundredsLogic.GetValidAnointClearings(Engine).Contains(clearingId))
+        {
+            if (Session.Apply(new AnointAction(me, clearingId)))
+                _selected = clearingId;
             StateHasChanged();
             return Task.CompletedTask;
         }
