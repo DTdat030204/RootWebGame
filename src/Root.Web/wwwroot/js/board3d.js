@@ -2068,6 +2068,15 @@ function slotOffset(i, total) {
             ? new THREE.Vector3(-1.82, 0, -0.18)
             : new THREE.Vector3(1.82, 0, -0.18);
     }
+    if (total === 3) {
+        const triSlots = [
+            [-1.82,  0.14],
+            [ 1.82,  0.14],
+            [ 0.00, -1.52]
+        ];
+        const [x, z] = triSlots[i % 3];
+        return new THREE.Vector3(x, 0, z);
+    }
     const edgeSlots = [
         [-1.86, -0.58],
         [ 1.86, -0.58],
