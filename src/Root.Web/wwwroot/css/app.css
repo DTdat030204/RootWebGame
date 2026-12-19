@@ -5627,9 +5627,9 @@ html.has-banner-scroll-art .parchment-scroll-banner::after {
     border-color: #ffe082;
 }
 .hmm-card.selected {
-    transform: translateY(-6px) scale(1.02);
+    transform: translateY(-2px);
     border-color: #ffeb7a;
-    box-shadow: 0 0 0 3px #ffeb7a, 0 18px 36px rgba(0, 0, 0, .8);
+    box-shadow: 0 0 18px rgba(255, 235, 122, .72), 0 14px 28px rgba(0, 0, 0, .78);
 }
 .hmm-card.locked {
     filter: grayscale(.72) brightness(.65);
