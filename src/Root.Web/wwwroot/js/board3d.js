@@ -2193,6 +2193,7 @@ function placePieces(c, cs) {
     if (cs.mob) {
         const customMob = ctx.tokenTemplates.get('Mob');
         const mobPos = new THREE.Vector3(1.12, baseY, 1.24);
+        keep.scale.multiplyScalar(1.6); 
         if (customMob) {
             const mob = customMob.clone(true);
             mob.position.copy(c.pos).add(mobPos);
