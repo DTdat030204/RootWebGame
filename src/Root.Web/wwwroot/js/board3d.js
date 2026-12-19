@@ -2495,6 +2495,11 @@ function makeCatBuilding(type) {
         addPart(new THREE.BoxGeometry(0.13, 0.024, 0.024), woodMat, -0.16, 0.17, 0.22);
         addPart(new THREE.CylinderGeometry(0.036, 0.042, 0.10, 6), strawMat, -0.16, 0.15, 0.22);
         addPart(new THREE.DodecahedronGeometry(0.036, 0), strawMat, -0.16, 0.23, 0.22);
+        // Tấm khiên biểu tượng Trại lính gắn nổi trên mái nhà phía trước
+        addPart(new THREE.CylinderGeometry(0.088, 0.064, 0.022, 6), goldMat, 0, 0.36, 0.135, Math.PI / 2 - 0.56, 0, 0);
+        addPart(new THREE.CylinderGeometry(0.068, 0.048, 0.026, 6), roofMat, 0, 0.36, 0.138, Math.PI / 2 - 0.56, 0, 0);
+        addPart(new THREE.BoxGeometry(0.022, 0.09, 0.030), ironMat, 0, 0.36, 0.142, -0.56, 0, 0);
+        addPart(new THREE.BoxGeometry(0.08, 0.022, 0.030), ironMat, 0, 0.37, 0.136, -0.56, 0, 0);
     }
     return g;
 }
@@ -2522,19 +2527,33 @@ function makeDuchyBuilding(type) {
     };
 
     if (type === 'Citadel') {
-        // Thành trì đá Chuột Chũi: bệ đá + tường thành + 4 trụ góc + tháp vương miện vàng
-        addPart(new THREE.BoxGeometry(0.48, 0.06, 0.46), stoneDarkMat, 0, 0.03, 0);
-        addPart(new THREE.BoxGeometry(0.38, 0.24, 0.36), stoneMat, 0, 0.18, 0);
-        for (const [cx, cz] of [[-0.18, -0.16], [0.18, -0.16], [-0.18, 0.16], [0.18, 0.16]]) {
-            addPart(new THREE.BoxGeometry(0.10, 0.30, 0.10), stoneDarkMat, cx, 0.20, cz);
+        // Thành trì bùn đất Chuột Chũi: gò đất đắp, mô đất bùn, khung dầm gỗ chống hầm & tháp đất vương miện vàng
+        const mudMat = new THREE.MeshStandardMaterial({ color: 0x4b3321, roughness: 0.96, flatShading: true });
+        const dirtMat = new THREE.MeshStandardMaterial({ color: 0x704e34, roughness: 0.94, flatShading: true });
+        const mossMat = new THREE.MeshStandardMaterial({ color: 0x4e6635, roughness: 0.92, flatShading: true });
+
+        // Gò đất bùn rộng bên dưới + các ụ đất/bùn đắp quanh chân thành
+        addPart(new THREE.CylinderGeometry(0.25, 0.32, 0.12, 9), mudMat, 0, 0.06, 0);
+        for (const [mx, mz, mr] of [[-0.22, 0.14, 0.09], [0.22, 0.13, 0.085], [-0.20, -0.16, 0.095], [0.21, -0.15, 0.08]]) {
+            addPart(new THREE.DodecahedronGeometry(mr, 0), dirtMat, mx, 0.07, mz);
         }
-        // Tháp giữa + mái chóp nâu vàng
-        addPart(new THREE.CylinderGeometry(0.12, 0.14, 0.20, 6), stoneMat, 0, 0.38, 0);
-        addPart(new THREE.ConeGeometry(0.16, 0.18, 6), tanMat, 0, 0.56, 0);
-        addPart(new THREE.SphereGeometry(0.028, 6, 5), goldMat, 0, 0.66, 0);
-        // Cổng vòm phía trước
-        addPart(new THREE.BoxGeometry(0.13, 0.16, 0.05), woodMat, 0, 0.13, 0.18);
-        addPart(new THREE.BoxGeometry(0.09, 0.12, 0.06), doorMat, 0, 0.11, 0.185);
+        addPart(new THREE.DodecahedronGeometry(0.075, 0), mossMat, -0.16, 0.12, -0.14);
+        addPart(new THREE.DodecahedronGeometry(0.07, 0), mossMat, 0.17, 0.11, -0.12);
+
+        // Khối pháo đài đất nện + khung dầm gỗ chống đỡ
+        addPart(new THREE.CylinderGeometry(0.19, 0.23, 0.20, 8), dirtMat, 0, 0.20, 0);
+        for (const [bx, bz] of [[-0.15, 0.12], [0.15, 0.12], [-0.15, -0.12], [0.15, -0.12]]) {
+            addPart(new THREE.BoxGeometry(0.045, 0.22, 0.045), woodMat, bx, 0.20, bz);
+        }
+
+        // Mái vòm đất phủ rêu + chóp đất nhỏ & vương miện vàng Chuột Chũi
+        addPart(new THREE.CylinderGeometry(0.12, 0.18, 0.12, 8), mudMat, 0, 0.35, 0);
+        addPart(new THREE.ConeGeometry(0.13, 0.14, 7), tanMat, 0, 0.46, 0);
+        addPart(new THREE.SphereGeometry(0.030, 6, 5), goldMat, 0, 0.55, 0);
+
+        // Cửa hầm gỗ tối khoét sâu vào lòng gò đất
+        addPart(new THREE.BoxGeometry(0.15, 0.15, 0.06), woodMat, 0, 0.13, 0.19);
+        addPart(new THREE.BoxGeometry(0.10, 0.12, 0.07), doorMat, 0, 0.11, 0.20);
     } else {
         // Market: Quầy chợ Chuột Chũi với mái hiên sọc kem-nâu, thùng hàng & biển tiền vàng
         addPart(new THREE.BoxGeometry(0.46, 0.04, 0.42), woodMat, 0, 0.02, 0);
@@ -2648,19 +2667,50 @@ function makeHundredsStronghold() {
         return m;
     };
 
-    // 1. Nền đá đen sẫm + 4 trụ góc bọc sắt
+    // 1. Nền đá đen sẫm + 4 tháp canh góc có chậu lửa cháy rực trên đỉnh
+    const woodSpearMat = new THREE.MeshStandardMaterial({ color: 0x4f3018, roughness: 0.88, flatShading: true });
+    const coreFlameMat = new THREE.MeshBasicMaterial({ color: 0xffee58 });
     addPart(new THREE.BoxGeometry(0.48, 0.06, 0.46), stoneDarkMat, 0, 0.03, 0);
     addPart(new THREE.BoxGeometry(0.38, 0.22, 0.36), stoneRedMat, 0, 0.17, 0);
     for (const [cx, cz] of [[-0.18, -0.16], [0.18, -0.16], [-0.18, 0.16], [0.18, 0.16]]) {
-        addPart(new THREE.BoxGeometry(0.09, 0.28, 0.09), stoneDarkMat, cx, 0.20, cz);
-        addPart(new THREE.ConeGeometry(0.055, 0.10, 4), ironMat, cx, 0.39, cz, 0, Math.PI / 4, 0);
+        addPart(new THREE.BoxGeometry(0.095, 0.30, 0.095), stoneDarkMat, cx, 0.21, cz);
+        // Chậu lửa trên đỉnh tháp canh + ngọn lửa 2 lớp
+        addPart(new THREE.CylinderGeometry(0.045, 0.032, 0.04, 6), ironMat, cx, 0.375, cz);
+        addPart(new THREE.ConeGeometry(0.040, 0.11, 6), flameMat, cx, 0.435, cz);
+        addPart(new THREE.ConeGeometry(0.022, 0.065, 5), coreFlameMat, cx, 0.425, cz);
     }
 
-    // 2. Tháp chiến binh trung tâm + mái nhọn đỏ rực + chóp vàng
+    // Giáo sắt chĩa ra ngoài quanh 4 mặt tường thành (tạo dáng chiến trận hung hãn)
+    const spearSpecs = [
+        [-0.24, 0.16,  0.00, 0, 0,  1.10],
+        [ 0.24, 0.16,  0.00, 0, 0, -1.10],
+        [-0.10, 0.16,  0.22,  1.10, 0, 0],
+        [ 0.10, 0.16,  0.22,  1.10, 0, 0],
+        [-0.10, 0.16, -0.22, -1.10, 0, 0],
+        [ 0.10, 0.16, -0.22, -1.10, 0, 0]
+    ];
+    for (const [sx, sy, sz, rx, ry, rz] of spearSpecs) {
+        const sp = new THREE.Group();
+        const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.013, 0.20, 5), woodSpearMat);
+        const tip = new THREE.Mesh(new THREE.ConeGeometry(0.024, 0.07, 4), ironMat);
+        tip.position.y = 0.125;
+        shaft.castShadow = tip.castShadow = true;
+        sp.add(shaft, tip);
+        sp.position.set(sx, sy, sz);
+        sp.rotation.set(rx, ry, rz);
+        g.add(sp);
+    }
+
+    // 2. Tháp chiến binh trung tâm + mái nhọn đỏ rực + cờ hiệu chiến trận
     addPart(new THREE.BoxGeometry(0.24, 0.22, 0.24), stoneDarkMat, 0, 0.36, 0);
     addPart(new THREE.ConeGeometry(0.22, 0.26, 4), crimsonMat, 0, 0.59, 0, 0, Math.PI / 4, 0);
-    addPart(new THREE.CylinderGeometry(0.012, 0.014, 0.18, 6), goldMat, 0, 0.78, 0);
-    addPart(new THREE.BoxGeometry(0.12, 0.065, 0.014), crimsonMat, 0.06, 0.82, 0);
+    addPart(new THREE.CylinderGeometry(0.012, 0.014, 0.20, 6), goldMat, 0, 0.79, 0);
+    addPart(new THREE.BoxGeometry(0.14, 0.075, 0.014), crimsonMat, 0.07, 0.84, 0);
+    // Hai cờ hiệu đỏ nhỏ cắm ở hai tháp trước
+    for (const bx of [-0.18, 0.18]) {
+        addPart(new THREE.CylinderGeometry(0.008, 0.010, 0.14, 5), goldMat, bx, 0.43, 0.19);
+        addPart(new THREE.BoxGeometry(0.08, 0.045, 0.010), crimsonMat, bx + 0.04, 0.47, 0.19);
+    }
 
     // 3. Cổng sắt phía trước + 2 chậu đuốc lửa rực hai bên
     addPart(new THREE.BoxGeometry(0.14, 0.16, 0.05), ironMat, 0, 0.14, 0.185);

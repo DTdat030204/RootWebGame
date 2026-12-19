@@ -15,7 +15,7 @@ public sealed class ThreeJsInterop(IJSRuntime js) : IAsyncDisposable
 
     public async Task InitAsync<T>(ElementReference host, MapView map, DotNetObjectReference<T> callback) where T : class
     {
-        _module ??= await js.InvokeAsync<IJSObjectReference>("import", "./js/board3d.js?v=34");
+        _module ??= await js.InvokeAsync<IJSObjectReference>("import", "./js/board3d.js?v=35");
         await _module.InvokeVoidAsync("initBoard", host, map, callback);
         IsInitialized = true;
     }
