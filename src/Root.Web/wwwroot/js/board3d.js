@@ -85,7 +85,6 @@ const BUILDING_ICONS = {
 
 // Cấu hình thư mục & tiền tố ảnh meeple 2D theo từng phe trong wwwroot/models/<folder>/.
 const MEEPLE_IMAGE_CONFIG = {
-    MarquiseCat: { folder: 'cat', prefix: 'Cat_meeple', maxVariants: 6, height: 0.66, sideColor: 0xb0622f },
     EyrieDynasty: { folder: 'bird', prefix: 'Eyrie_meeple', maxVariants: 6, height: 0.68, sideColor: 0x1e3f78 },
     UndergroundDuchy: { folder: 'duchy', prefix: 'Duchy_meeple', maxVariants: 6, height: 0.65, sideColor: 0xb8956c },
     LordOfTheHundreds: { folder: 'hundreds', prefix: 'Hundreds_meeple', maxVariants: 6, height: 0.65, sideColor: 0x9e1f24 },
@@ -2261,7 +2260,7 @@ function placePieces(c, cs) {
                 new THREE.CylinderGeometry(0.12, 0.12, 0.11, 10),
                 new THREE.MeshStandardMaterial({ color: 0x8b5a2b }));
         w.userData.hoverLabel = `Gỗ (Wood ×${cs.wood}) — Phe Mèo`;
-        w.position.copy(c.pos).add(new THREE.Vector3(-0.88 + (i % 4) * 0.28, customWood ? baseY : baseY + 0.06 + Math.floor(i / 4) * 0.12, 0.92));
+        w.position.copy(c.pos).add(new THREE.Vector3(-0.88 + (i % 4) * 0.48, customWood ? baseY : baseY + 0.06 + Math.floor(i / 4) * 0.12, 0.92));
         w.castShadow = true;
         c.pieces.add(w);
     }
@@ -2270,7 +2269,7 @@ function placePieces(c, cs) {
     if (cs.keep) {
         const customKeep = ctx.tokenTemplates.get('Keep');
         const keep = customKeep ? customKeep.clone(true) : makeMarquiseKeep();
-        keep.scale.multiplyScalar(2.8);
+        keep.scale.multiplyScalar(2.5);
         keep.userData.hoverLabel = 'Pháo đài Keep — Phe Mèo (cấm phe khác đặt mảnh vào bãi)';
         keep.position.copy(c.pos).add(new THREE.Vector3(0.0, baseY, -1.46));
         c.pieces.add(keep);
@@ -2307,7 +2306,7 @@ function placePieces(c, cs) {
         if (customMob) {
             const mob = customMob.clone(true);
             mob.userData.hoverLabel = 'Token Mob — Chuột Đỏ (tàn phá công trình/token địch đầu Birdsong)';
-            mob.scale.multiplyScalar(1.45);
+            mob.scale.multiplyScalar(1.5);
             mob.position.copy(c.pos).add(mobPos);
             c.pieces.add(mob);
         } else {
@@ -2366,7 +2365,98 @@ function addWarriors(c, count, faction, xOffset, zOffset, baseY) {
     c.pieces.add(label);
 }
 
+let _catWarriorCache = null;
+function makeCatWarrior3D(variantIdx = 0) {
+    if (!_catWarriorCache) {
+        const furMat = new THREE.MeshStandardMaterial({ color: 0xe8d8be, roughness: 0.72, flatShading: true });
+        const innerEarMat = new THREE.MeshStandardMaterial({ color: 0xd99e82, roughness: 0.8, flatShading: true });
+        const shirtMat = new THREE.MeshStandardMaterial({ color: 0xe07b39, roughness: 0.76, flatShading: true });
+        const apronMat = new THREE.MeshStandardMaterial({ color: 0xc49c6e, roughness: 0.84, flatShading: true });
+        const beltMat = new THREE.MeshStandardMaterial({ color: 0x6b3e1e, roughness: 0.86, flatShading: true });
+        const bootMat = new THREE.MeshStandardMaterial({ color: 0x563218, roughness: 0.88, flatShading: true });
+        const pantsMat = new THREE.MeshStandardMaterial({ color: 0x5c6e46, roughness: 0.86, flatShading: true });
+        const eyeYellowMat = new THREE.MeshBasicMaterial({ color: 0xf6d83b });
+        const darkMat = new THREE.MeshBasicMaterial({ color: 0x1e140c });
+        const woodMat = new THREE.MeshStandardMaterial({ color: 0x6e4320, roughness: 0.86, flatShading: true });
+        const steelMat = new THREE.MeshStandardMaterial({ color: 0x9aa3ad, metalness: 0.55, roughness: 0.38, flatShading: true });
+        const goldMat = new THREE.MeshStandardMaterial({ color: 0xf2c14e, metalness: 0.4, roughness: 0.42, flatShading: true });
+
+        const buildVariant = v => {
+            const g = new THREE.Group();
+            const add = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => {
+                const m = new THREE.Mesh(geo, mat);
+                m.position.set(x, y, z);
+                if (rx) m.rotation.x = rx;
+                if (ry) m.rotation.y = ry;
+                if (rz) m.rotation.z = rz;
+                m.castShadow = true;
+                m.receiveShadow = true;
+                g.add(m);
+                return m;
+            };
+
+            // Đế chân & ủng + quần xanh rêu
+            for (const s of [-1, 1]) {
+                add(new THREE.BoxGeometry(0.065, 0.06, 0.09), bootMat, s * 0.055, 0.03, 0.015);
+                add(new THREE.CylinderGeometry(0.032, 0.035, 0.09, 6), pantsMat, s * 0.055, 0.095, 0);
+            }
+
+            // Thân áo cam + tạp dề da nâu + thắt lưng khóa vàng
+            add(new THREE.CylinderGeometry(0.095, 0.115, 0.20, 8), shirtMat, 0, 0.23, 0);
+            add(new THREE.BoxGeometry(0.15, 0.18, 0.04), apronMat, 0, 0.22, 0.085);
+            add(new THREE.CylinderGeometry(0.112, 0.115, 0.035, 8), beltMat, 0, 0.18, 0);
+            add(new THREE.BoxGeometry(0.042, 0.038, 0.02), goldMat, 0, 0.18, 0.112);
+
+            // Đuôi mèo cong phía sau
+            add(new THREE.CylinderGeometry(0.02, 0.026, 0.16, 6), shirtMat, 0, 0.15, -0.13, -0.65, 0, 0);
+
+            // Hai tay áo cam + bàn tay
+            add(new THREE.CylinderGeometry(0.03, 0.035, 0.13, 6), shirtMat, -0.125, 0.25, 0.04, 0.55, 0, 0.35);
+            add(new THREE.CylinderGeometry(0.03, 0.035, 0.13, 6), shirtMat, 0.125, 0.27, 0.06, 0.75, 0, -0.35);
+            add(new THREE.SphereGeometry(0.032, 7, 6), furMat, -0.11, 0.21, 0.11);
+            add(new THREE.SphereGeometry(0.032, 7, 6), furMat, 0.09, 0.26, 0.12);
+
+            // Đầu mèo tròn kem + 2 tai nhọn + mắt vàng tròn to đặc trưng Root
+            add(new THREE.SphereGeometry(0.125, 12, 10), furMat, 0, 0.43, 0.01);
+            for (const s of [-1, 1]) {
+                add(new THREE.ConeGeometry(0.048, 0.11, 5), furMat, s * 0.078, 0.54, 0.0, 0, 0, -s * 0.24);
+                add(new THREE.ConeGeometry(0.028, 0.07, 4), innerEarMat, s * 0.076, 0.535, 0.022, 0, 0, -s * 0.24);
+                add(new THREE.CylinderGeometry(0.034, 0.034, 0.02, 10), eyeYellowMat, s * 0.048, 0.445, 0.112, Math.PI / 2, 0, 0);
+                add(new THREE.CylinderGeometry(0.016, 0.016, 0.024, 8), darkMat, s * 0.048, 0.445, 0.118, Math.PI / 2, 0, 0);
+            }
+            // Mũi nhỏ
+            add(new THREE.ConeGeometry(0.018, 0.022, 3), darkMat, 0, 0.405, 0.132, Math.PI / 2, 0, Math.PI);
+
+            // Vũ khí theo biến thể (0: Rìu tiều phu, 1: Giáo, 2: Kiếm & Khiên)
+            if (v % 3 === 0) {
+                add(new THREE.CylinderGeometry(0.014, 0.016, 0.36, 6), woodMat, 0.02, 0.27, 0.14, 0, 0, -0.72);
+                add(new THREE.BoxGeometry(0.085, 0.10, 0.022), steelMat, 0.15, 0.38, 0.14, 0, 0, -0.72);
+            } else if (v % 3 === 1) {
+                add(new THREE.CylinderGeometry(0.013, 0.015, 0.48, 6), woodMat, 0.14, 0.32, 0.09, 0.15, 0, -0.1);
+                add(new THREE.ConeGeometry(0.03, 0.095, 4), steelMat, 0.16, 0.57, 0.125, 0.15, 0, -0.1);
+            } else {
+                add(new THREE.CylinderGeometry(0.012, 0.014, 0.28, 6), steelMat, 0.13, 0.33, 0.11, 0.2, 0, -0.35);
+                add(new THREE.CylinderGeometry(0.075, 0.075, 0.022, 8), goldMat, -0.13, 0.24, 0.10, Math.PI / 2, 0, 0.3);
+                add(new THREE.CylinderGeometry(0.055, 0.055, 0.026, 8), shirtMat, -0.13, 0.24, 0.104, Math.PI / 2, 0, 0.3);
+            }
+
+            g.scale.setScalar(1.08);
+            return g;
+        };
+
+        _catWarriorCache = [0, 1, 2].map(buildVariant);
+    }
+    return _catWarriorCache[variantIdx % _catWarriorCache.length].clone(true);
+}
+
 function makeWarrior(faction, index = 0, clearingId = 0) {
+    if (faction === 'MarquiseCat') {
+        const variantIdx = Math.abs(clearingId * 7 + index * 3) % 3;
+        const m = makeCatWarrior3D(variantIdx);
+        m.rotation.y = ((index % 3) - 1) * 0.16;
+        return m;
+    }
+
     const variants = ctx.factionTemplates.get(faction);
     if (variants && variants.length > 0) {
         const variantIdx = Math.abs(clearingId * 7 + index * 3) % variants.length;
