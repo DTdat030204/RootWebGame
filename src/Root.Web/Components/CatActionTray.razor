@@ -41,25 +41,6 @@
         </div>
     }
 
-    @* 2. Khung chọn phe địch khi bấm vào ô Thanh Kiếm (Battle) *@
-    @if (CanAct && Mode == InteractionMode.Battle)
-    {
-        <div class="cat-subpanel">
-            <div class="csp-row">
-                <span>⚔ Mục tiêu:</span>
-                @foreach (var enemy in EnemyFactions)
-                {
-                    var target = enemy;
-                    <button class="btn tiny @(TargetDefender == target ? "active" : "")"
-                            @onclick="() => TargetDefenderChanged.InvokeAsync(target)">
-                        @ActionBar.ShortName(target)
-                    </button>
-                }
-            </div>
-            <div class="csp-hint">👉 Bấm vào bãi trống đang sáng xanh để giao tranh.</div>
-        </div>
-    }
-
     @* 4. Khung chọn lá bài Chim khi bấm vào Hawks for Hire (nếu có nhiều lá Chim) *@
     @if (CanAct && Mode == InteractionMode.HawksForHire)
     {
@@ -71,25 +52,6 @@
                     var cid = card.Id;
                     <button class="btn tiny primary" @onclick="() => SpendHawkCard(cid)">
                         🐦 @card.Name (+1 Action)
-                    </button>
-                }
-            </div>
-        </div>
-    }
-
-    @* 5. Khung chọn lá bài khi bấm vào Chiếc Cưa (Overwork) *@
-    @if (CanAct && Mode == InteractionMode.Overwork)
-    {
-        <div class="cat-subpanel">
-            <div class="csp-hint">🪚 Chọn lá bài muốn bỏ rồi bấm bãi có <b>Sawmill</b> (sáng xanh) để đặt <b>+1 Gỗ</b>:</div>
-            <div class="csp-cards">
-                @foreach (var card in OverworkCandidateCards)
-                {
-                    var cid = card.Id;
-                    bool sel = SelectedCardId == cid;
-                    <button class="btn tiny @(sel ? "active" : "")"
-                            @onclick="() => SelectedCardIdChanged.InvokeAsync(sel ? null : cid)">
-                        @FactionHud.SuitIcon(card.Suit) @card.Name
                     </button>
                 }
             </div>

@@ -59,46 +59,15 @@
     }
 
     @* 2. Nút chọn nhanh Hang ngầm Burrow khi bấm Move (số lượng quân chọn qua hộp thoại chung Hình 11) *@
-    @if (CanAct && Mode == InteractionMode.Move)
+    @if (CanAct && Mode == InteractionMode.Move && BurrowWarriors > 0)
     {
         <div class="duchy-subpanel">
-            @if (Duchy.FreeMoves > 0)
-            {
-                <div class="csp-badge">🥾 Marshal: Đang có @Duchy.FreeMoves lượt Move miễn phí</div>
-            }
             <div class="csp-row">
                 <button class="btn tiny @(SelectedClearingId == Clearing.BurrowId ? "active" : "")"
-                        disabled="@(BurrowWarriors <= 0)"
                         @onclick="OnSelectBurrow">
                     🕳 Hang ngầm Burrow (@BurrowWarriors quân)
                 </button>
             </div>
-        </div>
-    }
-
-    @* 3. Khung chọn mục tiêu khi bấm Battle *@
-    @if (CanAct && Mode == InteractionMode.Battle && EnemyFactions.Count > 1)
-    {
-        <div class="duchy-subpanel">
-            <div class="csp-row">
-                <span>⚔ Mục tiêu:</span>
-                @foreach (var enemy in EnemyFactions)
-                {
-                    var target = enemy;
-                    <button class="btn tiny @(TargetDefender == target ? "active" : "")"
-                            @onclick="() => TargetDefenderChanged.InvokeAsync(target)">
-                        @ActionBar.ShortName(target)
-                    </button>
-                }
-            </div>
-        </div>
-    }
-
-    @* 4. Khung hướng dẫn khi bấm Tunnel (Dig) *@
-    @if (CanAct && Mode == InteractionMode.Dig)
-    {
-        <div class="duchy-subpanel">
-            <div class="csp-hint">⛏ Bấm vào bãi trống chưa có hầm (đang sáng xanh) để bỏ 1 lá bài khớp chất, đặt <b>Tunnel</b> &amp; đưa tối đa 4 quân từ Burrow trồi lên!</div>
         </div>
     }
 

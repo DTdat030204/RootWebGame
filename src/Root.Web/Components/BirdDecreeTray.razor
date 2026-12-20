@@ -1,24 +1,6 @@
 @* Khung Decree thu nhỏ của Tộc Chim ở góc phải dưới (Hình mẫu 1 & 5):
    4 con dấu tròn trên 4 ô chữ nhật màu da + các icon chất bài xếp đè lên nhau (gạch chéo trắng khi đã đi xong) + 1 ô vuông lớn *@
 <div class="bird-tray-wrap">
-    @* Khung phụ chọn phe địch khi đang giải quyết cột Battle và có nhiều phe địch *@
-    @if (CanControl && IsMyTurn && Phase == TurnPhase.Daylight && !Engine.State.IsInCraftWindow && !Eyrie.DecreeCompleted && Eyrie.CursorColumn == DecreeColumn.Battle && EnemyFactions.Count > 1)
-    {
-        <div class="bird-subpanel">
-            <div class="csp-row">
-                <span>⚔ Mục tiêu:</span>
-                @foreach (var enemy in EnemyFactions)
-                {
-                    var target = enemy;
-                    <button class="btn tiny @(TargetDefender == target ? "active" : "")"
-                            @onclick="() => TargetDefenderChanged.InvokeAsync(target)">
-                        @ActionBar.ShortName(target)
-                    </button>
-                }
-            </div>
-        </div>
-    }
-
     <div class="tray-stage">
         <PhaseSunBehind CurrentPhase="Engine.CurrentPhase" />
 
