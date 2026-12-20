@@ -7179,10 +7179,10 @@ html.has-banner-scroll-art .parchment-scroll-banner::after {
 .lizard-left-card {
     position: relative;
     display: flex;
-    align-items: stretch;
+    align-items: center;
     gap: 10px;
     min-width: 318px;
-    padding: 8px 12px 8px 88px;
+    padding: 8px 12px;
     border-radius: 8px;
     background-color: #798c35;
     background-size: 100% 100%;
@@ -7192,6 +7192,50 @@ html.has-banner-scroll-art .parchment-scroll-banner::after {
     color: #fffbe6;
     cursor: pointer;
     transition: transform .15s ease, box-shadow .15s ease;
+}
+
+.lizard-left-card .cat-left-portrait {
+    position: relative;
+    width: 86px;
+    height: 92px;
+    flex-shrink: 0;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    transition: transform .14s ease;
+}
+
+.lizard-left-card .cat-left-portrait:hover {
+    transform: scale(1.06) translateY(-2px);
+}
+
+.lizard-left-card .cat-left-portrait img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .55));
+    border: none !important;
+    background: transparent !important;
+}
+
+.lizard-left-card .cat-vp-badge {
+    position: absolute;
+    left: -8px;
+    bottom: -6px;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background-color: #cab98b;
+    border: 2px solid #1e1208;
+    box-shadow: 0 3px 7px rgba(0, 0, 0, .55), inset 0 0 0 2px #8d7c49;
+    display: grid;
+    place-items: center;
+    font-family: var(--font-root-serif);
+    font-weight: 900;
+    font-size: 1.05rem;
+    color: #191108;
+    line-height: 1;
 }
 
 .lizard-left-card.is-turn {
@@ -7274,14 +7318,37 @@ html.has-banner-scroll-art .parchment-scroll-banner::after {
 }
 
 .lizard-box-slot > .sb-badge,
-.lizard-box-slot > .lzs-count {
+.lizard-box-slot > .lzs-count,
+.lizard-box-slot > .lbs-count {
+    position: absolute;
+    left: 2px;
+    bottom: 1px;
+    z-index: 2;
+}
+
+.lizard-box-slot > .lbs-lead-suit {
     position: absolute;
     right: 1px;
     bottom: 1px;
     z-index: 2;
 }
 
-.lzs-count {
+.lbs-fb {
+    font-size: .78rem;
+    font-weight: 700;
+    color: #2c2415;
+}
+
+.lbs-bg-check {
+    position: absolute;
+    inset: 0;
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+}
+
+.lzs-count,
+.lbs-count {
     background: rgba(24, 28, 12, .85);
     color: #fff3b0;
     font-size: .68rem;
