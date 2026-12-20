@@ -5,6 +5,7 @@
    - Khung số lính trên sân, điểm cộng phụ, mũi tên Công (↑) / Thủ (↓), và khung tổng sát thương chia đôi bởi Thanh Gươm
    - Cửa sổ phản ứng trực tiếp cho lá bài Ambush!, Phản phục kích, Brutal Tactics, Armorers và Sappers *@
 
+@inject AudioInterop Audio
 <div class="combat-backdrop @(IsPending ? "is-pending" : "is-resolved")"
      @onpointerdown="ArmBackdropClose"
      @onclick="HandleBackdropClick"
@@ -402,6 +403,11 @@
         bool newBattle = Combat.BattleId != _trackedBattleId;
         bool justRolled = Combat.DiceRolled && (!_trackedDiceRolled || newBattle);
 
+        if (newBattle)
+        {
+            _ = Audio.PlaySfxAsync("combat_start");
+        }
+
         if (newBattle || Combat.Stage != _trackedStage)
         {
             _pickBrutal = Combat.UseBrutalTactics;
@@ -420,10 +426,12 @@
         {
             _revealStep = 0;
             _animateRoll = true;
+            _ = Audio.PlaySfxAsync("dice");
             StateHasChanged();
             await Task.Delay(540);
             _animateRoll = false;
             _revealStep = 1;
+            _ = Audio.PlaySfxAsync("hit");
             StateHasChanged();
             await Task.Delay(460);
             _revealStep = 2;

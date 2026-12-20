@@ -11,5 +11,6 @@ builder.Services.AddScoped(sp => new HttpClient { BaseAddress = new Uri(builder.
 builder.Services.AddScoped<WebRoomTransport>();
 builder.Services.AddScoped<GameSession>();
 builder.Services.AddScoped<ThreeJsInterop>();
+builder.Services.AddScoped<AudioInterop>();
 
 await builder.Build().RunAsync();

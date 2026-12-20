@@ -4,6 +4,7 @@
 @implements IAsyncDisposable
 @inject GameSession Session
 @inject ThreeJsInterop Three
+@inject AudioInterop Audio
 
 <PageTitle>Root — Woodland Online @(Session.IsOnlineRoom ? $"(#{Session.RoomCode})" : "")</PageTitle>
 
@@ -583,6 +584,11 @@
             @* Góc phải trên: nút mở Kho Trang Bị chung + nút cuộn Nhật ký + nút mở Bảng phe + thẻ chi tiết ô khi bấm vào Clearing *@
             <div class="hud-top-right">
                 <div class="tr-tools">
+                    <button class="tr-icon-btn @(Audio.IsMuted ? "" : "active")"
+                            title="@(Audio.IsMuted ? "Bật hiệu ứng âm thanh & nhạc nền" : "Tắt âm thanh")"
+                            @onclick="ToggleAudioMuteAsync">
+                        @(Audio.IsMuted ? "🔇" : "🔊")
+                    </button>
                     <button class="tr-icon-btn @(_showItemsModal ? "active" : "")"
                             title="Mở giao diện Trang bị đang có &amp; Kho Trang Bị Chung của ván đấu"
                             @onclick="() => _showItemsModal = !_showItemsModal">
@@ -965,9 +971,28 @@
         }
     }
 
+    private string? _lastPlayedError;
+
+    private async Task ToggleAudioMuteAsync()
+    {
+        bool nowMuted = await Audio.ToggleMuteAsync();
+        if (!nowMuted)
+            await Audio.PlaySfxAsync("click");
+    }
+
     private void ProcessFeedbackNotifications()
     {
         if (Engine is null) return;
+
+        if (!string.IsNullOrWhiteSpace(Session.LastError) && Session.LastError != _lastPlayedError)
+        {
+            _lastPlayedError = Session.LastError;
+            _ = Audio.PlaySfxAsync("error");
+        }
+        else if (string.IsNullOrWhiteSpace(Session.LastError))
+        {
+            _lastPlayedError = null;
+        }
 
         var parts = new List<string>();
         var allNew = Engine.State.RecentFeedbackPopups
@@ -981,7 +1006,14 @@
             foreach (var p in allNew)
             {
                 if (p.Kind == FeedbackPopupKind.VictoryPoints)
+                {
                     ShowHudVpPopup(p);
+                    _ = Audio.PlaySfxAsync("vp");
+                }
+                else if (p.Kind == FeedbackPopupKind.CardsDrawn)
+                {
+                    _ = Audio.PlaySfxAsync("card");
+                }
 
                 string label = p.Kind == FeedbackPopupKind.VictoryPoints
                     ? $"{ActionBar.ShortName(p.Faction)} {p.Message}"
@@ -1002,6 +1034,17 @@
             {
                 string line = logs[i];
                 if (string.IsNullOrWhiteSpace(line)) continue;
+                if (line.Contains("Bomb", StringComparison.OrdinalIgnoreCase) || line.Contains("nổ", StringComparison.OrdinalIgnoreCase))
+                    _ = Audio.PlaySfxAsync("bomb");
+                else if (line.Contains("Craft", StringComparison.OrdinalIgnoreCase) || line.Contains("Chế tạo", StringComparison.OrdinalIgnoreCase))
+                    _ = Audio.PlaySfxAsync("craft");
+                else if (line.Contains("Mob", StringComparison.OrdinalIgnoreCase) || line.Contains("Incite", StringComparison.OrdinalIgnoreCase))
+                    _ = Audio.PlaySfxAsync("mob");
+                else if (line.Contains("xây", StringComparison.OrdinalIgnoreCase) || line.Contains("Dựng", StringComparison.OrdinalIgnoreCase) || line.Contains("Roost", StringComparison.OrdinalIgnoreCase) || line.Contains("Stronghold", StringComparison.OrdinalIgnoreCase))
+                    _ = Audio.PlaySfxAsync("build");
+                else if (line.Contains("di chuyển", StringComparison.OrdinalIgnoreCase) || line.Contains("hành quân", StringComparison.OrdinalIgnoreCase))
+                    _ = Audio.PlaySfxAsync("move");
+
                 if (line.StartsWith("— Vòng", StringComparison.Ordinal)) continue;
                 if (parts.Count == 0 || (!line.Contains("VP)", StringComparison.Ordinal) && !line.Contains("⇒ +", StringComparison.Ordinal) && !line.StartsWith("🃏", StringComparison.Ordinal) && !line.Contains("Sawmill sản xuất", StringComparison.Ordinal)))
                 {
@@ -2472,6 +2515,21 @@
                 _birdDecreeCollapsed = false;
             if ((turnFactionChanged || phaseChanged) && Engine.CurrentTurn == FactionId.LordOfTheHundreds && Engine.CurrentPhase == TurnPhase.Birdsong)
                 _moodModalClosedManually = false;
+            if ((turnFactionChanged || phaseChanged) && Engine.MatchPhase == MatchPhase.InProgress)
+            {
+                string phaseSfx = Engine.CurrentPhase switch
+                {
+                    TurnPhase.Birdsong => "phase_birdsong",
+                    TurnPhase.Daylight => "phase_daylight",
+                    _ => "phase_evening"
+                };
+                _ = Audio.PlaySfxAsync(phaseSfx);
+                _ = Audio.PlayBgmAsync(Engine.CurrentPhase.ToString().ToLowerInvariant());
+            }
+            else if (Engine.MatchPhase == MatchPhase.Lobby)
+            {
+                _ = Audio.PlayBgmAsync("lobby");
+            }
             SyncDefaultsForTurn();
         }
         ProcessFeedbackNotifications();
