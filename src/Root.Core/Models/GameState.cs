@@ -300,6 +300,84 @@ public sealed class LizardState : FactionState
     public HashSet<Suit> ScoredSuitsThisTurn { get; } = new();
 }
 
+public sealed class AllianceState : FactionState
+{
+    public const int MaxSympathy = 10;
+    public static readonly int[] SympathyVpTrack = { 0, 1, 1, 1, 2, 2, 3, 4, 4, 4 };
+
+    public override FactionId Id => FactionId.WoodlandAlliance;
+
+    /// <summary>Chồng bài Ủng hộ (Supporters) để Revolt và Spread Sympathy.</summary>
+    public List<Card> Supporters { get; } = new();
+
+    /// <summary>Số token Sympathy còn trong kho (tối đa 10).</summary>
+    public int SympathySupply { get; set; } = MaxSympathy;
+
+    public int SympathyPlaced => MaxSympathy - SympathySupply;
+
+    /// <summary>3 Căn cứ (Base) theo từng chất (Fox, Rabbit, Mouse).</summary>
+    public Dictionary<Suit, bool> BasesPlaced { get; } = new()
+    {
+        { Suit.Fox, false },
+        { Suit.Rabbit, false },
+        { Suit.Mouse, false }
+    };
+
+    public int BasesPlacedCount => BasesPlaced.Values.Count(v => v);
+
+    /// <summary>Số Sĩ quan (Officers) — quy định số lượt Military Operations ở pha Evening.</summary>
+    public int Officers { get; set; }
+
+    public int OperationsRemaining { get; set; }
+
+    public int SupporterLimit => BasesPlacedCount > 0 ? int.MaxValue : 5;
+
+    public int NextSympathyCost => SympathyPlaced switch
+    {
+        < 3 => 1,
+        < 6 => 2,
+        _ => 3
+    };
+}
+
+public sealed class KeepersState : FactionState
+{
+    public const int MaxRetinueSize = 10;
+    public const int MaxCardsAddedPerEvening = 3;
+
+    public override FactionId Id => FactionId.KeepersInIron;
+
+    /// <summary>3 Trạm tiền đồn (Waystation) theo từng chất (Fox, Rabbit, Mouse).</summary>
+    public Dictionary<Suit, bool> WaystationsPlaced { get; } = new()
+    {
+        { Suit.Fox, false },
+        { Suit.Rabbit, false },
+        { Suit.Mouse, false }
+    };
+
+    public int WaystationsPlacedCount => WaystationsPlaced.Values.Count(v => v);
+
+    /// <summary>Hộ vệ (Retinue) gồm 3 cột: Move, Battle, Delve (tương tự Decree của Chim).</summary>
+    public Dictionary<RetinueColumn, List<DecreeCard>> Retinue { get; } = new()
+    {
+        { RetinueColumn.Move, new() },
+        { RetinueColumn.Battle, new() },
+        { RetinueColumn.Delve, new() }
+    };
+
+    public RetinueColumn CursorColumn { get; set; } = RetinueColumn.Move;
+    public int CursorIndex { get; set; }
+    public bool RetinueCompleted { get; set; }
+
+    /// <summary>Các Di tích (Relics) đã thu hồi thành công về bảng cá nhân để tính điểm.</summary>
+    public List<RelicPiece> RecoveredRelics { get; } = new();
+
+    public int CardsAddedToRetinueThisTurn { get; set; }
+    public bool RecruitedThisTurn { get; set; }
+
+    public int RetinueTotalCount => Retinue.Values.Sum(l => l.Count);
+}
+
 /// <summary>Toàn bộ trạng thái ván đấu hiện tại.</summary>
 public sealed class GameState
 {
@@ -554,4 +632,6 @@ public sealed class GameState
     public HundredsState Hundreds => (HundredsState)Factions[FactionId.LordOfTheHundreds];
     public CorvidState Corvid => (CorvidState)Factions[FactionId.CorvidConspiracy];
     public LizardState Lizard => (LizardState)Factions[FactionId.LizardCult];
+    public AllianceState Alliance => (AllianceState)Factions[FactionId.WoodlandAlliance];
+    public KeepersState Keepers => (KeepersState)Factions[FactionId.KeepersInIron];
 }

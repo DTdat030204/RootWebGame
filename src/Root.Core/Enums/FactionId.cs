@@ -7,5 +7,7 @@ public enum FactionId
     UndergroundDuchy,
     LordOfTheHundreds,
     CorvidConspiracy,
-    LizardCult
+    LizardCult,
+    WoodlandAlliance,
+    KeepersInIron
 }

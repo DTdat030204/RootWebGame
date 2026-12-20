@@ -14,10 +14,12 @@ public static class FactionSetupRules
     {
         FactionId.MarquiseCat => 1,        // Step A
         FactionId.EyrieDynasty => 2,       // Step B
-        FactionId.LizardCult => 3,         // Step F
-        FactionId.UndergroundDuchy => 4,   // Step H
-        FactionId.CorvidConspiracy => 5,   // Step I
-        FactionId.LordOfTheHundreds => 6,  // Step J
+        FactionId.WoodlandAlliance => 3,   // Step C
+        FactionId.LizardCult => 4,         // Step F
+        FactionId.KeepersInIron => 5,      // Step G
+        FactionId.UndergroundDuchy => 6,   // Step H
+        FactionId.CorvidConspiracy => 7,   // Step I
+        FactionId.LordOfTheHundreds => 8,  // Step J
         _ => 99
     };
 
@@ -136,7 +138,11 @@ public static class FactionSetupRules
             case FactionId.LizardCult:
             case FactionId.UndergroundDuchy:
             case FactionId.LordOfTheHundreds:
+            case FactionId.KeepersInIron:
                 return freeCorners.Count > 0 ? freeCorners : FallbackHomelandCandidates(state, board);
+
+            case FactionId.WoodlandAlliance:
+                return board.Clearings.Select(c => c.Id).OrderBy(x => x).ToList();
 
             case FactionId.CorvidConspiracy:
                 // Quạ đặt 1 quân ở mỗi chất (Fox, Rabbit, Mouse); người chơi có thể chọn bất kỳ bãi trống không có Keep làm điểm khởi đầu.
@@ -162,6 +168,8 @@ public static class FactionSetupRules
         FactionId.UndergroundDuchy => "Chọn góc xuất phát để đào 1 Tunnel + 2 quân, đặt 2 quân ở 2 bãi kề và 2 quân trong Hang ngầm Burrow.",
         FactionId.CorvidConspiracy => "Chọn 1 bãi trống khởi đầu (Quạ sẽ cài 1 quân vào mỗi chất Fox, Rabbit, Mouse trên bản đồ).",
         FactionId.LordOfTheHundreds => "Chọn góc xuất phát để dựng 1 Stronghold + Tướng Warlord + 4 quân Chuột Lửa.",
+        FactionId.WoodlandAlliance => "Bấm bất kỳ bãi đất nào để hoàn tất chuẩn bị cho Liên Minh (nhận 3 lá Supporters).",
+        FactionId.KeepersInIron => "Chọn góc xuất phát để rải 12 Di tích (Relics) khắp rừng, đặt 8 quân Lửng Mật & 3 lá Faithful Retainer.",
         _ => "Chọn vị trí đặt quân khởi đầu."
     };
 
@@ -208,6 +216,12 @@ public static class FactionSetupRules
                 break;
             case FactionId.LordOfTheHundreds:
                 PlaceHundredsStartingPieces(state, targetId);
+                break;
+            case FactionId.WoodlandAlliance:
+                PlaceAllianceStartingPieces(state);
+                break;
+            case FactionId.KeepersInIron:
+                PlaceKeepersStartingPieces(state, board, targetId);
                 break;
         }
 
@@ -466,6 +480,62 @@ public static class FactionSetupRules
             if (valid.Contains(preferred)) return preferred;
         }
         return valid[0];
+    }
+
+    private static void PlaceAllianceStartingPieces(GameState state)
+    {
+        var alliance = state.Alliance;
+        int added = 0;
+        for (int i = 0; i < 3 && state.Deck.Count > 0; i++)
+        {
+            var card = state.Deck[^1];
+            state.Deck.RemoveAt(state.Deck.Count - 1);
+            alliance.Supporters.Add(card);
+            added++;
+        }
+        state.Log.Add($"Setup Liên Minh: nhận {added} lá Supporters khởi đầu vào chồng ủng hộ.");
+    }
+
+    private static void PlaceKeepersStartingPieces(GameState state, BoardMap board, int cornerId)
+    {
+        ClaimCornerIfApplicable(state, state.Setup.MapCornerClearings, cornerId);
+        var k = state.Keepers;
+        var corner = state.Clearings[cornerId];
+
+        // Đặt 4 quân tại góc xuất phát + 4 quân tại bãi kề (tổng 8 quân Lửng Mật trên bản đồ)
+        int mainW = Math.Min(4, k.WarriorSupply);
+        corner.Warriors[FactionId.KeepersInIron] += mainW;
+        k.WarriorSupply -= mainW;
+
+        int adjId = corner.ConnectedClearings.FirstOrDefault(id => id != state.Setup.CatKeepClearingId);
+        if (adjId > 0 && state.Clearings.TryGetValue(adjId, out var adj))
+        {
+            int adjW = Math.Min(4, k.WarriorSupply);
+            adj.Warriors[FactionId.KeepersInIron] += adjW;
+            k.WarriorSupply -= adjW;
+        }
+
+        // Gắn 3 lá Faithful Retainer (1 Move, 1 Battle, 1 Delve)
+        k.Retinue[RetinueColumn.Move].Add(new DecreeCard(new Card(9201, Suit.Bird, "Faithful Retainer"), IsVizier: true));
+        k.Retinue[RetinueColumn.Battle].Add(new DecreeCard(new Card(9202, Suit.Bird, "Faithful Retainer"), IsVizier: true));
+        k.Retinue[RetinueColumn.Delve].Add(new DecreeCard(new Card(9203, Suit.Bird, "Faithful Retainer"), IsVizier: true));
+
+        // Rải 12 Di tích (4 Tablet, 4 Jewel, 4 Idol; giá trị 1, 2, 3, 3) lên 12 bãi trống
+        if (board.Clearings.Sum(c => c.Relics.Count) == 0)
+        {
+            var relicTypes = new[] { RelicType.Tablet, RelicType.Jewel, RelicType.Idol };
+            var values = new[] { 1, 2, 3, 3 };
+            int rid = 1;
+            var clearings = board.Clearings.OrderBy(c => c.Id).ToList();
+            for (int i = 0; i < clearings.Count && i < 12; i++)
+            {
+                var rt = relicTypes[i % 3];
+                int val = values[(i / 3) % values.Length];
+                clearings[i].Relics.Add(new RelicPiece(rid++, rt, val, isRevealed: false));
+            }
+        }
+
+        state.Log.Add($"Setup Lửng Mật: đặt {mainW} quân tại bãi {cornerId} + 4 quân bãi kề, 3 Faithful Retainers và rải 12 Di tích (Relics) khắp bản đồ.");
     }
 
     private static void ClaimCornerIfApplicable(GameState state, IReadOnlyCollection<int> corners, int clearingId)

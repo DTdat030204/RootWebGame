@@ -318,7 +318,7 @@
                                  src="@FactionTheme.PortraitUrl(Engine.State, btlPrompt.Attacker)"
                                  alt="@btlPrompt.Attacker"
                                  onerror="@FactionTheme.PortraitOnError(Engine.State, btlPrompt.Attacker)" />
-                            <h3>Chọn phe để tấn công (Bãi #@btlPrompt.ClearingId)</h3>
+                            <h3>Chọn phe để tấn công</h3>
                         </header>
 
                         <div class="hcm-parchment ecm-parchment">
@@ -460,6 +460,9 @@
                                    OnRequestLeaderSelection="CloseBoard"
                                    OnRequestMoodSelection="OpenMoodModalFromBoard"
                                    OnOpenItemsModal="() => _showItemsModal = true"
+                                   OnMobilizeCard="MobilizeAllianceCard"
+                                   OnTrainCard="TrainAllianceCard"
+                                   OnAddToRetinue="AddToKeepersRetinue"
                                    FactionChanged="OpenBoard"
                                    OnClose="CloseBoard">
                     <FactionHud State="boardState"
@@ -1242,6 +1245,32 @@
             }
         }
 
+        if (Engine.CurrentTurn == FactionId.WoodlandAlliance)
+        {
+            return _mode switch
+            {
+                InteractionMode.Revolt => WoodlandAllianceLogic.GetValidRevoltClearings(Engine),
+                InteractionMode.SpreadSympathy => WoodlandAllianceLogic.GetValidSympathyClearings(Engine),
+                InteractionMode.Recruit => WoodlandAllianceLogic.GetValidRecruitClearings(Engine),
+                InteractionMode.Organize => WoodlandAllianceLogic.GetValidOrganizeClearings(Engine),
+                InteractionMode.Move when _selected is int aFrom => Engine.Board.NeighborsFor(aFrom, FactionId.WoodlandAlliance).Select(n => n.Id),
+                _ => Enumerable.Empty<int>()
+            };
+        }
+
+        if (Engine.CurrentTurn == FactionId.KeepersInIron)
+        {
+            return _mode switch
+            {
+                InteractionMode.Encamp => KeepersInIronLogic.GetValidEncampClearings(Engine),
+                InteractionMode.Decamp => KeepersInIronLogic.GetValidDecampClearings(Engine),
+                InteractionMode.Recruit => KeepersInIronLogic.GetValidRecruitClearings(Engine),
+                InteractionMode.Delve or InteractionMode.RecoverRelic => KeepersInIronLogic.GetValidDelveOrRecoverClearings(Engine),
+                InteractionMode.Move when _selected is int kFrom => Engine.Board.NeighborsFor(kFrom, FactionId.KeepersInIron).Select(n => n.Id),
+                _ => Enumerable.Empty<int>()
+            };
+        }
+
         if ((_mode == InteractionMode.Move || _mode == InteractionMode.Crusade) && _selected is int from)
             return Engine.Board.NeighborsFor(from, Engine.CurrentTurn).Select(n => n.Id);
 
@@ -1616,6 +1645,48 @@
 
             case InteractionMode.Sanctify:
                 Session.Apply(new SanctifyAction(me, clearingId, PickDefenderAt(clearingId, me)));
+                _selected = clearingId;
+                break;
+
+            case InteractionMode.Revolt:
+                if (Session.Apply(new RevoltAction(FactionId.WoodlandAlliance, clearingId)))
+                    _mode = InteractionMode.None;
+                _selected = clearingId;
+                break;
+
+            case InteractionMode.SpreadSympathy:
+                if (Session.Apply(new SpreadSympathyAction(FactionId.WoodlandAlliance, clearingId)) &&
+                    WoodlandAllianceLogic.GetValidSympathyClearings(Engine).Count == 0)
+                    _mode = InteractionMode.None;
+                _selected = clearingId;
+                break;
+
+            case InteractionMode.Organize:
+                if (Session.Apply(new OrganizeAction(FactionId.WoodlandAlliance, clearingId)) &&
+                    Engine.State.Alliance.OperationsRemaining <= 0)
+                    _mode = InteractionMode.None;
+                _selected = clearingId;
+                break;
+
+            case InteractionMode.Encamp:
+                if (Session.Apply(new EncampAction(FactionId.KeepersInIron, clearingId)))
+                    _mode = InteractionMode.None;
+                _selected = clearingId;
+                break;
+
+            case InteractionMode.Decamp:
+                if (Session.Apply(new DecampAction(FactionId.KeepersInIron, clearingId)))
+                    _mode = InteractionMode.None;
+                _selected = clearingId;
+                break;
+
+            case InteractionMode.Delve:
+                Session.Apply(new DelveAction(FactionId.KeepersInIron, clearingId));
+                _selected = clearingId;
+                break;
+
+            case InteractionMode.RecoverRelic:
+                Session.Apply(new RecoverRelicAction(FactionId.KeepersInIron, clearingId));
                 _selected = clearingId;
                 break;
 
@@ -2644,6 +2715,15 @@
         _moodModalClosedManually = false;
     }
 
+    private void MobilizeAllianceCard(int cardId) =>
+        Session.Apply(new MobilizeAction(FactionId.WoodlandAlliance, cardId));
+
+    private void TrainAllianceCard(int cardId) =>
+        Session.Apply(new TrainAction(FactionId.WoodlandAlliance, cardId));
+
+    private void AddToKeepersRetinue((int CardId, RetinueColumn Column) args) =>
+        Session.Apply(new AddToRetinueAction(FactionId.KeepersInIron, args.CardId, args.Column));
+
     private void CraftCard(int cardId)
     {
         if (Engine is null) return;
@@ -2996,6 +3076,13 @@
                 InteractionMode.Crusade => "Click lại chính bãi đó để đánh tại chỗ, hoặc click bãi kề để chọn số quân hành quân Crusade.",
                 InteractionMode.Convert => "Chọn bãi Outcast có quân địch để cải đạo thành quân Thằn Lằn.",
                 InteractionMode.Sanctify => "Chọn bãi Outcast có công trình địch để thánh hoá thành Garden.",
+                InteractionMode.Revolt => "Chọn bãi có Sympathy đang sáng xanh để Khởi nghĩa (Revolt) dựng Base.",
+                InteractionMode.SpreadSympathy => "Chọn bãi đang sáng xanh để đặt token Sympathy.",
+                InteractionMode.Organize => "Chọn bãi có quân Liên Minh để đổi 1 quân thành 1 Sympathy.",
+                InteractionMode.Encamp => "Chọn bãi có quân Lửng Mật & ô trống để dựng trạm Waystation.",
+                InteractionMode.Decamp => "Chọn bãi có Waystation để thu hồi về kho (+1 quân).",
+                InteractionMode.Delve => "Chọn bãi có quân Lửng Mật & Di tích (khớp cột Delve) để khai quật.",
+                InteractionMode.RecoverRelic => "Chọn bãi có Waystation & Di tích để thu hồi ghi điểm VP.",
                 InteractionMode.HawksForHire => "Chọn lá bài Chim (Bird) để bỏ và nhận thêm +1 Action.",
                 InteractionMode.Overwork => "Chọn bãi có Sawmill (đang sáng xanh) để chọn bài bỏ & đặt +1 mảnh gỗ.",
                 InteractionMode.CraftedBattle => "Command Warren: chọn bãi trống có quân của bạn để tấn công miễn phí.",

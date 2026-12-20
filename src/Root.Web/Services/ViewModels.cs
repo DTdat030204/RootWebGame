@@ -29,6 +29,8 @@ public sealed record ClearingStateView(
     int Hundreds,
     int Corvid,
     int Lizard,
+    int Alliance,
+    int Keepers,
     bool HasWarlord,
     IReadOnlyList<BuildingView> Buildings,
     IReadOnlyList<PlotView> Plots,
@@ -36,6 +38,8 @@ public sealed record ClearingStateView(
     bool Keep,
     bool Tunnel,
     bool Mob,
+    bool Sympathy,
+    int RelicsCount,
     int RuinItems,
     string? Ruler);
 
@@ -76,6 +80,8 @@ public static class ViewMapper
                 c.Warriors[FactionId.LordOfTheHundreds],
                 c.Warriors[FactionId.CorvidConspiracy],
                 c.Warriors[FactionId.LizardCult],
+                c.Warriors[FactionId.WoodlandAlliance],
+                c.Warriors[FactionId.KeepersInIron],
                 c.HasWarlord,
                 c.Buildings.Select(b => new BuildingView(b.Owner.ToString(), b.Type.ToString())).ToList(),
                 c.Plots.Select(p =>
@@ -88,6 +94,8 @@ public static class ViewMapper
                 c.Tokens.Any(t => t.Type == TokenType.Keep),
                 c.Tokens.Any(t => t.Type == TokenType.Tunnel),
                 c.Tokens.Any(t => t.Type == TokenType.Mob),
+                c.Tokens.Any(t => t.Type == TokenType.Sympathy),
+                c.Relics.Count,
                 c.Items.Count,
                 c.GetRuler()?.ToString()
             )).ToList(),

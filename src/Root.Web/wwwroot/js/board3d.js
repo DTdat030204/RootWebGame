@@ -58,7 +58,9 @@ const FACTION_COLORS = {
     UndergroundDuchy: 0xb8845a,
     LordOfTheHundreds: 0xd63845,
     CorvidConspiracy: 0x6b469c,
-    LizardCult: 0x7cb368
+    LizardCult: 0x7cb368,
+    WoodlandAlliance: 0x3e8e41,
+    KeepersInIron: 0x788291
 };
 
 const BUILDING_COLORS = {
@@ -69,7 +71,9 @@ const BUILDING_COLORS = {
     Citadel: 0x8d5b3c,
     Market: 0xc9965b,
     Stronghold: 0xb82535,
-    Garden: 0x6ba85a
+    Garden: 0x6ba85a,
+    Base: 0x2e7d32,
+    Waystation: 0x607d8b
 };
 
 const BUILDING_ICONS = {
@@ -80,7 +84,9 @@ const BUILDING_ICONS = {
     Citadel: '🏰',
     Market: '🏪',
     Stronghold: '🏯',
-    Garden: '🌿'
+    Garden: '🌿',
+    Base: '✊',
+    Waystation: '⛺'
 };
 
 // Cấu hình thư mục & tiền tố ảnh meeple 2D theo từng phe trong wwwroot/models/<folder>/.
@@ -92,7 +98,9 @@ const MEEPLE_IMAGE_CONFIG = {
     LordOfTheHundreds: { folder: 'hundreds', prefix: 'Hundreds_meeple', maxVariants: 6, height: 0.53, sideColor: 0x9e1f24 },
     Warlord: { folder: 'hundreds', prefix: 'Warlord_meeple', maxVariants: 3, height: 0.72, sideColor: 0x9e1f24 },
     CorvidConspiracy: { folder: 'corvid', prefix: 'Corvid_meeple', maxVariants: 6, height: 0.52, sideColor: 0x563680 },
-    LizardCult: { folder: 'lizard', prefix: 'Lizard_meeple', maxVariants: 6, height: 0.52, sideColor: 0x82b078 }
+    LizardCult: { folder: 'lizard', prefix: 'Lizard_meeple', maxVariants: 6, height: 0.52, sideColor: 0x82b078 },
+    WoodlandAlliance: { folder: 'alliance', prefix: 'Alliance_meeple', maxVariants: 6, height: 0.50, sideColor: 0x2e7d32 },
+    KeepersInIron: { folder: 'keepers', prefix: 'Keepers_meeple', maxVariants: 6, height: 0.56, sideColor: 0x5c6675 }
 };
 
 const BUILDING_IMAGE_CONFIG = {
@@ -2243,7 +2251,9 @@ function placePieces(c, cs) {
         ['UndergroundDuchy', Math.max(0, cs.duchy - inFlight('UndergroundDuchy'))],
         ['LordOfTheHundreds', Math.max(0, cs.hundreds - inFlight('LordOfTheHundreds'))],
         ['CorvidConspiracy', Math.max(0, cs.corvid - inFlight('CorvidConspiracy'))],
-        ['LizardCult', Math.max(0, cs.lizard - inFlight('LizardCult'))]
+        ['LizardCult', Math.max(0, cs.lizard - inFlight('LizardCult'))],
+        ['WoodlandAlliance', Math.max(0, (cs.alliance || 0) - inFlight('WoodlandAlliance'))],
+        ['KeepersInIron', Math.max(0, (cs.keepers || 0) - inFlight('KeepersInIron'))]
     ].filter(([, cnt]) => cnt > 0);
 
     const presetOffsets = presentGroups.length === 1
@@ -2335,6 +2345,47 @@ function placePieces(c, cs) {
                 ctx.mobFlames.push(...mob.userData.mobFlames);
             }
             c.pieces.add(mob);
+        }
+    }
+
+    // Token Sympathy (Liên Minh)
+    if (cs.sympathy) {
+        const sym = new THREE.Group();
+        const disc = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.24, 0.26, 0.07, 14),
+            new THREE.MeshStandardMaterial({ color: 0x2e7d32, roughness: 0.65 }));
+        disc.position.y = 0.035;
+        disc.castShadow = true;
+        const rim = new THREE.Mesh(
+            new THREE.TorusGeometry(0.24, 0.025, 6, 16),
+            new THREE.MeshStandardMaterial({ color: 0xa5d6a7, roughness: 0.5 }));
+        rim.rotation.x = Math.PI / 2;
+        rim.position.y = 0.07;
+        const ico = makeLabel('✊', null, 0.36);
+        ico.position.y = 0.28;
+        sym.add(disc, rim, ico);
+        sym.userData.hoverLabel = 'Token Sympathy — Liên Minh (đi vào hoặc phá sẽ bị Outrage)';
+        sym.position.copy(c.pos).add(new THREE.Vector3(-0.44, baseY, 1.32));
+        c.pieces.add(sym);
+    }
+
+    // Di tích Relics (Lửng Mật)
+    if (cs.relicsCount > 0) {
+        for (let r = 0; r < Math.min(cs.relicsCount, 3); r++) {
+            const rel = new THREE.Group();
+            const ped = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.14, 0.17, 0.14, 6),
+                new THREE.MeshStandardMaterial({ color: 0x607d8b, roughness: 0.75, flatShading: true }));
+            ped.position.y = 0.07;
+            const gem = new THREE.Mesh(
+                new THREE.OctahedronGeometry(0.10, 0),
+                new THREE.MeshStandardMaterial({ color: 0xf2c14e, metalness: 0.5, roughness: 0.35, flatShading: true }));
+            gem.position.y = 0.22;
+            ped.castShadow = gem.castShadow = true;
+            rel.add(ped, gem);
+            rel.userData.hoverLabel = `Di tích cổ (Relic ×${cs.relicsCount}) — Lửng Mật (Delve & Recover)`;
+            rel.position.copy(c.pos).add(new THREE.Vector3(-1.32 + r * 0.34, baseY, -0.92));
+            c.pieces.add(rel);
         }
     }
 

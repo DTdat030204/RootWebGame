@@ -183,6 +183,57 @@
                 · Acolytes: <b>@Engine.State.Lizard.Acolytes</b>
             </span>
         }
+        else if (Engine.CurrentTurn == FactionId.WoodlandAlliance)
+        {
+            var al = Engine.State.Alliance;
+            if (Engine.CurrentPhase == TurnPhase.Birdsong)
+            {
+                <button class="btn @Active(InteractionMode.Revolt)" @onclick="() => SetMode(InteractionMode.Revolt)">✊ Khởi nghĩa (Revolt)</button>
+                <button class="btn @Active(InteractionMode.SpreadSympathy)" @onclick="() => SetMode(InteractionMode.SpreadSympathy)">🌿 Sympathy (Cần @al.NextSympathyCost)</button>
+            }
+            else if (Engine.CurrentPhase == TurnPhase.Daylight)
+            {
+                <button class="btn" @onclick="() => OnOpenMyBoard.InvokeAsync()">🃏 Mobilize / Train (trong Bảng phe)</button>
+            }
+            else if (Engine.CurrentPhase == TurnPhase.Evening)
+            {
+                <button class="btn @Active(InteractionMode.Move)" @onclick="() => SetMode(InteractionMode.Move)">🥾 Move</button>
+                <button class="btn @Active(InteractionMode.Battle)" @onclick="() => SetMode(InteractionMode.Battle)">⚔ Battle</button>
+                <button class="btn @Active(InteractionMode.Recruit)" @onclick="() => SetMode(InteractionMode.Recruit)">➕ Recruit</button>
+                <button class="btn @Active(InteractionMode.Organize)" @onclick="() => SetMode(InteractionMode.Organize)">🌿 Organize</button>
+            }
+            <span class="ab-info">
+                Supporters: <b>@al.Supporters.Count</b>
+                · Officers: <b>@al.Officers</b>
+                @(Engine.CurrentPhase == TurnPhase.Evening ? $"· Lệnh còn: {al.OperationsRemaining}" : "")
+            </span>
+        }
+        else if (Engine.CurrentTurn == FactionId.KeepersInIron)
+        {
+            var kp = Engine.State.Keepers;
+            if (Engine.CurrentPhase == TurnPhase.Birdsong)
+            {
+                <button class="btn @Active(InteractionMode.Encamp)" @onclick="() => SetMode(InteractionMode.Encamp)">⛺ Encamp</button>
+                <button class="btn @Active(InteractionMode.Decamp)" @onclick="() => SetMode(InteractionMode.Decamp)">📦 Decamp</button>
+                <button class="btn @Active(InteractionMode.Recruit)" @onclick="() => SetMode(InteractionMode.Recruit)">➕ Recruit</button>
+            }
+            else if (Engine.CurrentPhase == TurnPhase.Daylight)
+            {
+                <button class="btn @Active(InteractionMode.Move)" @onclick="() => SetMode(InteractionMode.Move)">🥾 Move</button>
+                <button class="btn @Active(InteractionMode.Battle)" @onclick="() => SetMode(InteractionMode.Battle)">⚔ Battle</button>
+                <button class="btn @Active(InteractionMode.Delve)" @onclick="() => SetMode(InteractionMode.Delve)">⛏ Delve</button>
+                <button class="btn @Active(InteractionMode.RecoverRelic)" @onclick="() => SetMode(InteractionMode.RecoverRelic)">🏆 Recover</button>
+            }
+            else if (Engine.CurrentPhase == TurnPhase.Evening)
+            {
+                <button class="btn" @onclick="() => OnOpenMyBoard.InvokeAsync()">📜 Thêm bài Retinue (@kp.CardsAddedToRetinueThisTurn/3)</button>
+            }
+            var curRet = KeepersInIronLogic.CurrentRetinueCard(kp);
+            <span class="ab-info">
+                @(curRet is not null ? $"Retinue: {kp.CursorColumn} ({curRet.Card.Suit})" : "Retinue xong")
+                · Relics: <b>@kp.RecoveredRelics.Count/12</b>
+            </span>
+        }
 
         @* Mọi phe đối thủ đều có thể Expose Plot úp mặt khi Tộc Quạ có mặt trong trận *@
         @if (Engine.CurrentTurn != FactionId.CorvidConspiracy && Engine.State.TurnOrder.Contains(FactionId.CorvidConspiracy))
@@ -251,6 +302,8 @@
         FactionId.LordOfTheHundreds => "🔥 Chuột Lửa",
         FactionId.CorvidConspiracy => "🐦‍⬛ Quạ",
         FactionId.LizardCult => "🦎 Thằn Lằn",
+        FactionId.WoodlandAlliance => "✊ Liên Minh",
+        FactionId.KeepersInIron => "🦡 Lửng Mật",
         _ => f.ToString()
     };
 }

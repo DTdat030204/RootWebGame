@@ -7,6 +7,25 @@ public sealed record Building(FactionId Owner, BuildingType Type);
 public sealed record Token(FactionId Owner, TokenType Type);
 
 /// <summary>
+/// Di tích (Relic) nằm trên bản đồ hoặc được Lửng Mật (Keepers in Iron) thu hồi.
+/// </summary>
+public sealed class RelicPiece
+{
+    public int Id { get; init; }
+    public RelicType Type { get; init; }
+    public int Value { get; init; }
+    public bool IsRevealed { get; set; }
+
+    public RelicPiece(int id, RelicType type, int value, bool isRevealed = false)
+    {
+        Id = id;
+        Type = type;
+        Value = value;
+        IsRevealed = isRevealed;
+    }
+}
+
+/// <summary>
 /// Token Âm mưu (Plot) của Tộc Quạ đặt tại Clearing: có trạng thái úp mặt (IsRevealed = false) hoặc ngửa mặt (true).
 /// </summary>
 public sealed class PlotToken

@@ -10,7 +10,9 @@ public enum BuildingType
     Citadel,
     Market,
     Stronghold,
-    Garden
+    Garden,
+    Base,
+    Waystation
 }
 
 /// <summary>Token không chiếm ô xây và không tính vào quyền kiểm soát (Rule).</summary>
@@ -19,7 +21,8 @@ public enum TokenType
     Wood,
     Keep,
     Tunnel,
-    Mob
+    Mob,
+    Sympathy
 }
 
 /// <summary>4 loại Plot (Âm mưu) của Tộc Quạ (Corvid Conspiracy).</summary>
@@ -45,6 +48,12 @@ public enum ItemType
 
 /// <summary>4 cột của Decree (Sắc lệnh) phe Chim, giải quyết từ trái sang phải.</summary>
 public enum DecreeColumn { Recruit, Move, Battle, Build }
+
+/// <summary>3 loại Di tích (Relics) của Lửng Mật (Keepers in Iron).</summary>
+public enum RelicType { Tablet, Jewel, Idol }
+
+/// <summary>3 cột trong Retinue của Lửng Mật (Keepers in Iron).</summary>
+public enum RetinueColumn { Move, Battle, Delve }
 
 /// <summary>4 vị Vua cầm quyền (Leaders) của Vương triều Chim (Eyrie Dynasties).</summary>
 public enum EyrieLeader

@@ -33,6 +33,16 @@ namespace Root.Core.Models;
 [JsonDerivedType(typeof(SanctifyAction), "sanctify")]
 [JsonDerivedType(typeof(SacrificeAction), "sacrifice")]
 [JsonDerivedType(typeof(ScoreGardensAction), "scoreGardens")]
+[JsonDerivedType(typeof(RevoltAction), "revolt")]
+[JsonDerivedType(typeof(SpreadSympathyAction), "spreadSympathy")]
+[JsonDerivedType(typeof(MobilizeAction), "mobilize")]
+[JsonDerivedType(typeof(TrainAction), "train")]
+[JsonDerivedType(typeof(OrganizeAction), "organize")]
+[JsonDerivedType(typeof(EncampAction), "encamp")]
+[JsonDerivedType(typeof(DecampAction), "decamp")]
+[JsonDerivedType(typeof(DelveAction), "delve")]
+[JsonDerivedType(typeof(RecoverRelicAction), "recoverRelic")]
+[JsonDerivedType(typeof(AddToRetinueAction), "addToRetinue")]
 [JsonDerivedType(typeof(EndPhaseAction), "endPhase")]
 [JsonDerivedType(typeof(ConfigureLobbyAction), "configureLobby")]
 [JsonDerivedType(typeof(AssignSlotFactionAction), "assignSlotFaction")]
@@ -209,6 +219,30 @@ public sealed record SanctifyAction(
 public sealed record SacrificeAction(FactionId Faction, int CardId) : GameAction(Faction);
 
 public sealed record ScoreGardensAction(FactionId Faction, int CardId) : GameAction(Faction);
+
+// --- Woodland Alliance Actions ---
+
+public sealed record RevoltAction(FactionId Faction, int ClearingId) : GameAction(Faction);
+
+public sealed record SpreadSympathyAction(FactionId Faction, int ClearingId) : GameAction(Faction);
+
+public sealed record MobilizeAction(FactionId Faction, int CardId) : GameAction(Faction);
+
+public sealed record TrainAction(FactionId Faction, int CardId) : GameAction(Faction);
+
+public sealed record OrganizeAction(FactionId Faction, int ClearingId) : GameAction(Faction);
+
+// --- Keepers in Iron Actions ---
+
+public sealed record EncampAction(FactionId Faction, int ClearingId, Suit? WaystationSuit = null) : GameAction(Faction);
+
+public sealed record DecampAction(FactionId Faction, int ClearingId) : GameAction(Faction);
+
+public sealed record DelveAction(FactionId Faction, int ClearingId, int? RelicId = null) : GameAction(Faction);
+
+public sealed record RecoverRelicAction(FactionId Faction, int ClearingId, int? RelicId = null) : GameAction(Faction);
+
+public sealed record AddToRetinueAction(FactionId Faction, int CardId, RetinueColumn Column) : GameAction(Faction);
 
 /// <summary>Kết thúc pha hiện tại (Birdsong → Daylight → Evening → lượt kế tiếp).</summary>
 public sealed record EndPhaseAction(FactionId Faction) : GameAction(Faction);

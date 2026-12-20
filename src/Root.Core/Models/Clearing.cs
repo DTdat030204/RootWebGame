@@ -38,6 +38,9 @@ public class Clearing
     /// <summary>Trang bị nằm tại bãi trống (vd: phế tích Ruin), có thể bị Mob cướp khi Raze.</summary>
     public List<ItemType> Items { get; } = new();
 
+    /// <summary>Các Di tích (Relics) đang nằm tại bãi trống để Lửng Mật (Keepers in Iron) khai quật / thu hồi.</summary>
+    public List<RelicPiece> Relics { get; } = new();
+
     public static Clearing CreateBurrow() => new()
     {
         Id = BurrowId,

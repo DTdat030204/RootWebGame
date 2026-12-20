@@ -21,5 +21,12 @@ public enum InteractionMode
     HawksForHire,
     Overwork,
     CraftedBattle,
-    CraftedMove
+    CraftedMove,
+    Revolt,
+    SpreadSympathy,
+    Organize,
+    Encamp,
+    Decamp,
+    Delve,
+    RecoverRelic
 }

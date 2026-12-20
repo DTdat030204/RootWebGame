@@ -32,9 +32,34 @@ public static class PieceRemoval
             case LizardState l when building.Type == BuildingType.Garden && l.GardensPlaced.ContainsKey(clearing.Suit):
                 l.GardensPlaced[clearing.Suit] = Math.Max(0, l.GardensPlaced[clearing.Suit] - 1);
                 break;
+            case AllianceState a when building.Type == BuildingType.Base && a.BasesPlaced.ContainsKey(clearing.Suit):
+                a.BasesPlaced[clearing.Suit] = false;
+                break;
+            case KeepersState k when building.Type == BuildingType.Waystation:
+                var placedSuit = k.WaystationsPlaced.FirstOrDefault(kv => kv.Value).Key;
+                if (k.WaystationsPlaced.ContainsKey(placedSuit))
+                    k.WaystationsPlaced[placedSuit] = false;
+                break;
         }
 
         emit?.Invoke(new BuildingDestroyedEvent(building.Owner, building.Type, clearing.Id));
+
+        if (building.Owner == FactionId.WoodlandAlliance &&
+            building.Type == BuildingType.Base &&
+            fs is AllianceState alliance)
+        {
+            // Phá Base Liên Minh: bỏ toàn bộ Supporters khớp chất (kể cả Bird) và mất một nửa Officers (làm tròn lên)
+            var lostSupporters = alliance.Supporters.Where(c => c.Matches(clearing.Suit)).ToList();
+            foreach (var c in lostSupporters)
+            {
+                alliance.Supporters.Remove(c);
+                state.DiscardCard(c);
+            }
+            int lostOfficers = (alliance.Officers + 1) / 2;
+            alliance.Officers = Math.Max(0, alliance.Officers - lostOfficers);
+            alliance.WarriorSupply += lostOfficers;
+            state.Log.Add($"💥 Căn cứ Liên Minh ({clearing.Suit}) bị phá: bỏ {lostSupporters.Count} Supporters và mất {lostOfficers} Sĩ quan!");
+        }
 
         if (building.Owner == FactionId.UndergroundDuchy &&
             building.Type is BuildingType.Citadel or BuildingType.Market)
@@ -65,6 +90,10 @@ public static class PieceRemoval
                 break;
             case HundredsState h when token.Type == TokenType.Mob:
                 h.MobSupply = Math.Min(HundredsState.MaxMobs, h.MobSupply + 1);
+                break;
+            case AllianceState a when token.Type == TokenType.Sympathy:
+                a.SympathySupply = Math.Min(AllianceState.MaxSympathy, a.SympathySupply + 1);
+                WoodlandAllianceLogic.TriggerOutrage(state, state.CurrentTurn, clearing);
                 break;
         }
     }

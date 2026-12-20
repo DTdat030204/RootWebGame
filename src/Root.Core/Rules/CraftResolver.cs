@@ -25,6 +25,8 @@ public static class CraftResolver
         FactionId.LordOfTheHundreds => (TurnPhase.Daylight, true),
         FactionId.UndergroundDuchy => (TurnPhase.Daylight, false),
         FactionId.LizardCult => (TurnPhase.Daylight, false),
+        FactionId.WoodlandAlliance => (TurnPhase.Daylight, true),
+        FactionId.KeepersInIron => (TurnPhase.Daylight, true),
         _ => (TurnPhase.Daylight, true)
     };
 
@@ -36,6 +38,8 @@ public static class CraftResolver
         FactionId.LordOfTheHundreds => "Stronghold / token Mob",
         FactionId.CorvidConspiracy => "token Plot",
         FactionId.LizardCult => "khu vườn Garden (khớp Outcast)",
+        FactionId.WoodlandAlliance => "token Sympathy",
+        FactionId.KeepersInIron => "trạm Waystation",
         _ => "xưởng chế tạo"
     };
 
@@ -63,6 +67,8 @@ public static class CraftResolver
         FactionId.LizardCult => clearing.Suit == state.Lizard.OutcastSuit
             ? clearing.Buildings.Count(b => b.Owner == faction && b.Type == BuildingType.Garden)
             : 0,
+        FactionId.WoodlandAlliance => clearing.CountTokens(faction, TokenType.Sympathy),
+        FactionId.KeepersInIron => clearing.Buildings.Count(b => b.Owner == faction && b.Type == BuildingType.Waystation),
         _ => 0
     };
 

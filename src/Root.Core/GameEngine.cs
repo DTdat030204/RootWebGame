@@ -49,7 +49,9 @@ public class GameEngine
         new UndergroundDuchyLogic(),
         new LordOfTheHundredsLogic(),
         new CorvidConspiracyLogic(),
-        new LizardCultLogic()
+        new LizardCultLogic(),
+        new WoodlandAllianceLogic(),
+        new KeepersInIronLogic()
     };
 
     public GameEngine(
@@ -753,6 +755,11 @@ public class GameEngine
         AddLog($"{faction}: di chuyển {count} quân{warlordNote} {fromName} → {toName}.");
         State.RecordMoveAnimation(faction, fromId, toId, count, moveWarlord);
         PublishEvent(new MovedEvent(faction, fromId, toId, count, moveWarlord));
+
+        if (faction != FactionId.WoodlandAlliance && to.HasToken(FactionId.WoodlandAlliance, TokenType.Sympathy))
+        {
+            WoodlandAllianceLogic.TriggerOutrage(State, faction, to, PublishEvent);
+        }
     }
 
     public BattleResult ResolveBattle(FactionId attacker, int clearingId, FactionId defender, BattleOptions? options = null)

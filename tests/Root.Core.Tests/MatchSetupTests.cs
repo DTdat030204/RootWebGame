@@ -34,7 +34,7 @@ public class MatchSetupTests
 
         // Chặn cấu hình vượt quá tổng số phe hoặc dưới 2 phe
         Assert.False(engine.TryApply(new ConfigureLobbyAction(PlayerCount: 1, FactionsPerPlayer: 1)).Success);
-        Assert.False(engine.TryApply(new ConfigureLobbyAction(PlayerCount: 4, FactionsPerPlayer: 2)).Success);
+        Assert.False(engine.TryApply(new ConfigureLobbyAction(PlayerCount: 5, FactionsPerPlayer: 2)).Success);
         Assert.False(engine.TryApply(new ConfigureLobbyAction(PlayerCount: 2, FactionsPerPlayer: 3)).Success);
     }
 

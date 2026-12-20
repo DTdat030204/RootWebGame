@@ -21,6 +21,8 @@ public static class FactionTheme
         FactionId.LordOfTheHundreds => "hundreds",
         FactionId.CorvidConspiracy => "corvid",
         FactionId.LizardCult => "lizard",
+        FactionId.WoodlandAlliance => "alliance",
+        FactionId.KeepersInIron => "keepers",
         _ => "cat"
     };
 
@@ -550,6 +552,8 @@ public static class FactionTheme
         FactionId.LordOfTheHundreds => "🐀",
         FactionId.CorvidConspiracy => "🐦‍⬛",
         FactionId.LizardCult => "🦎",
+        FactionId.WoodlandAlliance => "✊",
+        FactionId.KeepersInIron => "🦡",
         _ => "🪖"
     };
 
@@ -561,6 +565,8 @@ public static class FactionTheme
         FactionId.LordOfTheHundreds => "models/hundreds/Warlord_meeple.png",
         FactionId.CorvidConspiracy => "models/corvid/Corvid_meeple.png",
         FactionId.LizardCult => "models/lizard/Lizard_meeple.png",
+        FactionId.WoodlandAlliance => "models/alliance/Alliance_meeple.png",
+        FactionId.KeepersInIron => "models/keepers/Keepers_meeple.png",
         _ => "icon-192.png"
     };
 
@@ -733,6 +739,8 @@ public static class FactionTheme
             FactionId.LordOfTheHundreds => "#8f383d",
             FactionId.CorvidConspiracy => "#886b7d",
             FactionId.LizardCult => "#5d7d52",
+            FactionId.WoodlandAlliance => "#3f7d3a",
+            FactionId.KeepersInIron => "#6c7582",
             _ => "#5c5346"
         };
     }
