@@ -1144,29 +1144,87 @@
                             break;
 
                         case LizardState lz:
-                            <div class="fb-section">
-                                <div class="fb-sec-title">🌿 Khu Vườn Thánh (Gardens) & Bàn Thờ Outcast</div>
-                                @foreach (var suit in new[] { Suit.Fox, Suit.Rabbit, Suit.Mouse })
-                                {
-                                    int gCount = lz.GardensPlaced[suit];
-                                    <div class="fb-track-row">
-                                        <span class="fb-track-label"><SuitBadge Suit="suit" Size="xs" /> @suit</span>
-                                        <div class="fb-slots">
-                                            @for (int i = 0; i < LizardState.MaxGardensPerSuit; i++)
-                                            {
-                                                bool uncovered = i < gCount;
-                                                <div class="fb-slot @(uncovered ? "open" : "covered")">
-                                                    <span>@LizardGardenLabels[i]</span>
-                                                    <small>🌿 @(i + 1)</small>
-                                                </div>
-                                            }
+                            <div class="lizard-board-detail">
+                                @* Hàng trên: 3 nội tại Revenge · Hatred of Birds · Pilgrims (Hình 3) *@
+                                <div class="lzb-traits-row">
+                                    <div class="lzb-trait">
+                                        <div class="lzb-trait-ico">
+                                            <span>🦎</span>
+                                            <img src="@FactionTheme.Lizard.TraitRevenge" alt="Revenge"
+                                                 onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
+                                        </div>
+                                        <div>
+                                            <b>Revenge</b>
+                                            <p>Quân Thằn Lằn tử trận khi phòng thủ trở thành Acolytes.</p>
                                         </div>
                                     </div>
-                                }
-                                <div class="fb-counters">
-                                    <span class="fb-pill">Outcast: <SuitBadge Suit="lz.OutcastSuit" Size="xs" /> <b>@lz.OutcastSuit @(lz.IsHatedOutcast ? "🔥" : "")</b></span>
-                                    <span class="fb-pill">🙏 Acolytes: <b>@lz.Acolytes</b></span>
-                                    <span class="fb-pill">💀 Lost Souls: <b>@lz.LostSouls.Count</b></span>
+                                    <div class="lzb-trait">
+                                        <div class="lzb-trait-ico">
+                                            <span>🐦</span>
+                                            <img src="@FactionTheme.Lizard.TraitHatred" alt="Hatred of Birds"
+                                                 onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
+                                        </div>
+                                        <div>
+                                            <b>Hatred of Birds</b>
+                                            <p>Bài Chim (Bird) không dùng thay thế cho các nghi lễ tay.</p>
+                                        </div>
+                                    </div>
+                                    <div class="lzb-trait">
+                                        <div class="lzb-trait-ico">
+                                            <span>🌿</span>
+                                            <img src="@FactionTheme.Lizard.TraitPilgrims" alt="Pilgrims"
+                                                 onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
+                                        </div>
+                                        <div>
+                                            <b>Pilgrims</b>
+                                            <p>Tự động kiểm soát (Rule) mọi bãi trống có Garden.</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                @* The Outcast (Mouse, Rabbit, Fox) *@
+                                <div class="lzb-outcast-section">
+                                    <div class="fb-sec-title">The Outcast @(lz.IsHatedOutcast ? "🔥 (HATED OUTCAST — Giảm 1 Acolyte)" : "")</div>
+                                    <div class="lzb-outcast-row">
+                                        @foreach (var s in new[] { Suit.Mouse, Suit.Rabbit, Suit.Fox })
+                                        {
+                                            bool active = lz.OutcastSuit == s;
+                                            <div class="lzb-outcast-box @(active ? "active" : "") @(active && lz.IsHatedOutcast ? "hated" : "")">
+                                                @if (active && lz.IsHatedOutcast)
+                                                {
+                                                    <span class="lzb-hated-flame">🔥</span>
+                                                }
+                                                <SuitBadge Suit="s" Size="md" />
+                                            </div>
+                                        }
+                                    </div>
+                                </div>
+
+                                @* Gardens 3x5 Track với khung trắng ở cột hiện tại & khung vàng ở cột thưởng rút bài (cột 2-3) *@
+                                <div class="lzb-gardens-section">
+                                    <div class="fb-sec-title">Gardens (Vườn Thánh)</div>
+                                    @foreach (var suit in new[] { Suit.Mouse, Suit.Rabbit, Suit.Fox })
+                                    {
+                                        int gCount = lz.GardensPlaced[suit];
+                                        <div class="fb-track-row lzb-track-row">
+                                            <span class="fb-track-label"><SuitBadge Suit="suit" Size="sm" /></span>
+                                            <div class="fb-slots lzb-slots">
+                                                @for (int i = 0; i < LizardState.MaxGardensPerSuit; i++)
+                                                {
+                                                    bool uncovered = i < gCount;
+                                                    bool isCurrentCap = (i == gCount - 1) || (gCount == 0 && i == 0);
+                                                    bool isDrawBonusCol = i is 1 or 2;
+                                                    <div class="fb-slot lzb-slot @(uncovered ? "open" : "covered") @(isCurrentCap ? "current-cap" : "") @(isDrawBonusCol ? "draw-col" : "")">
+                                                        <span>@LizardGardenLabels[i]</span>
+                                                        @if (isDrawBonusCol)
+                                                        {
+                                                            <small title="Mở khóa +1 lá bài rút ở Evening">🃏</small>
+                                                        }
+                                                    </div>
+                                                }
+                                            </div>
+                                        </div>
+                                    }
                                 </div>
                             </div>
                             break;

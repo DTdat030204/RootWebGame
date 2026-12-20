@@ -193,6 +193,18 @@
                                         OnOpenMoodModal="() => _moodModalClosedManually = false"
                                         OnEndTurn="EndPhase" />
                 }
+                else if (my == FactionId.LizardCult)
+                {
+                    <LizardActionTray Engine="Engine"
+                                      CanControl="@Session.CanLocalPlayerControl(FactionId.LizardCult)"
+                                      Mode="_mode" ModeChanged="SetMode"
+                                      IsCrusadeMoveMode="_lizardCrusadeMoveMode"
+                                      IsCrusadeMoveModeChanged="v => { _lizardCrusadeMoveMode = v; _selected = null; }"
+                                      OnPromptScoreGardens="PromptLizardScoreGardens"
+                                      OnPromptSacrifice="PromptLizardSacrifice"
+                                      OnOpenOutcastModal="() => _outcastModalClosedManually = false"
+                                      OnEndTurn="EndPhase" />
+                }
                 else
                 {
                     int? remActions = myState switch
@@ -412,6 +424,13 @@
                 <HundredsMoodModal Hundreds="Engine.State.Hundreds"
                                    CanControl="@Session.CanLocalPlayerControl(FactionId.LordOfTheHundreds)"
                                    OnConfirmMood="SelectMood" />
+            }
+
+            @* Màn hình chọn chất Outcast khởi đầu cho Thằn Lằn (Hình 5) *@
+            @if (ShowLizardOutcastPicker)
+            {
+                <LizardOutcastModal CanControl="@Session.CanLocalPlayerControl(FactionId.LizardCult)"
+                                    OnSelectSuit="SelectLizardInitialOutcast" />
             }
 
             @* Bảng chọn Contempt for Trade khi Chuột Đỏ chế tạo trang bị: đưa vào Hoard hoặc lấy VP *@
@@ -767,7 +786,9 @@
         CorvidRecruit,
         HundredsInciteMob,
         LizardBuildGarden,
-        LizardRecruit
+        LizardRecruit,
+        LizardScoreGardens,
+        LizardSacrifice
     }
 
     private sealed record PendingMovePrompt(
@@ -803,6 +824,8 @@
     private bool _showItemsModal;
     private bool _birdDecreeCollapsed;
     private bool _moodModalClosedManually;
+    private bool _outcastModalClosedManually;
+    private bool _lizardCrusadeMoveMode;
     private bool _choosingMayorCopy;
     private DuchyPopupKind _duchyPopup;
     private int _seenPriceOfFailureCount;
@@ -1271,6 +1294,60 @@
             };
         }
 
+        if (Engine.CurrentTurn == FactionId.LizardCult)
+        {
+            var lz = Engine.State.Lizard;
+            if (Engine.CurrentPhase == TurnPhase.Birdsong)
+            {
+                return _mode switch
+                {
+                    InteractionMode.Crusade when _selected is int crFrom &&
+                                                 Engine.Board.TryGet(crFrom, out var fc) &&
+                                                 fc.Warriors[FactionId.LizardCult] > 0
+                        => Engine.Board.NeighborsFor(crFrom, FactionId.LizardCult)
+                               .Where(n => Engine.Board.CanMove(FactionId.LizardCult, crFrom, n.Id, 1).Success &&
+                                           Engine.State.TurnOrder.Any(f => f != FactionId.LizardCult && n.HasAnyPiece(f)))
+                               .Select(n => n.Id),
+                    InteractionMode.Crusade => Engine.Board.Clearings
+                        .Where(c => c.Suit == lz.OutcastSuit && c.Warriors[FactionId.LizardCult] > 0 &&
+                                    (_lizardCrusadeMoveMode || Engine.State.TurnOrder.Any(f => f != FactionId.LizardCult && c.HasAnyPiece(f))))
+                        .Select(c => c.Id),
+                    InteractionMode.Convert => Engine.Board.Clearings
+                        .Where(c => c.Suit == lz.OutcastSuit && lz.WarriorSupply > 0 &&
+                                    Engine.State.TurnOrder.Any(f => f != FactionId.LizardCult && c.Warriors[f] > 0))
+                        .Select(c => c.Id),
+                    InteractionMode.Sanctify => Engine.Board.Clearings
+                        .Where(c => c.Suit == lz.OutcastSuit && lz.GardensPlaced[c.Suit] < 5 &&
+                                    Engine.State.TurnOrder.Any(f => f != FactionId.LizardCult && c.Buildings.Any(b => b.Owner == f)))
+                        .Select(c => c.Id),
+                    _ => Enumerable.Empty<int>()
+                };
+            }
+            if (Engine.CurrentPhase == TurnPhase.Daylight)
+            {
+                var handSuits = lz.Hand
+                    .Where(c => !lz.RevealedCardIds.Contains(c.Id) && c.Suit != Suit.Bird)
+                    .Select(c => c.Suit)
+                    .ToHashSet();
+                return _mode switch
+                {
+                    InteractionMode.Build => Engine.Board.Clearings
+                        .Where(c => handSuits.Contains(c.Suit) &&
+                                    lz.GardensPlaced[c.Suit] < 5 &&
+                                    c.FreeSlots > 0 &&
+                                    !c.HasToken(FactionId.MarquiseCat, TokenType.Keep) &&
+                                    Engine.Board.Rules(FactionId.LizardCult, c.Id))
+                        .Select(c => c.Id),
+                    InteractionMode.Recruit => Engine.Board.Clearings
+                        .Where(c => handSuits.Contains(c.Suit) &&
+                                    lz.WarriorSupply > 0 &&
+                                    !c.IsLockedBySnareFor(FactionId.LizardCult))
+                        .Select(c => c.Id),
+                    _ => Enumerable.Empty<int>()
+                };
+            }
+        }
+
         if ((_mode == InteractionMode.Move || _mode == InteractionMode.Crusade) && _selected is int from)
             return Engine.Board.NeighborsFor(from, Engine.CurrentTurn).Select(n => n.Id);
 
@@ -1635,6 +1712,20 @@
                     {
                         Session.Apply(new CrusadeAction(me, crusadeFrom, clearingId, 1, def));
                     }
+                }
+                break;
+
+            case InteractionMode.Crusade:
+                if (!_lizardCrusadeMoveMode)
+                {
+                    StartBattleAtClearing(me, clearingId, crusadeFromId: clearingId);
+                    _selected = null;
+                }
+                else
+                {
+                    _selected = clearingId;
+                    if (Engine.Board.TryGet(clearingId, out var cNode) && cNode.Warriors[me] > 0)
+                        _moveCount = cNode.Warriors[me];
                 }
                 break;
 
@@ -2029,6 +2120,16 @@
                 if (Session.Apply(new RecruitAction(FactionId.LizardCult, lrCid, card.Id)))
                     _activeHandCardId = null;
                 _selected = lrCid;
+                break;
+
+            case PendingCardPurpose.LizardScoreGardens:
+                if (Session.Apply(new ScoreGardensAction(FactionId.LizardCult, card.Id)))
+                    _activeHandCardId = null;
+                break;
+
+            case PendingCardPurpose.LizardSacrifice:
+                if (Session.Apply(new SacrificeAction(FactionId.LizardCult, card.Id)))
+                    _activeHandCardId = null;
                 break;
         }
     }
@@ -2586,6 +2687,11 @@
                 _birdDecreeCollapsed = false;
             if ((turnFactionChanged || phaseChanged) && Engine.CurrentTurn == FactionId.LordOfTheHundreds && Engine.CurrentPhase == TurnPhase.Birdsong)
                 _moodModalClosedManually = false;
+            if ((turnFactionChanged || phaseChanged) && Engine.CurrentTurn == FactionId.LizardCult && Engine.CurrentPhase == TurnPhase.Birdsong)
+            {
+                _outcastModalClosedManually = false;
+                _lizardCrusadeMoveMode = false;
+            }
             if ((turnFactionChanged || phaseChanged) && Engine.MatchPhase == MatchPhase.InProgress)
             {
                 string phaseSfx = Engine.CurrentPhase switch
@@ -2892,6 +2998,64 @@
         !_moodModalClosedManually &&
         Session.CanLocalPlayerControl(FactionId.LordOfTheHundreds);
 
+    private bool ShowLizardOutcastPicker =>
+        Engine is not null &&
+        Engine.MatchPhase == MatchPhase.InProgress &&
+        !Engine.State.IsGameOver &&
+        ActiveCombat is null &&
+        !ShowEyrieLeaderPicker &&
+        Engine.CurrentTurn == FactionId.LizardCult &&
+        Engine.CurrentPhase == TurnPhase.Birdsong &&
+        !Engine.State.Lizard.InitialOutcastChosen &&
+        !_outcastModalClosedManually &&
+        Session.CanLocalPlayerControl(FactionId.LizardCult);
+
+    private void SelectLizardInitialOutcast(Suit suit)
+    {
+        if (Session.Apply(new SelectInitialOutcastAction(FactionId.LizardCult, suit)))
+            _outcastModalClosedManually = true;
+    }
+
+    private void PromptLizardScoreGardens()
+    {
+        if (Engine is null) return;
+        var lz = Engine.State.Lizard;
+        var cards = lz.Hand
+            .Where(c => !lz.RevealedCardIds.Contains(c.Id) && c.Suit != Suit.Bird && !lz.ScoredSuitsThisTurn.Contains(c.Suit))
+            .ToList();
+        if (cards.Count == 0)
+        {
+            Session.Apply(new ScoreGardensAction(FactionId.LizardCult, _activeHandCardId ?? 0));
+            return;
+        }
+        _pendingCardChoice = new PendingCardChoicePrompt(
+            PendingCardPurpose.LizardScoreGardens,
+            "Score Gardens (Ghi điểm Vườn)",
+            "Chọn 1 lá bài trên tay (không phải Chim, chưa ghi điểm màu này trong lượt) để bỏ vào Lost Souls và ghi VP:",
+            cards,
+            ActionVerb: "Ghi điểm");
+    }
+
+    private void PromptLizardSacrifice()
+    {
+        if (Engine is null) return;
+        var lz = Engine.State.Lizard;
+        var birdCards = lz.Hand
+            .Where(c => !lz.RevealedCardIds.Contains(c.Id) && c.Suit == Suit.Bird)
+            .ToList();
+        if (birdCards.Count == 0)
+        {
+            Session.Apply(new SacrificeAction(FactionId.LizardCult, _activeHandCardId ?? 0));
+            return;
+        }
+        _pendingCardChoice = new PendingCardChoicePrompt(
+            PendingCardPurpose.LizardSacrifice,
+            "Sacrifice (Hiến tế bài Chim)",
+            "Chọn 1 lá bài Chim (Bird) trên tay để lật ngửa làm nghi lễ và đưa +1 quân thành Acolyte:",
+            birdCards,
+            ActionVerb: "Hiến tế");
+    }
+
     private void SelectEyrieLeader(EyrieLeader leader)
     {
         if (Session.Apply(new SelectEyrieLeaderAction(FactionId.EyrieDynasty, leader)))
@@ -3052,6 +3216,24 @@
                 return inciteSpots > 0
                     ? $"Hoàng hôn (Incite): Bấm vào ô đất sáng vàng có quân Chuột/Warlord để bỏ 1 lá bài khớp màu đặt Mob ({inciteSpots} ô hợp lệ), hoặc bấm ▶ để kết thúc lượt."
                     : "Hoàng hôn (Evening): Đã ghi điểm Oppress & rút bài — bấm nút lớn ▶ góc phải dưới để kết thúc lượt.";
+            }
+            if (Engine.CurrentTurn == FactionId.LizardCult)
+            {
+                if (Engine.CurrentPhase == TurnPhase.Birdsong)
+                {
+                    if (!Engine.State.Lizard.InitialOutcastChosen)
+                        return "🦎 Bình minh: Hãy chọn chất Outcast khởi đầu (Thỏ, Cáo hoặc Chuột).";
+                    if (_mode == InteractionMode.None)
+                        return $"🦎 Bình minh (Conspiracies — Outcast: {Engine.State.Lizard.OutcastSuit}{(Engine.State.Lizard.IsHatedOutcast ? " 🔥 HATED (-1 Acolyte)" : "")}): Dùng Acolytes để Crusade / Convert / Sanctify hoặc bấm ▶ sang Daylight.";
+                }
+                else if (Engine.CurrentPhase == TurnPhase.Daylight && _mode == InteractionMode.None)
+                {
+                    return "🦎 Ban ngày (Rituals): Chọn hành động Build Garden / Recruit / Score / Sacrifice ở khay bên phải, hoặc bấm ▶ sang Evening để Craft & Rút bài.";
+                }
+                else if (Engine.CurrentPhase == TurnPhase.Evening && !Engine.State.IsInCraftWindow)
+                {
+                    return "🦎 Hoàng hôn (Evening): Đã thu hồi bài lộ, Craft và Rút bài — bấm nút lớn ▶ góc phải dưới để kết thúc lượt.";
+                }
             }
             return _mode switch
             {

@@ -431,6 +431,17 @@ public class GameEngine
                     if (result.Success) AdvancePhase();
                 }
             }
+            else if (State.ManualPhaseFlow &&
+                     State.CurrentPhase == TurnPhase.Evening &&
+                     State.CurrentSubStep == TurnSubStep.CraftWindow &&
+                     CraftResolver.GetFactionCraftSchedule(State.CurrentTurn) == (TurnPhase.Evening, true))
+            {
+                State.CurrentSubStep = TurnSubStep.Main;
+                _factions[State.CurrentTurn].OnEvening(this);
+                CheckVictory();
+                PublishEvent(new PhaseChangedEvent(State.CurrentTurn, TurnPhase.Evening, State.RoundNumber));
+                result = ActionResult.Ok();
+            }
             else
             {
                 result = logic.TryEndPhase(this);
@@ -900,9 +911,21 @@ public class GameEngine
 
             case TurnPhase.Daylight:
                 State.CurrentPhase = TurnPhase.Evening;
-                State.CurrentSubStep = TurnSubStep.Main;
+                bool eveningCraftFirst = State.ManualPhaseFlow &&
+                                         CraftResolver.GetFactionCraftSchedule(State.CurrentTurn) == (TurnPhase.Evening, true);
+                State.CurrentSubStep = eveningCraftFirst ? TurnSubStep.CraftWindow : TurnSubStep.Main;
                 PublishEvent(new PhaseChangedEvent(State.CurrentTurn, TurnPhase.Evening, State.RoundNumber));
-                _factions[State.CurrentTurn].OnEvening(this);
+                if (!eveningCraftFirst)
+                {
+                    _factions[State.CurrentTurn].OnEvening(this);
+                }
+                else
+                {
+                    // Thu hồi bài đã lộ về tay trước bước Craft ở Evening
+                    if (State.CurrentTurn == FactionId.LizardCult)
+                        State.Lizard.RevealedCardIds.Clear();
+                    AddLog($"🛠 {State.CurrentTurn}: bước vào giai đoạn Chế tạo (Craft) bằng {CraftResolver.GetCraftPiecesLabel(State.CurrentTurn)}.");
+                }
                 // Khi chạy giao diện thật (ManualPhaseFlow = true), KHÔNG tự ý vứt bài cuối tay mà hỏi người chơi tự chọn lá muốn bỏ!
                 if (!State.ManualPhaseFlow)
                     EnforceHandLimit(State.CurrentTurn);

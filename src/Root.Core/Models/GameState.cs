@@ -9,7 +9,8 @@ public enum PublicRevealKind
     CardRevealed = 1,
     CardCrafted = 2,
     MinisterActivated = 3,
-    CardIncited = 4
+    CardIncited = 4,
+    LizardSacrifice = 5
 }
 
 public sealed record PublicRevealEntry(
@@ -281,6 +282,9 @@ public sealed class LizardState : FactionState
 
     /// <summary>Chất Kẻ Bị Ruồng Bỏ (Outcast) hiện tại của Tộc Thằn Lằn.</summary>
     public Suit OutcastSuit { get; set; } = Suit.Fox;
+
+    /// <summary>True sau khi người chơi chọn chất Outcast khởi đầu (Hình 5).</summary>
+    public bool InitialOutcastChosen { get; set; }
 
     /// <summary>True nếu Outcast hiện đang ở trạng thái Hated Outcast (giảm 1 Acolyte cho mọi Conspiracy).</summary>
     public bool IsHatedOutcast { get; set; }

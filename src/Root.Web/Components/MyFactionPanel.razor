@@ -400,6 +400,116 @@
             </div>
         </div>
     }
+    else if (State is LizardState lizard)
+    {
+        @* Khung góc trái dưới của Tộc Thằn Lằn (Hình 1, 6, 8):
+           - Ô Outcast nhô lên phía trên (+ ngọn lửa xanh-vàng khi Hated Outcast)
+           - Cột 1: Quân dự bị, Số bài trên tay, Số Acolytes
+           - Cột 2: Điểm Garden theo chất (Mouse, Rabbit, Fox)
+           - Cột 3: Lost Souls (kèm icon chất dẫn đầu) & Revealed Cards (mắt vàng) *@
+        Suit lostLeadSuit = new[] { Suit.Fox, Suit.Rabbit, Suit.Mouse }
+            .OrderByDescending(s => lizard.LostSouls.Count(c => c.Suit == s))
+            .First();
+        bool hasLostSouls = lizard.LostSouls.Any(c => c.Suit != Suit.Bird);
+
+        <div class="lizard-left-wrap @(IsTurn ? "is-turn" : "")">
+            @* Ô Outcast nhô lên trên khung (Hình 1 & 6) *@
+            <div class="lizard-outcast-top @(lizard.IsHatedOutcast ? "hated" : "")"
+                 title="@($"Outcast hiện tại: {lizard.OutcastSuit}{(lizard.IsHatedOutcast ? " (HATED OUTCAST — giảm 1 Acolyte cho mọi Conspiracy)" : "")}")">
+                @if (lizard.IsHatedOutcast)
+                {
+                    <div class="lot-hated-fire">
+                        <span class="lot-fire-fb">🔥</span>
+                        <img src="@FactionTheme.Lizard.OutcastHatedFire" alt="Hated"
+                             onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
+                    </div>
+                }
+                <div class="lot-frame" style="background-image:url('@FactionTheme.Lizard.OutcastFrame')">
+                    <SuitBadge Suit="lizard.OutcastSuit" Size="md" />
+                </div>
+            </div>
+
+            <div class="lizard-left-card @(IsTurn ? "is-turn" : "")"
+                 style="background-image:url('@FactionTheme.Lizard.LeftPanelBg')">
+                <button class="cat-left-portrait"
+                        title="Bấm để mở Bảng phe The Lizard Cult (Hình 3)"
+                        @onclick="OnOpenBoard">
+                    <img src="@FactionTheme.Lizard.Portrait" alt="Lizard Cult"
+                         onerror="@FactionTheme.PortraitOnError(FactionId.LizardCult)" />
+                    <span class="cat-vp-badge">@lizard.VictoryPoints</span>
+                </button>
+
+                @* Cột 1: Quân dự bị, Số bài trên tay, Số Acolytes *@
+                <div class="lizard-col-1">
+                    <div class="hsg-cell" title="Số quân Thằn Lằn còn trong kho dự bị: @lizard.WarriorSupply">
+                        <span class="cm-icon">
+                            <span class="cm-fb">🦎</span>
+                            <img src="@FactionTheme.Lizard.IconWarrior" alt="Warriors"
+                                 onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
+                        </span>
+                        <span class="cm-num">@lizard.WarriorSupply</span>
+                    </div>
+                    <div class="hsg-cell" title="Số lá bài trên tay: @lizard.Hand.Count">
+                        <span class="cm-icon">
+                            <span class="cm-fb">🃏</span>
+                            <img src="@FactionTheme.Lizard.IconHand" alt="Hand"
+                                 onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
+                        </span>
+                        <span class="cm-num">@lizard.Hand.Count</span>
+                    </div>
+                    <div class="hsg-cell" title="Số tín đồ Acolytes hiện có: @lizard.Acolytes">
+                        <span class="cm-icon">
+                            <span class="cm-fb">🙏</span>
+                            <img src="@FactionTheme.Lizard.IconAcolyte" alt="Acolytes"
+                                 onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
+                        </span>
+                        <span class="cm-num">@lizard.Acolytes</span>
+                    </div>
+                </div>
+
+                @* Cột 2: Điểm Garden theo chất (Mouse, Rabbit, Fox) *@
+                <div class="lizard-col-2">
+                    @foreach (var suit in new[] { Suit.Mouse, Suit.Rabbit, Suit.Fox })
+                    {
+                        int gPlaced = Math.Clamp(lizard.GardensPlaced[suit], 0, LizardState.MaxGardensPerSuit);
+                        int score = LizardCultLogic.GardenVictoryPoints[gPlaced];
+                        <div class="lizard-vp-row" title="@($"{suit}: {gPlaced}/5 Garden → Score Gardens nhận +{score} VP")">
+                            <SuitBadge Suit="suit" Size="xs" />
+                            <span class="lizard-vp-laurel">
+                                <img src="@FactionTheme.Common.LaurelVp" alt="" onerror="@FactionTheme.HideImgOnError" />
+                                <span>(@score)</span>
+                            </span>
+                        </div>
+                    }
+                </div>
+
+                @* Cột 3: Lost Souls (kèm icon chất dẫn đầu — Hình 8) & Revealed Cards (mắt vàng) *@
+                <div class="lizard-col-3">
+                    <div class="lizard-box-slot"
+                         style="background-image:url('@FactionTheme.Lizard.LostSoulsBg')"
+                         title="@($"Lost Souls: {lizard.LostSouls.Count} lá (chất dẫn đầu: {(hasLostSouls ? lostLeadSuit.ToString() : "Chưa có")})")">
+                        <span class="lbs-fb">💀@lizard.LostSouls.Count</span>
+                        <img class="lbs-bg-check" src="@FactionTheme.Lizard.LostSoulsBg" alt=""
+                             onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
+                        <span class="lbs-count">@lizard.LostSouls.Count</span>
+                        @if (hasLostSouls)
+                        {
+                            <span class="lbs-lead-suit"><SuitBadge Suit="lostLeadSuit" Size="xs" /></span>
+                        }
+                    </div>
+
+                    <div class="lizard-box-slot"
+                         style="background-image:url('@FactionTheme.Lizard.RevealedEyeBg')"
+                         title="@($"Revealed Cards: {lizard.RevealedCardIds.Count} lá bài đang lộ trong lượt (sẽ thu hồi về tay ở Evening)")">
+                        <span class="lbs-fb">👁@lizard.RevealedCardIds.Count</span>
+                        <img class="lbs-bg-check" src="@FactionTheme.Lizard.RevealedEyeBg" alt=""
+                             onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
+                        <span class="lbs-count">@lizard.RevealedCardIds.Count</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
     else
     {
         <div class="my-panel faction-@Faction @(IsTurn ? "is-turn" : "")"

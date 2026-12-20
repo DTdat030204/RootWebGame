@@ -7108,3 +7108,448 @@ html.has-banner-scroll-art .parchment-scroll-banner::after {
     overflow: hidden;
     text-overflow: ellipsis;
 }
+
+/* ======================================================================
+   TỘC THẰN LẰN (THE LIZARD CULT) — UI & MODALS
+   ====================================================================== */
+
+/* Khung góc trái màn hình (Hình 1, 6, 8) */
+.lizard-left-wrap {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-top: 46px;
+}
+
+.lizard-outcast-top {
+    position: absolute;
+    top: 2px;
+    left: 52%;
+    transform: translateX(-50%);
+    z-index: 4;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    pointer-events: none;
+}
+
+.lot-hated-fire {
+    position: absolute;
+    top: -28px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 44px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    z-index: 2;
+    filter: drop-shadow(0 0 6px rgba(173, 255, 47, .75));
+}
+
+.lot-hated-fire img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.lot-fire-fb {
+    font-size: 1.3rem;
+}
+
+.lot-frame {
+    position: relative;
+    width: 60px;
+    height: 54px;
+    background-color: #4f5e24;
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
+    border: 2px solid #2d3612;
+    border-radius: 5px;
+    display: grid;
+    place-items: center;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, .5);
+}
+
+.lizard-outcast-top.hated .lot-frame {
+    border-color: #c8ff3d;
+    box-shadow: 0 0 12px rgba(182, 255, 51, .65), 0 3px 10px rgba(0, 0, 0, .55);
+}
+
+.lizard-left-card {
+    position: relative;
+    display: flex;
+    align-items: stretch;
+    gap: 10px;
+    min-width: 318px;
+    padding: 8px 12px 8px 88px;
+    border-radius: 8px;
+    background-color: #798c35;
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
+    border: 2px solid #2c3513;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, .48);
+    color: #fffbe6;
+    cursor: pointer;
+    transition: transform .15s ease, box-shadow .15s ease;
+}
+
+.lizard-left-card.is-turn {
+    box-shadow: 0 0 0 2px #f2c14e, 0 8px 20px rgba(0, 0, 0, .55);
+}
+
+.lizard-left-card:hover {
+    transform: translateY(-1px);
+}
+
+.lizard-col-1,
+.lizard-col-2 {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 4px;
+    padding-right: 8px;
+    border-right: 2px solid rgba(35, 44, 14, .45);
+}
+
+.lizard-col-1 .mfp-stat,
+.lizard-vp-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 700;
+    font-size: .92rem;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, .75);
+}
+
+.lizard-vp-laurel {
+    position: relative;
+    width: 26px;
+    height: 22px;
+    display: grid;
+    place-items: center;
+    font-size: .78rem;
+    font-weight: 700;
+    color: #fff;
+}
+
+.lizard-vp-laurel img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    opacity: .85;
+}
+
+.lizard-vp-laurel > span {
+    position: relative;
+    z-index: 1;
+}
+
+.lizard-col-3 {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 5px;
+}
+
+.lizard-box-slot {
+    position: relative;
+    width: 44px;
+    height: 36px;
+    background-color: #d9c79c;
+    background-size: 100% 100%;
+    border: 2px solid #2c2415;
+    border-radius: 5px;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+}
+
+.lizard-box-slot > img {
+    width: 88%;
+    height: 88%;
+    object-fit: contain;
+}
+
+.lizard-box-slot > .sb-badge,
+.lizard-box-slot > .lzs-count {
+    position: absolute;
+    right: 1px;
+    bottom: 1px;
+    z-index: 2;
+}
+
+.lzs-count {
+    background: rgba(24, 28, 12, .85);
+    color: #fff3b0;
+    font-size: .68rem;
+    font-weight: 700;
+    padding: 0 4px;
+    border-radius: 3px;
+    line-height: 1.2;
+}
+
+/* Khay hành động góc phải dưới (Hình 2) */
+.lizard-tray-wrap .tray-stage {
+    position: relative;
+}
+
+.lizard-action-tray {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background-color: #7b8d38;
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
+    border: 2px solid #2d3614;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, .55);
+}
+
+.lizard-action-tray.locked {
+    opacity: .85;
+}
+
+.lizard-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 46px);
+    grid-template-rows: repeat(2, 46px);
+    gap: 6px;
+}
+
+.lizard-tray-divider {
+    width: 3px;
+    height: 92px;
+    background: linear-gradient(180deg, transparent, rgba(25, 32, 10, .72), transparent);
+    border-radius: 2px;
+    margin: 0 2px;
+}
+
+.lizard-slot {
+    position: relative;
+    width: 46px;
+    height: 46px;
+}
+
+.lz-cost-badge {
+    position: absolute;
+    right: -3px;
+    bottom: -3px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #889b3b;
+    border: 2px solid #1e240c;
+    color: #141907;
+    font-size: .74rem;
+    font-weight: 800;
+    display: grid;
+    place-items: center;
+    z-index: 3;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .5);
+}
+
+/* Modal chọn Outcast khởi đầu (Hình 5) */
+.lizard-outcast-modal {
+    position: relative;
+    width: min(620px, 92vw);
+    padding: 36px 26px 28px;
+    border-radius: 12px;
+    background-color: #778a34;
+    background-size: 100% 100%;
+    border: 3px solid #2b3412;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, .65);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+}
+
+.lom-suits-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 26px;
+    flex-wrap: wrap;
+}
+
+.lom-suit-btn {
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    transition: transform .15s ease, filter .15s ease;
+}
+
+.lom-suit-btn:hover:not(:disabled) {
+    transform: translateY(-4px) scale(1.06);
+    filter: drop-shadow(0 6px 14px rgba(255, 245, 160, .45));
+}
+
+.lom-suit-frame {
+    width: 118px;
+    height: 118px;
+    background-color: rgba(48, 58, 19, .65);
+    background-size: 100% 100%;
+    border: 3px dashed rgba(255, 255, 255, .75);
+    border-radius: 10px;
+    display: grid;
+    place-items: center;
+}
+
+/* Popup Sacrifice! (Hình 7) */
+.prs-sacrifice-stage {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    animation: prs-pop .32s cubic-bezier(.22, 1.2, .36, 1);
+}
+
+.prs-sacrifice-banner {
+    min-width: 260px;
+    padding: 8px 30px;
+    background-color: #f3e4bc;
+    background-size: 100% 100%;
+    border: 2px solid #2b2113;
+    border-radius: 6px;
+    text-align: center;
+    font-size: 1.45rem;
+    font-weight: 800;
+    color: #1d160c;
+    box-shadow: 0 5px 14px rgba(0, 0, 0, .45);
+}
+
+.prs-sacrifice-art {
+    position: relative;
+    width: 210px;
+    height: 210px;
+    display: grid;
+    place-items: center;
+}
+
+.prs-sacrifice-cloud {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: radial-gradient(circle, #c8ff4d 0%, #86d92b 58%, rgba(134, 217, 43, 0) 74%);
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center;
+    filter: drop-shadow(0 6px 18px rgba(140, 230, 40, .55));
+}
+
+.prs-sacrifice-acolyte {
+    position: relative;
+    z-index: 2;
+    width: 150px;
+    height: 150px;
+    object-fit: contain;
+    filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .45));
+}
+
+/* FactionBoardModal Lizard Cult (Hình 3) */
+.lizard-board-detail {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.lzb-traits-row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.lzb-trait {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    background: rgba(34, 42, 14, .32);
+    border: 1px solid rgba(255, 255, 255, .14);
+    border-radius: 8px;
+    padding: 8px 10px;
+}
+
+.lzb-trait-ico {
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    font-size: 1.25rem;
+}
+
+.lzb-trait-ico img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.lzb-trait-txt strong {
+    display: block;
+    font-size: .88rem;
+    color: #fff6c9;
+}
+
+.lzb-trait-txt p {
+    margin: 2px 0 0;
+    font-size: .75rem;
+    line-height: 1.3;
+    color: #e2e8c8;
+}
+
+.lzb-outcast-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 6px;
+}
+
+.lzb-outcast-box {
+    position: relative;
+    width: 54px;
+    height: 54px;
+    border-radius: 6px;
+    background: #2f351f;
+    border: 2px solid #1c2011;
+    display: grid;
+    place-items: center;
+    opacity: .6;
+}
+
+.lzb-outcast-box.active {
+    opacity: 1;
+    border-color: #fff7c2;
+    box-shadow: 0 0 0 2px rgba(255, 247, 194, .65);
+}
+
+.lzb-outcast-box.hated {
+    border-color: #c8ff3d;
+    box-shadow: 0 0 12px rgba(182, 255, 51, .75);
+}
+
+.lzb-hated-flame {
+    position: absolute;
+    top: -14px;
+    right: -8px;
+    font-size: 1rem;
+}
+
+.lzb-slot.current-cap {
+    outline: 2px solid #ffffff;
+    outline-offset: 1px;
+    box-shadow: 0 0 8px rgba(255, 255, 255, .6);
+}
+
+.lzb-slot.draw-col {
+    border-color: #f4d03f;
+    box-shadow: inset 0 0 0 1px rgba(244, 208, 63, .65);
+}
+

@@ -35,23 +35,46 @@ public sealed class LizardCultLogic : IFactionLogic
         UpdateOutcastFromLostSouls(engine, lizard);
         lizard.RevealedCardIds.Clear();
         lizard.ScoredSuitsThisTurn.Clear();
-        return true; // Chuyển sang Daylight để người chơi thực hiện Conspiracies & Hand Rituals.
+        return !engine.State.ManualPhaseFlow; // ManualPhaseFlow: dừng ở Birdsong để chọn Outcast đầu & Conspiracies.
     }
 
     public void OnDaylight(GameEngine engine) { }
 
     public ActionResult TryExecute(GameEngine engine, GameAction action)
     {
-        if (engine.State.CurrentPhase != TurnPhase.Daylight)
-            return ActionResult.Fail("Tộc Thằn Lằn chỉ thực hiện nghi thức trong pha Daylight.");
-
         var lizard = engine.State.Lizard;
+        var phase = engine.State.CurrentPhase;
+
+        if (phase == TurnPhase.Birdsong)
+        {
+            return action switch
+            {
+                SelectInitialOutcastAction init => SelectInitialOutcast(engine, lizard, init.OutcastSuit),
+                CrusadeAction c => Crusade(engine, lizard, c),
+                ConvertAction c => Convert(engine, lizard, c),
+                SanctifyAction s => Sanctify(engine, lizard, s),
+                _ => ActionResult.Fail("Birdsong của Tộc Thằn Lằn chỉ thực hiện Conspiracies (Crusade, Convert, Sanctify).")
+            };
+        }
+
+        if (phase == TurnPhase.Evening)
+        {
+            return action switch
+            {
+                CraftAction c => CraftResolver.TryCraft(engine, Id, c.CardId),
+                _ => ActionResult.Fail("Evening của Tộc Thằn Lằn chỉ thực hiện Chế tạo (Craft) bằng các Garden khớp Outcast.")
+            };
+        }
+
+        if (phase != TurnPhase.Daylight)
+            return ActionResult.Fail("Pha hiện tại không hợp lệ.");
+
         return action switch
         {
-            CraftAction c => CraftResolver.TryCraft(engine, Id, c.CardId),
-            CrusadeAction c => Crusade(engine, lizard, c),
-            ConvertAction c => Convert(engine, lizard, c),
-            SanctifyAction s => Sanctify(engine, lizard, s),
+            CraftAction c when !engine.State.ManualPhaseFlow => CraftResolver.TryCraft(engine, Id, c.CardId),
+            CrusadeAction c when !engine.State.ManualPhaseFlow => Crusade(engine, lizard, c),
+            ConvertAction c when !engine.State.ManualPhaseFlow => Convert(engine, lizard, c),
+            SanctifyAction s when !engine.State.ManualPhaseFlow => Sanctify(engine, lizard, s),
             BuildAction b => BuildGarden(engine, lizard, b),
             RecruitAction r => Recruit(engine, lizard, r),
             SacrificeAction s => Sacrifice(engine, lizard, s),
@@ -64,7 +87,34 @@ public sealed class LizardCultLogic : IFactionLogic
 
     public ActionResult TryEndPhase(GameEngine engine)
     {
-        engine.State.Lizard.RevealedCardIds.Clear();
+        var lizard = engine.State.Lizard;
+        if (engine.State.ManualPhaseFlow &&
+            engine.State.CurrentPhase == TurnPhase.Birdsong &&
+            !lizard.InitialOutcastChosen)
+        {
+            return ActionResult.Fail("Hãy chọn chất Outcast khởi đầu cho Tộc Thằn Lằn trước khi chuyển sang Daylight.");
+        }
+        if (engine.State.CurrentPhase == TurnPhase.Daylight)
+        {
+            lizard.RevealedCardIds.Clear();
+        }
+        return ActionResult.Ok();
+    }
+
+    private ActionResult SelectInitialOutcast(GameEngine engine, LizardState lizard, Suit suit)
+    {
+        if (lizard.InitialOutcastChosen)
+            return ActionResult.Fail("Đã chọn Outcast khởi đầu rồi.");
+        if (suit == Suit.Bird)
+            return ActionResult.Fail("Outcast chỉ có thể là Cáo (Fox), Thỏ (Rabbit) hoặc Chuột (Mouse).");
+
+        var prevSuit = lizard.OutcastSuit;
+        bool prevHated = lizard.IsHatedOutcast;
+        lizard.OutcastSuit = suit;
+        lizard.IsHatedOutcast = false;
+        lizard.InitialOutcastChosen = true;
+        engine.AddLog($"🦎 Tộc Thằn Lằn: chọn chất Outcast khởi đầu là {suit}.");
+        engine.PublishEvent(new OutcastChangedEvent(prevSuit, prevHated, suit, false));
         return ActionResult.Ok();
     }
 
@@ -324,7 +374,7 @@ public sealed class LizardCultLogic : IFactionLogic
         lizard.Acolytes++;
 
         engine.AddLog($"Tộc Thằn Lằn (Sacrifice): lộ {card.Name} hiến tế 1 chiến binh sang hộp Acolytes (tổng {lizard.Acolytes}).");
-        engine.PublishEvent(new PublicRevealEvent(engine.State.AnnouncePublicCard(Id, card, PublicRevealKind.CardRevealed, "Nghi thức Sacrifice (+1 Acolyte)")));
+        engine.PublishEvent(new PublicRevealEvent(engine.State.AnnouncePublicCard(Id, card, PublicRevealKind.LizardSacrifice, "Nghi thức Sacrifice (+1 Acolyte)")));
         engine.PublishEvent(new AcolytesGainedEvent(1, lizard.Acolytes, "Sacrifice"));
         engine.PublishEvent(new LizardRitualPerformedEvent("Sacrifice", null, 0, 0));
         return ActionResult.Ok();

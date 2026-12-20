@@ -396,7 +396,46 @@ public static class FactionTheme
     }
 
     // =========================================================================
-    // 6. TÀI NGUYÊN RIÊNG CỦA LOÀI CHUỘT (LORD OF THE HUNDREDS — wwwroot/models/hundreds/ui/)
+    // 6. TÀI NGUYÊN RIÊNG CỦA TỘC THẰN LẰN (LIZARD CULT — wwwroot/models/lizard/ui/)
+    // =========================================================================
+    public static class Lizard
+    {
+        // Hình 1 & 6 & 8: Khung góc trái dưới + Chân dung + Outcast + Lost Souls + Revealed Eye
+        public const string LeftPanelBg = "models/lizard/ui/left_panel_bg.png";
+        public const string Portrait = "models/lizard/ui/lizard_portrait.png";
+        public const string IconWarrior = "models/lizard/ui/icon_warrior.png";
+        public const string IconHand = "models/lizard/ui/icon_hand.png";
+        public const string IconAcolyte = "models/lizard/ui/icon_acolyte.png";
+        public const string OutcastFrame = "models/lizard/ui/outcast_frame.png";
+        public const string OutcastHatedFire = "models/lizard/ui/outcast_hated_fire.png";
+        public const string LostSoulsBg = "models/lizard/ui/lost_souls_bg.png";
+        public const string RevealedEyeBg = "models/lizard/ui/revealed_eye_bg.png";
+
+        // Hình 2: Khay hành động góc phải dưới (8 ô + 1 ô lớn)
+        public const string ActionTrayBg = "models/lizard/ui/action_tray_bg.png";
+        public const string ActCrusadeBattle = "models/lizard/ui/act_crusade_battle.png";
+        public const string ActCrusadeMove = "models/lizard/ui/act_crusade_move.png";
+        public const string ActConvert = "models/lizard/ui/act_convert.png";
+        public const string ActSanctify = "models/lizard/ui/act_sanctify.png";
+        public const string ActBuild = "models/lizard/ui/act_build.png";
+        public const string ActRecruit = "models/lizard/ui/act_recruit.png";
+        public const string ActScore = "models/lizard/ui/act_score.png";
+        public const string ActSacrifice = "models/lizard/ui/act_sacrifice.png";
+
+        // Hình 3: Bảng chơi chính The Lizard Cult
+        public const string BoardBg = "models/lizard/ui/board_bg.png";
+        public const string TraitRevenge = "models/lizard/ui/trait_revenge.png";
+        public const string TraitHatred = "models/lizard/ui/trait_hatred.png";
+        public const string TraitPilgrims = "models/lizard/ui/trait_pilgrims.png";
+
+        // Hình 5 & 7: Bảng chọn Outcast khởi đầu & Hiệu ứng Sacrifice!
+        public const string OutcastSelectBg = "models/lizard/ui/outcast_select_bg.png";
+        public const string SacrificeAcolyte = "models/lizard/ui/sacrifice_acolyte.png";
+        public const string SacrificeCloud = "models/lizard/ui/sacrifice_cloud.png";
+    }
+
+    // =========================================================================
+    // 7. TÀI NGUYÊN RIÊNG CỦA LOÀI CHUỘT (LORD OF THE HUNDREDS — wwwroot/models/hundreds/ui/)
     // =========================================================================
     public static class Hundreds
     {
@@ -486,6 +525,9 @@ public static class FactionTheme
         FactionId.UndergroundDuchy => Duchy.Portrait,
         FactionId.LordOfTheHundreds => Hundreds.MoodPortraitUrl(MoodType.Stubborn),
         FactionId.CorvidConspiracy => Corvid.Portrait,
+        FactionId.LizardCult => Lizard.Portrait,
+        FactionId.WoodlandAlliance => "models/alliance/ui/alliance_portrait.png",
+        FactionId.KeepersInIron => "models/keepers/ui/keepers_portrait.png",
         _ => $"models/{Folder(f)}/ui/portrait.png"
     };
 

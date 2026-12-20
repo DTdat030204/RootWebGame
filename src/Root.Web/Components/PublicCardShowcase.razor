@@ -41,7 +41,25 @@
             </div>
         }
 
-        @if (entry.Kind == PublicRevealKind.MinisterActivated && entry.Minister is MinisterId minId)
+        @if (entry.Kind == PublicRevealKind.LizardSacrifice)
+        {
+            @* Hình 7: Băng cuộn "Sacrifice!" + Đám mây khói xanh + Acolyte đội mũ trùm *@
+            <div class="prs-sacrifice-stage">
+                <div class="prs-sacrifice-banner"
+                     style="background-image:url('@FactionTheme.Common.BannerScrollBg')">
+                    <span>Sacrifice!</span>
+                </div>
+                <div class="prs-sacrifice-art">
+                    <div class="prs-sacrifice-cloud"
+                         style="background-image:url('@FactionTheme.Lizard.SacrificeCloud')"></div>
+                    <img class="prs-sacrifice-acolyte"
+                         src="@FactionTheme.Lizard.SacrificeAcolyte"
+                         alt="Sacrifice Acolyte"
+                         onerror="@($"if(!this.dataset.triedIc){{this.dataset.triedIc='1';this.src='{FactionTheme.Lizard.IconAcolyte}';}}else{{this.style.display='none';}}")" />
+                </div>
+            </div>
+        }
+        else if (entry.Kind == PublicRevealKind.MinisterActivated && entry.Minister is MinisterId minId)
         {
             var info = MinisterCatalog.Get(minId);
             @* Hình 10: Lá bài Bộ trưởng của Chuột Chũi (9 link minister_card_<MinisterId>.png) *@

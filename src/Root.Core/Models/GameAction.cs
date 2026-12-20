@@ -33,6 +33,7 @@ namespace Root.Core.Models;
 [JsonDerivedType(typeof(SanctifyAction), "sanctify")]
 [JsonDerivedType(typeof(SacrificeAction), "sacrifice")]
 [JsonDerivedType(typeof(ScoreGardensAction), "scoreGardens")]
+[JsonDerivedType(typeof(SelectInitialOutcastAction), "selectInitialOutcast")]
 [JsonDerivedType(typeof(RevoltAction), "revolt")]
 [JsonDerivedType(typeof(SpreadSympathyAction), "spreadSympathy")]
 [JsonDerivedType(typeof(MobilizeAction), "mobilize")]
@@ -219,6 +220,8 @@ public sealed record SanctifyAction(
 public sealed record SacrificeAction(FactionId Faction, int CardId) : GameAction(Faction);
 
 public sealed record ScoreGardensAction(FactionId Faction, int CardId) : GameAction(Faction);
+
+public sealed record SelectInitialOutcastAction(FactionId Faction, Suit OutcastSuit) : GameAction(Faction);
 
 // --- Woodland Alliance Actions ---
 

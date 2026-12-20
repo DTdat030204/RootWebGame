@@ -1,0 +1,213 @@
+@* Khung hành động góc phải dưới của Tộc Thằn Lằn (Hình 2):
+   - Bên trái vạch kẻ dọc: 4 ô Âm mưu Birdsong (Crusade Battle, Crusade Move+Battle, Convert, Sanctify) kèm huy hiệu số Acolytes cần dùng (2/3 hoặc 1/2 khi Hated)
+   - Bên phải vạch kẻ dọc: 4 ô Nghi lễ Daylight (Build Garden, Score Gardens, Recruit, Sacrifice)
+   - Ô vuông lớn bên phải: Hủy hành động (X) hoặc Chuyển pha / Kết thúc lượt (▶)
+   - Mặt trời / Trăng xoay tròn đằng sau khung *@
+<div class="cat-tray-wrap lizard-tray-wrap">
+    <div class="tray-stage">
+        <PhaseSunBehind CurrentPhase="Engine.CurrentPhase" />
+
+        <div class="lizard-action-tray @(!CanAdvance ? "locked" : "")"
+             style="background-image:url('@FactionTheme.Lizard.ActionTrayBg')">
+
+            @* Nhóm trái 2x2: Birdsong Conspiracies *@
+            <div class="lizard-grid left">
+                @* Crusade (Đánh tại chỗ ở ô Outcast) *@
+                <button type="button"
+                        class="cat-act-slot lizard-slot @(Mode == InteractionMode.Crusade && !IsCrusadeMoveMode ? "active" : "")"
+                        disabled="@(!CanConspiracy(2))"
+                        title="@($"Crusade (Tại chỗ · Tốn {Cost(2)} Acolytes): Tấn công địch ngay tại bãi Outcast ({Lizard.OutcastSuit}).")"
+                        @onclick="() => ToggleCrusade(moveMode: false)">
+                    <span class="cas-fb">⚔</span>
+                    <img src="@FactionTheme.Lizard.ActCrusadeBattle" alt="Crusade Battle"
+                         onload="@FactionTheme.HideFallbackOnLoad"
+                         onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.Common.ActBattle)" />
+                    <span class="lz-cost-badge">@Cost(2)</span>
+                </button>
+
+                @* Convert (Đổi 1 lính địch -> 1 Thằn Lằn ở ô Outcast) *@
+                <button type="button"
+                        class="cat-act-slot lizard-slot @(Mode == InteractionMode.Convert ? "active" : "")"
+                        disabled="@(!CanConspiracy(2))"
+                        title="@($"Convert (Tốn {Cost(2)} Acolytes): Thay 1 lính địch tại bãi Outcast ({Lizard.OutcastSuit}) bằng 1 quân Thằn Lằn.")"
+                        @onclick="() => ToggleMode(InteractionMode.Convert)">
+                    <span class="cas-fb">🦎</span>
+                    <img src="@FactionTheme.Lizard.ActConvert" alt="Convert"
+                         onload="@FactionTheme.HideFallbackOnLoad"
+                         onerror="@FactionTheme.HideImgOnError" />
+                    <span class="lz-cost-badge">@Cost(2)</span>
+                </button>
+
+                @* Crusade (Di chuyển quân từ ô Outcast + Tấn công) *@
+                <button type="button"
+                        class="cat-act-slot lizard-slot @(Mode == InteractionMode.Crusade && IsCrusadeMoveMode ? "active" : "")"
+                        disabled="@(!CanConspiracy(2))"
+                        title="@($"Crusade (Hành quân + Đánh · Tốn {Cost(2)} Acolytes): Di chuyển quân từ bãi Outcast ({Lizard.OutcastSuit}) sang bãi kề và tùy chọn giao tranh.")"
+                        @onclick="() => ToggleCrusade(moveMode: true)">
+                    <span class="cas-fb">🥾</span>
+                    <img src="@FactionTheme.Lizard.ActCrusadeMove" alt="Crusade Move"
+                         onload="@FactionTheme.HideFallbackOnLoad"
+                         onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.Common.ActMove)" />
+                    <span class="lz-cost-badge">@Cost(2)</span>
+                </button>
+
+                @* Sanctify (Thay 1 công trình địch tại ô Outcast bằng Garden) *@
+                <button type="button"
+                        class="cat-act-slot lizard-slot @(Mode == InteractionMode.Sanctify ? "active" : "")"
+                        disabled="@(!CanConspiracy(3))"
+                        title="@($"Sanctify (Tốn {Cost(3)} Acolytes): Phá 1 công trình địch tại bãi Outcast ({Lizard.OutcastSuit}) và thay bằng 1 Garden.")"
+                        @onclick="() => ToggleMode(InteractionMode.Sanctify)">
+                    <span class="cas-fb">⛩</span>
+                    <img src="@FactionTheme.Lizard.ActSanctify" alt="Sanctify"
+                         onload="@FactionTheme.HideFallbackOnLoad"
+                         onerror="@FactionTheme.HideImgOnError" />
+                    <span class="lz-cost-badge">@Cost(3)</span>
+                </button>
+            </div>
+
+            <div class="lizard-tray-divider"></div>
+
+            @* Nhóm phải 2x2: Daylight Rituals *@
+            <div class="lizard-grid right">
+                @* Build Garden *@
+                <button type="button"
+                        class="cat-act-slot lizard-slot @(Mode == InteractionMode.Build ? "active" : "")"
+                        disabled="@(!CanRitual)"
+                        title="Build Garden (Daylight): Lộ 1 lá bài đúng chất để dựng 1 Garden tại bãi bạn kiểm soát."
+                        @onclick="() => ToggleMode(InteractionMode.Build)">
+                    <span class="cas-fb">🌿</span>
+                    <img src="@FactionTheme.Lizard.ActBuild" alt="Build Garden"
+                         onload="@FactionTheme.HideFallbackOnLoad"
+                         onerror="@FactionTheme.HideImgOnError" />
+                </button>
+
+                @* Score Gardens *@
+                <button type="button"
+                        class="cat-act-slot lizard-slot"
+                        disabled="@(!CanScoreGardens)"
+                        title="Score Gardens (Daylight): Bỏ 1 lá bài (vào Lost Souls) để ghi +2..+4 VP theo số Garden cùng chất (mỗi chất 1 lần/lượt)."
+                        @onclick="OnPromptScoreGardens">
+                    <span class="cas-fb">🏆</span>
+                    <img src="@FactionTheme.Lizard.ActScore" alt="Score Gardens"
+                         onload="@FactionTheme.HideFallbackOnLoad"
+                         onerror="@FactionTheme.HideImgOnError" />
+                </button>
+
+                @* Recruit *@
+                <button type="button"
+                        class="cat-act-slot lizard-slot @(Mode == InteractionMode.Recruit ? "active" : "")"
+                        disabled="@(!CanRitual || Lizard.WarriorSupply <= 0)"
+                        title="Recruit (Daylight): Lộ 1 lá bài đúng chất để tuyển +1 quân tại bãi khớp chất."
+                        @onclick="() => ToggleMode(InteractionMode.Recruit)">
+                    <span class="cas-fb">🪖</span>
+                    <img src="@FactionTheme.Lizard.ActRecruit" alt="Recruit"
+                         onload="@FactionTheme.HideFallbackOnLoad"
+                         onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.Lizard.IconWarrior)" />
+                </button>
+
+                @* Sacrifice (Lộ bài Chim -> +1 Acolyte) *@
+                <button type="button"
+                        class="cat-act-slot lizard-slot"
+                        disabled="@(!CanSacrifice)"
+                        title="Sacrifice (Daylight): Lộ 1 lá bài Chim (Bird) để đưa 1 quân từ kho sang hộp Acolytes."
+                        @onclick="OnPromptSacrifice">
+                    <span class="cas-fb">🙏</span>
+                    <img src="@FactionTheme.Lizard.ActSacrifice" alt="Sacrifice"
+                         onload="@FactionTheme.HideFallbackOnLoad"
+                         onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.Lizard.IconAcolyte)" />
+                </button>
+            </div>
+
+            @* Ô vuông lớn bên phải: Hủy hành động (X) hoặc Chuyển pha / Kết thúc lượt *@
+            <button type="button"
+                    class="cat-big-slot @(IsCancelState ? "cancel-mode" : "end-mode")"
+                    disabled="@(!CanAdvance)"
+                    title="@(IsCancelState ? "Hủy hành động đang chọn" : Engine.GetAdvanceButtonTooltip())"
+                    @onclick="OnBigSlotClicked">
+                <PhaseAdvanceSlotContent IsCancel="IsCancelState"
+                                         CurrentPhase="Engine.CurrentPhase"
+                                         VisualOverride="Engine.GetAdvanceButtonVisual()" />
+            </button>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public GameEngine Engine { get; set; } = default!;
+    [Parameter] public bool CanControl { get; set; } = true;
+    [Parameter] public InteractionMode Mode { get; set; }
+    [Parameter] public EventCallback<InteractionMode> ModeChanged { get; set; }
+    [Parameter] public bool IsCrusadeMoveMode { get; set; }
+    [Parameter] public EventCallback<bool> IsCrusadeMoveModeChanged { get; set; }
+    [Parameter] public EventCallback OnPromptScoreGardens { get; set; }
+    [Parameter] public EventCallback OnPromptSacrifice { get; set; }
+    [Parameter] public EventCallback OnOpenOutcastModal { get; set; }
+    [Parameter] public EventCallback OnEndTurn { get; set; }
+
+    private LizardState Lizard => Engine.State.Lizard;
+
+    private bool CanAdvance =>
+        CanControl &&
+        Engine.MatchPhase == MatchPhase.InProgress &&
+        Engine.CurrentTurn == FactionId.LizardCult &&
+        !Engine.State.IsGameOver;
+
+    private bool CanBirdsong =>
+        CanAdvance &&
+        Engine.CurrentPhase == TurnPhase.Birdsong &&
+        Lizard.InitialOutcastChosen;
+
+    private bool CanRitual =>
+        CanAdvance &&
+        Engine.CurrentPhase == TurnPhase.Daylight &&
+        Lizard.Hand.Any(c => !Lizard.RevealedCardIds.Contains(c.Id));
+
+    private bool CanScoreGardens =>
+        CanRitual &&
+        Lizard.Hand.Any(c =>
+            !Lizard.RevealedCardIds.Contains(c.Id) &&
+            c.Suit != Suit.Bird &&
+            !Lizard.ScoredSuitsThisTurn.Contains(c.Suit));
+
+    private bool CanSacrifice =>
+        CanRitual &&
+        Lizard.WarriorSupply > 0 &&
+        Lizard.Hand.Any(c => !Lizard.RevealedCardIds.Contains(c.Id) && c.Suit == Suit.Bird);
+
+    private int Cost(int baseCost) => LizardCultLogic.GetConspiracyCost(Lizard, baseCost);
+
+    private bool CanConspiracy(int baseCost) =>
+        CanBirdsong && Lizard.Acolytes >= Cost(baseCost);
+
+    private bool IsCancelState => Mode != InteractionMode.None;
+
+    private Task ToggleMode(InteractionMode target) =>
+        ModeChanged.InvokeAsync(Mode == target ? InteractionMode.None : target);
+
+    private async Task ToggleCrusade(bool moveMode)
+    {
+        if (Mode == InteractionMode.Crusade && IsCrusadeMoveMode == moveMode)
+        {
+            await ModeChanged.InvokeAsync(InteractionMode.None);
+            return;
+        }
+        await IsCrusadeMoveModeChanged.InvokeAsync(moveMode);
+        await ModeChanged.InvokeAsync(InteractionMode.Crusade);
+    }
+
+    private async Task OnBigSlotClicked()
+    {
+        if (!CanAdvance) return;
+        if (IsCancelState)
+        {
+            await ModeChanged.InvokeAsync(InteractionMode.None);
+            return;
+        }
+        if (Engine.CurrentPhase == TurnPhase.Birdsong && !Lizard.InitialOutcastChosen)
+        {
+            await OnOpenOutcastModal.InvokeAsync();
+            return;
+        }
+        await OnEndTurn.InvokeAsync();
+    }
+}

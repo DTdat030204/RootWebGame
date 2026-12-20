@@ -1,0 +1,59 @@
+@* Màn hình chọn chất Outcast khởi đầu cho Tộc Thằn Lằn (Hình 5):
+   - Dải băng tiêu đề "Choose an initial suit for the Outcast."
+   - 3 ô chất bài Thỏ (Rabbit), Cáo (Fox), Chuột (Mouse) kèm nút thu nhỏ ngó bàn cờ *@
+@if (_peekingBoard)
+{
+    <div class="corvid-peek-bar">
+        <span>🦎 Đang tạm ẩn bảng <b>Chọn Outcast</b> để quan sát bản đồ</span>
+        <button type="button" class="btn tiny primary" @onclick="() => _peekingBoard = false">
+            Mở lại Chọn Outcast
+        </button>
+    </div>
+}
+else
+{
+    <div class="board-modal-backdrop">
+        <section class="lizard-outcast-modal"
+                 style="background-image:url('@FactionTheme.Lizard.OutcastSelectBg')"
+                 @onclick:stopPropagation="true">
+            <header class="hlm-banner"
+                    style="background-image:url('@FactionTheme.Common.BannerScrollBg')">
+                <h3>Choose an initial suit for the Outcast.</h3>
+            </header>
+
+            <div class="lom-suits-row">
+                @foreach (var suit in new[] { Suit.Rabbit, Suit.Fox, Suit.Mouse })
+                {
+                    var s = suit;
+                    <button type="button"
+                            class="lom-suit-btn suit-@s.ToString().ToLowerInvariant()"
+                            disabled="@(!CanControl)"
+                            title="@($"Chọn {s} làm Outcast khởi đầu")"
+                            @onclick="() => OnSelectSuit.InvokeAsync(s)">
+                        <div class="lom-suit-frame"
+                             style="background-image:url('@FactionTheme.Lizard.OutcastFrame')">
+                            <SuitBadge Suit="s" Size="lg" />
+                        </div>
+                    </button>
+                }
+            </div>
+
+            <button type="button"
+                    class="hmm-peek-btn"
+                    title="Tạm ẩn bảng để quan sát bản đồ"
+                    @onclick="() => _peekingBoard = true">
+                <span>🗺</span>
+                <img src="@FactionTheme.Common.ModalPeekBtn" alt="Peek Map"
+                     onload="@FactionTheme.HideFallbackOnLoad"
+                     onerror="@FactionTheme.HideImgOnError" />
+            </button>
+        </section>
+    </div>
+}
+
+@code {
+    [Parameter] public bool CanControl { get; set; } = true;
+    [Parameter] public EventCallback<Suit> OnSelectSuit { get; set; }
+
+    private bool _peekingBoard;
+}
