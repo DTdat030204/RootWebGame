@@ -84,14 +84,15 @@ const BUILDING_ICONS = {
 };
 
 // Cấu hình thư mục & tiền tố ảnh meeple 2D theo từng phe trong wwwroot/models/<folder>/.
+// Chỉnh giá trị `height` bên dưới để tăng/giảm kích thước meeple các quân trên bàn cờ 3D.
 const MEEPLE_IMAGE_CONFIG = {
-    MarquiseCat: { folder: 'cat', prefix: 'Cat_meeple', maxVariants: 6, height: 0.66, sideColor: 0xb0622f },
-    EyrieDynasty: { folder: 'bird', prefix: 'Eyrie_meeple', maxVariants: 6, height: 0.68, sideColor: 0x1e3f78 },
-    UndergroundDuchy: { folder: 'duchy', prefix: 'Duchy_meeple', maxVariants: 6, height: 0.65, sideColor: 0xb8956c },
-    LordOfTheHundreds: { folder: 'hundreds', prefix: 'Hundreds_meeple', maxVariants: 6, height: 0.65, sideColor: 0x9e1f24 },
-    Warlord: { folder: 'hundreds', prefix: 'Warlord_meeple', maxVariants: 3, height: 0.86, sideColor: 0x9e1f24 },
-    CorvidConspiracy: { folder: 'corvid', prefix: 'Corvid_meeple', maxVariants: 6, height: 0.64, sideColor: 0x563680 },
-    LizardCult: { folder: 'lizard', prefix: 'Lizard_meeple', maxVariants: 6, height: 0.64, sideColor: 0x82b078 }
+    MarquiseCat: { folder: 'cat', prefix: 'Cat_meeple', maxVariants: 6, height: 0.54, sideColor: 0xb0622f },
+    EyrieDynasty: { folder: 'bird', prefix: 'Eyrie_meeple', maxVariants: 6, height: 0.55, sideColor: 0x1e3f78 },
+    UndergroundDuchy: { folder: 'duchy', prefix: 'Duchy_meeple', maxVariants: 6, height: 0.53, sideColor: 0xb8956c },
+    LordOfTheHundreds: { folder: 'hundreds', prefix: 'Hundreds_meeple', maxVariants: 6, height: 0.53, sideColor: 0x9e1f24 },
+    Warlord: { folder: 'hundreds', prefix: 'Warlord_meeple', maxVariants: 3, height: 0.72, sideColor: 0x9e1f24 },
+    CorvidConspiracy: { folder: 'corvid', prefix: 'Corvid_meeple', maxVariants: 6, height: 0.52, sideColor: 0x563680 },
+    LizardCult: { folder: 'lizard', prefix: 'Lizard_meeple', maxVariants: 6, height: 0.52, sideColor: 0x82b078 }
 };
 
 const BUILDING_IMAGE_CONFIG = {
@@ -309,14 +310,29 @@ export async function initBoard(host, map, dotnetRef) {
         disposers: []
     };
 
-    buildBoard(map);
-    await Promise.all([
+    // 1. Dựng ngay phần bản đồ cơ bản (nền, sông, đường, bãi đất, cây, đèn) để hiển thị tức thì
+    const boardAssets = buildBoard(map);
+
+    // 2. Tải ngầm chim/thỏ/cá và các asset nặng (meeple PNG, công trình, GLB, UI) ở nền, xong sẽ tự cập nhật lại bàn cờ
+    const localCtx = ctx;
+    const wildlifeTimer = setTimeout(() => {
+        if (ctx === localCtx && boardAssets) {
+            buildWoodlandWildlife(localCtx.scene, boardAssets.positions, map, boardAssets.riverData, boardAssets.plantedTreeSpots);
+        }
+    }, 180);
+    ctx.disposers.push(() => clearTimeout(wildlifeTimer));
+
+    Promise.all([
         loadImageMeepleTemplates(),
         loadBuildingAndTokenTemplates(),
         loadMapUiTextures(),
         loadPlot2dImages(),
         tryLoadGlbModels()
-    ]);
+    ]).then(() => {
+        if (ctx === localCtx && localCtx.lastSnapshot) {
+            updateState(localCtx.lastSnapshot);
+        }
+    });
 
     const ro = new ResizeObserver(() => resize());
     ro.observe(host);
@@ -1048,8 +1064,8 @@ function buildBoard(map) {
     // 7. Hiệu ứng khí quyển 3 buổi: Sương sớm & tia nắng Bình minh (Birdsong) + Đèn lửa trại & Đom đóm Ban đêm (Evening)
     buildPhaseAtmosphereProps(scene, riverPoints);
 
-    // 8. Hệ sinh thái rừng sống động: Cá nhỏ bơi theo dòng sông, Chim nhỏ đập cánh bay quanh ngọn cây & Thỏ rừng nhảy trên đồng cỏ
-    buildWoodlandWildlife(scene, positions, map, riverData, plantedTreeSpots);
+    // Trả về dữ liệu để initBoard gọi buildWoodlandWildlife (chim/thỏ/cá) ở nhịp sau cho nhẹ lúc mới vào map
+    return { positions, riverData, plantedTreeSpots };
 }
 
 function makeRiverFlowTexture() {
@@ -2347,13 +2363,16 @@ function placePieces(c, cs) {
 function addWarriors(c, count, faction, xOffset, zOffset, baseY) {
     if (!count) return;
     const clearingId = c.mesh?.userData?.clearingId ?? 0;
-    const shown = Math.min(count, 4);
+    const shown = Math.min(count, 3);
+    const triOffsets = shown === 1
+        ? [[0, 0]]
+        : shown === 2
+            ? [[-0.19, 0], [0.19, 0]]
+            : [[-0.20, -0.13], [0.20, -0.13], [0.0, 0.16]];
     for (let i = 0; i < shown; i++) {
         const m = makeWarrior(faction, i, clearingId);
         m.userData.hoverLabel = `Quân ${faction} (×${count})`;
-        const col = i % 2, row = Math.floor(i / 2);
-        const spreadX = shown === 1 ? 0 : (col - 0.5) * 0.38;
-        const spreadZ = shown <= 2 ? 0 : (row - 0.5) * 0.34;
+        const [spreadX, spreadZ] = triOffsets[i];
         m.position.copy(c.pos).add(new THREE.Vector3(
             xOffset + spreadX,
             baseY,
@@ -2362,7 +2381,7 @@ function addWarriors(c, count, faction, xOffset, zOffset, baseY) {
         c.pieces.add(m);
     }
     const label = makeLabel(`×${count}`, FACTION_COLORS[faction], 0.78);
-    label.position.copy(c.pos).add(new THREE.Vector3(xOffset, baseY + 1.02, zOffset));
+    label.position.copy(c.pos).add(new THREE.Vector3(xOffset, baseY + 0.92, zOffset));
     c.pieces.add(label);
 }
 

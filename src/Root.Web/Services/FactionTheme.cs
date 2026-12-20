@@ -140,7 +140,7 @@ public static class FactionTheme
     public static class Bird
     {
         public const string LeftPanelBg = "models/bird/ui/left_panel_bg.png";
-        public const string Portrait = "models/bird/ui/bird_portrait.png";
+        public const string Portrait = "models/bird/ui/leader_charismatic.png";
         public const string IconWarrior = "models/bird/ui/icon_warrior.png";
         public const string ScoreTileBg = "models/bird/ui/score_tile_bg.png";
 
