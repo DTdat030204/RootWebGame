@@ -18,11 +18,11 @@
                         disabled="@(!CanConspiracy(2))"
                         title="@($"Crusade (Tại chỗ · Tốn {Cost(2)} Acolytes): Tấn công địch ngay tại bãi Outcast ({Lizard.OutcastSuit}).")"
                         @onclick="() => ToggleCrusade(moveMode: false)">
-                    <span class="cas-fb">⚔</span>
-                    <img src="@FactionTheme.Lizard.ActCrusadeBattle" alt="Crusade Battle"
+                    <span class="cas-fb">⚔<span class="lz-cost-badge">@Cost(2)</span></span>
+                    <img src="@FactionTheme.Lizard.ConspiracyIconUrl(FactionTheme.Lizard.ActCrusadeBattle, FactionTheme.Lizard.ActCrusadeBattleHated, Lizard.IsHatedOutcast)"
+                         alt="Crusade Battle"
                          onload="@FactionTheme.HideFallbackOnLoad"
                          onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.Common.ActBattle)" />
-                    <span class="lz-cost-badge">@Cost(2)</span>
                 </button>
 
                 @* Convert (Đổi 1 lính địch -> 1 Thằn Lằn ở ô Outcast) *@
@@ -31,11 +31,11 @@
                         disabled="@(!CanConspiracy(2))"
                         title="@($"Convert (Tốn {Cost(2)} Acolytes): Thay 1 lính địch tại bãi Outcast ({Lizard.OutcastSuit}) bằng 1 quân Thằn Lằn.")"
                         @onclick="() => ToggleMode(InteractionMode.Convert)">
-                    <span class="cas-fb">🦎</span>
-                    <img src="@FactionTheme.Lizard.ActConvert" alt="Convert"
+                    <span class="cas-fb">🦎<span class="lz-cost-badge">@Cost(2)</span></span>
+                    <img src="@FactionTheme.Lizard.ConspiracyIconUrl(FactionTheme.Lizard.ActConvert, FactionTheme.Lizard.ActConvertHated, Lizard.IsHatedOutcast)"
+                         alt="Convert"
                          onload="@FactionTheme.HideFallbackOnLoad"
                          onerror="@FactionTheme.HideImgOnError" />
-                    <span class="lz-cost-badge">@Cost(2)</span>
                 </button>
 
                 @* Crusade (Di chuyển quân từ ô Outcast + Tấn công) *@
@@ -44,11 +44,11 @@
                         disabled="@(!CanConspiracy(2))"
                         title="@($"Crusade (Hành quân + Đánh · Tốn {Cost(2)} Acolytes): Di chuyển quân từ bãi Outcast ({Lizard.OutcastSuit}) sang bãi kề và tùy chọn giao tranh.")"
                         @onclick="() => ToggleCrusade(moveMode: true)">
-                    <span class="cas-fb">🥾</span>
-                    <img src="@FactionTheme.Lizard.ActCrusadeMove" alt="Crusade Move"
+                    <span class="cas-fb">🥾<span class="lz-cost-badge">@Cost(2)</span></span>
+                    <img src="@FactionTheme.Lizard.ConspiracyIconUrl(FactionTheme.Lizard.ActCrusadeMove, FactionTheme.Lizard.ActCrusadeMoveHated, Lizard.IsHatedOutcast)"
+                         alt="Crusade Move"
                          onload="@FactionTheme.HideFallbackOnLoad"
                          onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.Common.ActMove)" />
-                    <span class="lz-cost-badge">@Cost(2)</span>
                 </button>
 
                 @* Sanctify (Thay 1 công trình địch tại ô Outcast bằng Garden) *@
@@ -57,11 +57,11 @@
                         disabled="@(!CanConspiracy(3))"
                         title="@($"Sanctify (Tốn {Cost(3)} Acolytes): Phá 1 công trình địch tại bãi Outcast ({Lizard.OutcastSuit}) và thay bằng 1 Garden.")"
                         @onclick="() => ToggleMode(InteractionMode.Sanctify)">
-                    <span class="cas-fb">⛩</span>
-                    <img src="@FactionTheme.Lizard.ActSanctify" alt="Sanctify"
+                    <span class="cas-fb">⛩<span class="lz-cost-badge">@Cost(3)</span></span>
+                    <img src="@FactionTheme.Lizard.ConspiracyIconUrl(FactionTheme.Lizard.ActSanctify, FactionTheme.Lizard.ActSanctifyHated, Lizard.IsHatedOutcast)"
+                         alt="Sanctify"
                          onload="@FactionTheme.HideFallbackOnLoad"
                          onerror="@FactionTheme.HideImgOnError" />
-                    <span class="lz-cost-badge">@Cost(3)</span>
                 </button>
             </div>
 

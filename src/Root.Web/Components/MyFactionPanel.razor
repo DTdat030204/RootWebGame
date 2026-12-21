@@ -413,20 +413,27 @@
         bool hasLostSouls = lizard.LostSouls.Any(c => c.Suit != Suit.Bird);
 
         <div class="lizard-left-wrap @(IsTurn ? "is-turn" : "")">
-            @* Ô Outcast nhô lên trên khung (Hình 1 & 6) *@
+            @* Ô Outcast nhô lên trên khung (3 chất thường + 3 chất Hated — Hình 1 & 6) *@
             <div class="lizard-outcast-top @(lizard.IsHatedOutcast ? "hated" : "")"
                  title="@($"Outcast hiện tại: {lizard.OutcastSuit}{(lizard.IsHatedOutcast ? " (HATED OUTCAST — giảm 1 Acolyte cho mọi Conspiracy)" : "")}")">
-                @if (lizard.IsHatedOutcast)
-                {
-                    <div class="lot-hated-fire">
-                        <span class="lot-fire-fb">🔥</span>
-                        <img src="@FactionTheme.Lizard.OutcastHatedFire" alt="Hated"
-                             onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
+                <div class="lot-fb-wrap">
+                    @if (lizard.IsHatedOutcast)
+                    {
+                        <div class="lot-hated-fire">
+                            <span class="lot-fire-fb">🔥</span>
+                            <img src="@FactionTheme.Lizard.OutcastHatedFire" alt="Hated"
+                                 onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
+                        </div>
+                    }
+                    <div class="lot-frame" style="background-image:url('@FactionTheme.Lizard.OutcastFrame')">
+                        <SuitBadge Suit="lizard.OutcastSuit" Size="md" />
                     </div>
-                }
-                <div class="lot-frame" style="background-image:url('@FactionTheme.Lizard.OutcastFrame')">
-                    <SuitBadge Suit="lizard.OutcastSuit" Size="md" />
                 </div>
+                <img class="lot-custom-img"
+                     src="@FactionTheme.Lizard.OutcastBoxUrl(lizard.OutcastSuit, lizard.IsHatedOutcast)"
+                     alt="@($"Outcast {lizard.OutcastSuit}")"
+                     onload="@FactionTheme.HideFallbackOnLoad"
+                     onerror="@FactionTheme.HideImgOnError" />
             </div>
 
             <div class="lizard-left-card @(IsTurn ? "is-turn" : "")"
@@ -483,26 +490,30 @@
                     }
                 </div>
 
-                @* Cột 3: Lost Souls (kèm icon chất dẫn đầu — Hình 8) & Revealed Cards (mắt vàng) *@
+                @* Cột 3: Lost Souls (3 icon theo chất dẫn đầu — Hình 1 & 8) & Revealed Cards (mắt vàng) *@
                 <div class="lizard-col-3">
+                    @{
+                        string lostSoulsImg = FactionTheme.Lizard.LostSoulsUrl(hasLostSouls ? lostLeadSuit : null);
+                    }
                     <div class="lizard-box-slot"
-                         style="background-image:url('@FactionTheme.Lizard.LostSoulsBg')"
                          title="@($"Lost Souls: {lizard.LostSouls.Count} lá (chất dẫn đầu: {(hasLostSouls ? lostLeadSuit.ToString() : "Chưa có")})")">
-                        <span class="lbs-fb">💀@lizard.LostSouls.Count</span>
-                        <img class="lbs-bg-check" src="@FactionTheme.Lizard.LostSoulsBg" alt=""
-                             onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
+                        <span class="lbs-fb">
+                            💀
+                            @if (hasLostSouls)
+                            {
+                                <span class="lbs-lead-suit"><SuitBadge Suit="lostLeadSuit" Size="xs" /></span>
+                            }
+                        </span>
+                        <img class="lbs-bg-check" src="@lostSoulsImg" alt="Lost Souls"
+                             onload="@FactionTheme.HideFallbackOnLoad"
+                             onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.Lizard.LostSoulsBg)" />
                         <span class="lbs-count">@lizard.LostSouls.Count</span>
-                        @if (hasLostSouls)
-                        {
-                            <span class="lbs-lead-suit"><SuitBadge Suit="lostLeadSuit" Size="xs" /></span>
-                        }
                     </div>
 
                     <div class="lizard-box-slot"
-                         style="background-image:url('@FactionTheme.Lizard.RevealedEyeBg')"
                          title="@($"Revealed Cards: {lizard.RevealedCardIds.Count} lá bài đang lộ trong lượt (sẽ thu hồi về tay ở Evening)")">
-                        <span class="lbs-fb">👁@lizard.RevealedCardIds.Count</span>
-                        <img class="lbs-bg-check" src="@FactionTheme.Lizard.RevealedEyeBg" alt=""
+                        <span class="lbs-fb">👁</span>
+                        <img class="lbs-bg-check" src="@FactionTheme.Lizard.RevealedEyeBg" alt="Revealed Cards"
                              onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
                         <span class="lbs-count">@lizard.RevealedCardIds.Count</span>
                     </div>

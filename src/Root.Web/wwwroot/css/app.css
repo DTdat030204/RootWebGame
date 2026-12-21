@@ -7157,6 +7157,20 @@ html.has-banner-scroll-art .parchment-scroll-banner::after {
     font-size: 1.3rem;
 }
 
+.lot-fb-wrap {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.lot-custom-img {
+    width: 66px;
+    height: 74px;
+    object-fit: contain;
+    filter: drop-shadow(0 3px 8px rgba(0, 0, 0, .5));
+}
+
 .lot-frame {
     position: relative;
     width: 60px;
@@ -7164,16 +7178,14 @@ html.has-banner-scroll-art .parchment-scroll-banner::after {
     background-color: #4f5e24;
     background-size: 100% 100%;
     background-repeat: no-repeat;
-    border: 2px solid #2d3612;
     border-radius: 5px;
     display: grid;
     place-items: center;
-    box-shadow: 0 3px 10px rgba(0, 0, 0, .5);
+    box-shadow: 0 3px 10px rgba(0, 0, 0, .35);
 }
 
 .lizard-outcast-top.hated .lot-frame {
-    border-color: #c8ff3d;
-    box-shadow: 0 0 12px rgba(182, 255, 51, .65), 0 3px 10px rgba(0, 0, 0, .55);
+    box-shadow: 0 0 12px rgba(182, 255, 51, .65), 0 3px 10px rgba(0, 0, 0, .4);
 }
 
 .lizard-left-card {
@@ -7187,8 +7199,7 @@ html.has-banner-scroll-art .parchment-scroll-banner::after {
     background-color: #798c35;
     background-size: 100% 100%;
     background-repeat: no-repeat;
-    border: 2px solid #2c3513;
-    box-shadow: 0 6px 16px rgba(0, 0, 0, .48);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, .42);
     color: #fffbe6;
     cursor: pointer;
     transition: transform .15s ease, box-shadow .15s ease;
@@ -7302,9 +7313,8 @@ html.has-banner-scroll-art .parchment-scroll-banner::after {
     position: relative;
     width: 44px;
     height: 36px;
-    background-color: #d9c79c;
+    background-color: transparent;
     background-size: 100% 100%;
-    border: 2px solid #2c2415;
     border-radius: 5px;
     display: grid;
     place-items: center;
@@ -7374,8 +7384,7 @@ html.has-banner-scroll-art .parchment-scroll-banner::after {
     background-color: #7b8d38;
     background-size: 100% 100%;
     background-repeat: no-repeat;
-    border: 2px solid #2d3614;
-    box-shadow: 0 8px 22px rgba(0, 0, 0, .55);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, .45);
 }
 
 .lizard-action-tray.locked {
@@ -7429,8 +7438,7 @@ html.has-banner-scroll-art .parchment-scroll-banner::after {
     border-radius: 12px;
     background-color: #778a34;
     background-size: 100% 100%;
-    border: 3px solid #2b3412;
-    box-shadow: 0 16px 40px rgba(0, 0, 0, .65);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, .55);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -7538,10 +7546,9 @@ html.has-banner-scroll-art .parchment-scroll-banner::after {
     display: flex;
     align-items: flex-start;
     gap: 8px;
-    background: rgba(34, 42, 14, .32);
-    border: 1px solid rgba(255, 255, 255, .14);
-    border-radius: 8px;
-    padding: 8px 10px;
+    background: transparent;
+    border: none;
+    padding: 4px 6px;
 }
 
 .lzb-trait-ico {

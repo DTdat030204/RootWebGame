@@ -407,20 +407,56 @@ public static class FactionTheme
         public const string IconHand = "models/lizard/ui/icon_hand.png";
         public const string IconAcolyte = "models/lizard/ui/icon_acolyte.png";
         public const string OutcastFrame = "models/lizard/ui/outcast_frame.png";
+        public const string OutcastFrameFox = "models/lizard/ui/outcast_frame_fox.png";
+        public const string OutcastFrameRabbit = "models/lizard/ui/outcast_frame_rabbit.png";
+        public const string OutcastFrameMouse = "models/lizard/ui/outcast_frame_mouse.png";
         public const string OutcastHatedFire = "models/lizard/ui/outcast_hated_fire.png";
+        public const string OutcastHatedFox = "models/lizard/ui/outcast_hated_fox.png";
+        public const string OutcastHatedRabbit = "models/lizard/ui/outcast_hated_rabbit.png";
+        public const string OutcastHatedMouse = "models/lizard/ui/outcast_hated_mouse.png";
         public const string LostSoulsBg = "models/lizard/ui/lost_souls_bg.png";
+        public const string LostSoulsFox = "models/lizard/ui/lost_souls_fox.png";
+        public const string LostSoulsRabbit = "models/lizard/ui/lost_souls_rabbit.png";
+        public const string LostSoulsMouse = "models/lizard/ui/lost_souls_mouse.png";
         public const string RevealedEyeBg = "models/lizard/ui/revealed_eye_bg.png";
 
         // Hình 2: Khay hành động góc phải dưới (8 ô + 1 ô lớn)
+        // 4 nút Birdsong có 2 phiên bản: thường (tốn 2/2/2/3) và Hated Outcast (tốn 1/1/1/2)
         public const string ActionTrayBg = "models/lizard/ui/action_tray_bg.png";
         public const string ActCrusadeBattle = "models/lizard/ui/act_crusade_battle.png";
+        public const string ActCrusadeBattleHated = "models/lizard/ui/act_crusade_battle_hated.png";
         public const string ActCrusadeMove = "models/lizard/ui/act_crusade_move.png";
+        public const string ActCrusadeMoveHated = "models/lizard/ui/act_crusade_move_hated.png";
         public const string ActConvert = "models/lizard/ui/act_convert.png";
+        public const string ActConvertHated = "models/lizard/ui/act_convert_hated.png";
         public const string ActSanctify = "models/lizard/ui/act_sanctify.png";
+        public const string ActSanctifyHated = "models/lizard/ui/act_sanctify_hated.png";
         public const string ActBuild = "models/lizard/ui/act_build.png";
         public const string ActRecruit = "models/lizard/ui/act_recruit.png";
         public const string ActScore = "models/lizard/ui/act_score.png";
         public const string ActSacrifice = "models/lizard/ui/act_sacrifice.png";
+
+        public static string OutcastBoxUrl(Suit suit, bool isHated) => (suit, isHated) switch
+        {
+            (Suit.Fox, true) => OutcastHatedFox,
+            (Suit.Rabbit, true) => OutcastHatedRabbit,
+            (Suit.Mouse, true) => OutcastHatedMouse,
+            (Suit.Fox, false) => OutcastFrameFox,
+            (Suit.Rabbit, false) => OutcastFrameRabbit,
+            (Suit.Mouse, false) => OutcastFrameMouse,
+            _ => OutcastFrame
+        };
+
+        public static string LostSoulsUrl(Suit? leadingSuit) => leadingSuit switch
+        {
+            Suit.Fox => LostSoulsFox,
+            Suit.Rabbit => LostSoulsRabbit,
+            Suit.Mouse => LostSoulsMouse,
+            _ => LostSoulsBg
+        };
+
+        public static string ConspiracyIconUrl(string normalUrl, string hatedUrl, bool isHated) =>
+            isHated ? hatedUrl : normalUrl;
 
         // Hình 3: Bảng chơi chính The Lizard Cult
         public const string BoardBg = "models/lizard/ui/board_bg.png";

@@ -13,19 +13,32 @@ Thư mục này chứa toàn bộ ảnh giao diện 2D & quân cờ 3D của **T
 | `models/lizard/ui/icon_warrior.png` | Icon quân dự bị |
 | `models/lizard/ui/icon_hand.png` | Icon số bài trên tay |
 | `models/lizard/ui/icon_acolyte.png` | Icon tín đồ Acolytes |
-| `models/lizard/ui/outcast_frame.png` | Khung gỗ vuông hiển thị chất Outcast phía trên |
-| `models/lizard/ui/outcast_hated_fire.png` | Ngọn lửa xanh-vàng khi ở trạng thái **Hated Outcast** (Hình 6) |
-| `models/lizard/ui/lost_souls_bg.png` | Khung ô **Lost Souls** (3 thú nhìn nhau — Hình 8) |
+| `models/lizard/ui/outcast_frame.png` | Khung gỗ vuông dự phòng (khi không dùng ảnh theo chất) |
+| `models/lizard/ui/outcast_frame_fox.png` | Khung gỗ Outcast **Cáo (Fox)** (thường) |
+| `models/lizard/ui/outcast_frame_rabbit.png` | Khung gỗ Outcast **Thỏ (Rabbit)** (thường) |
+| `models/lizard/ui/outcast_frame_mouse.png` | Khung gỗ Outcast **Chuột (Mouse)** (thường) |
+| `models/lizard/ui/outcast_hated_fire.png` | Ngọn lửa xanh-vàng dự phòng khi **Hated Outcast** |
+| `models/lizard/ui/outcast_hated_fox.png` | Khung gỗ **Hated Outcast Cáo (Fox)** kèm lửa xanh (Hình 6) |
+| `models/lizard/ui/outcast_hated_rabbit.png` | Khung gỗ **Hated Outcast Thỏ (Rabbit)** kèm lửa xanh (Hình 6) |
+| `models/lizard/ui/outcast_hated_mouse.png` | Khung gỗ **Hated Outcast Chuột (Mouse)** kèm lửa xanh (Hình 6) |
+| `models/lizard/ui/lost_souls_bg.png` | Khung ô **Lost Souls** mặc định (khi chưa có chất dẫn đầu) |
+| `models/lizard/ui/lost_souls_fox.png` | Khung ô **Lost Souls** khi chất dẫn đầu là **Cáo (Fox)** (Hình 1) |
+| `models/lizard/ui/lost_souls_rabbit.png` | Khung ô **Lost Souls** khi chất dẫn đầu là **Thỏ (Rabbit)** (Hình 8) |
+| `models/lizard/ui/lost_souls_mouse.png` | Khung ô **Lost Souls** khi chất dẫn đầu là **Chuột (Mouse)** |
 | `models/lizard/ui/revealed_eye_bg.png` | Khung ô **Revealed Cards** (mắt vàng thằn lằn) |
 
 ## 3. Khay hành động góc phải dưới (Hình 2 — `wwwroot/models/lizard/ui/`)
 | Đường dẫn | Ý nghĩa |
 | :--- | :--- |
 | `models/lizard/ui/action_tray_bg.png` | Nền khay 8 nút hành động |
-| `models/lizard/ui/act_crusade_battle.png` | Nút Crusade (đánh tại chỗ) |
-| `models/lizard/ui/act_crusade_move.png` | Nút Crusade (di chuyển + đánh) |
-| `models/lizard/ui/act_convert.png` | Nút Convert |
-| `models/lizard/ui/act_sanctify.png` | Nút Sanctify |
+| `models/lizard/ui/act_crusade_battle.png` | Nút Crusade (đánh tại chỗ — tốn **2** Acolytes) |
+| `models/lizard/ui/act_crusade_battle_hated.png` | Nút Crusade (đánh tại chỗ khi **Hated** — tốn **1** Acolyte) |
+| `models/lizard/ui/act_crusade_move.png` | Nút Crusade (di chuyển + đánh — tốn **2** Acolytes) |
+| `models/lizard/ui/act_crusade_move_hated.png` | Nút Crusade (di chuyển + đánh khi **Hated** — tốn **1** Acolyte) |
+| `models/lizard/ui/act_convert.png` | Nút Convert (tốn **2** Acolytes) |
+| `models/lizard/ui/act_convert_hated.png` | Nút Convert khi **Hated** (tốn **1** Acolyte) |
+| `models/lizard/ui/act_sanctify.png` | Nút Sanctify (tốn **3** Acolytes) |
+| `models/lizard/ui/act_sanctify_hated.png` | Nút Sanctify khi **Hated** (tốn **2** Acolytes) |
 | `models/lizard/ui/act_build.png` | Nút Build Garden |
 | `models/lizard/ui/act_recruit.png` | Nút Recruit |
 | `models/lizard/ui/act_score.png` | Nút Score Gardens |

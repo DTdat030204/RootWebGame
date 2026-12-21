@@ -2581,6 +2581,40 @@
                     return "Chuột Đỏ vẫn có thể dùng bài trên tay để đặt thêm token Mob (Incite) trong Buổi tối.";
                 }
                 break;
+
+            case FactionId.LizardCult:
+                var lz = Engine.State.Lizard;
+                if (Engine.CurrentPhase == TurnPhase.Birdsong && lz.InitialOutcastChosen)
+                {
+                    int cost2 = LizardCultLogic.GetConspiracyCost(lz, 2);
+                    int cost3 = LizardCultLogic.GetConspiracyCost(lz, 3);
+                    bool canCrusade = lz.Acolytes >= cost2 && Engine.Board.Clearings.Any(c =>
+                        c.Suit == lz.OutcastSuit && c.Warriors[FactionId.LizardCult] > 0 &&
+                        (Engine.State.TurnOrder.Any(f => f != FactionId.LizardCult && c.HasAnyPiece(f)) ||
+                         Engine.Board.NeighborsFor(c.Id, FactionId.LizardCult).Any(n => Engine.State.TurnOrder.Any(f => f != FactionId.LizardCult && n.HasAnyPiece(f)))));
+                    bool canConvert = lz.Acolytes >= cost2 && lz.WarriorSupply > 0 && Engine.Board.Clearings.Any(c =>
+                        c.Suit == lz.OutcastSuit && Engine.State.TurnOrder.Any(f => f != FactionId.LizardCult && c.Warriors[f] > 0));
+                    bool canSanctify = lz.Acolytes >= cost3 && Engine.Board.Clearings.Any(c =>
+                        c.Suit == lz.OutcastSuit && lz.GardensPlaced[c.Suit] < LizardState.MaxGardensPerSuit &&
+                        Engine.State.TurnOrder.Any(f => f != FactionId.LizardCult && c.Buildings.Any(b => b.Owner == f)));
+                    if (canCrusade || canConvert || canSanctify)
+                        return $"Tộc Thằn Lằn vẫn còn {lz.Acolytes} Acolyte có thể thực hiện Âm mưu (Crusade / Convert / Sanctify) tại bãi {lz.OutcastSuit}.";
+                }
+                else if (Engine.CurrentPhase == TurnPhase.Daylight)
+                {
+                    var unrevealed = lz.Hand.Where(c => !lz.RevealedCardIds.Contains(c.Id)).ToList();
+                    bool canScore = unrevealed.Any(c => c.Suit != Suit.Bird && !lz.ScoredSuitsThisTurn.Contains(c.Suit) && lz.GardensPlaced[c.Suit] >= 2);
+                    bool canSacrifice = lz.WarriorSupply > 0 && unrevealed.Any(c => c.Suit == Suit.Bird);
+                    var nonBirdSuits = unrevealed.Where(c => c.Suit != Suit.Bird).Select(c => c.Suit).ToHashSet();
+                    bool canBuildOrRecruit = nonBirdSuits.Count > 0 && Engine.Board.Clearings.Any(c =>
+                        nonBirdSuits.Contains(c.Suit) &&
+                        ((lz.WarriorSupply > 0 && !c.IsLockedBySnareFor(FactionId.LizardCult)) ||
+                         (lz.GardensPlaced[c.Suit] < LizardState.MaxGardensPerSuit && c.FreeSlots > 0 &&
+                          !c.HasToken(FactionId.MarquiseCat, TokenType.Keep) && Engine.Board.Rules(FactionId.LizardCult, c.Id))));
+                    if (canScore || canSacrifice || canBuildOrRecruit)
+                        return "Tộc Thằn Lằn vẫn còn lá bài trên tay có thể làm Nghi lễ (Build / Recruit / Score / Sacrifice) trong Ban ngày.";
+                }
+                break;
         }
         return null;
     }
