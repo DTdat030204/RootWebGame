@@ -609,6 +609,17 @@ export function spawnBoardPopups(popups) {
                     </div>
                     <span class="bfp-wood-num">+${p.amount}</span>
                 </div>`;
+        } else if (p.kind === 'LizardConvert') {
+            el.innerHTML = `
+                <div class="bfp-convert">
+                    <div class="bfp-convert-ico">
+                        <span class="bfp-wood-fb">🦎</span>
+                        <img src="models/lizard/ui/icon_warrior.png" alt=""
+                             onload="this.previousElementSibling.style.display='none'"
+                             onerror="this.style.display='none'" />
+                    </div>
+                    <span class="bfp-convert-num">+${p.amount}</span>
+                </div>`;
         } else {
             el.innerHTML = `
                 <div class="bfp-vp faction-${p.faction}">

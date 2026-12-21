@@ -261,6 +261,12 @@ public sealed class LizardCultLogic : IFactionLogic
         c.Warriors[Id]++;
         lizard.WarriorSupply--;
 
+        engine.State.RecordFeedbackPopup(
+            FeedbackPopupKind.LizardConvert,
+            Id,
+            1,
+            $"Convert +1 quân tại Bãi #{c.Id}",
+            c.Id);
         engine.AddLog($"Tộc Thằn Lằn (Convert): cải đạo 1 quân {a.TargetEnemy} thành quân Thằn Lằn tại bãi {c.Id} (−{cost} Acolytes).");
         engine.PublishEvent(new LizardRitualPerformedEvent("Convert", c.Id, cost, 0));
         return ActionResult.Ok();

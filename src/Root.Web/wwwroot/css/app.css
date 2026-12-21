@@ -7006,6 +7006,43 @@ html.has-banner-scroll-art .parchment-scroll-banner::after {
     line-height: 1;
 }
 
+/* Hiệu ứng Convert của Tộc Thằn Lằn: icon warrior + "+1" không có khung nền */
+.bfp-convert {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: transparent;
+    border: none;
+    padding: 0;
+}
+
+.bfp-convert-ico {
+    position: relative;
+    width: 52px;
+    height: 52px;
+    display: grid;
+    place-items: center;
+    background: transparent;
+    border: none;
+    filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.82));
+}
+
+.bfp-convert-ico img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.bfp-convert-num {
+    font-family: var(--font-root-serif);
+    font-weight: 900;
+    font-size: 1.7rem;
+    color: #e4ff7a;
+    -webkit-text-stroke: 1.6px #182008;
+    text-shadow: 0 3px 8px rgba(0, 0, 0, 0.9);
+    line-height: 1;
+}
+
 /* Thông báo cộng VP toàn cục (Roosts, Oppress, Sway, Ministers, Score Gardens, Craft...) */
 .hud-vp-popup {
     display: inline-flex;
@@ -7259,12 +7296,20 @@ html.has-banner-scroll-art .parchment-scroll-banner::after {
     transform: translateY(-1px);
 }
 
-.lizard-col-1,
-.lizard-col-2 {
+.lizard-col-1 {
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     gap: 6px;
+    padding-right: 10px;
+    border-right: 2px solid rgba(35, 44, 14, .45);
+}
+
+.lizard-col-2 {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
     padding-right: 10px;
     border-right: 2px solid rgba(35, 44, 14, .45);
 }
@@ -7287,8 +7332,7 @@ html.has-banner-scroll-art .parchment-scroll-banner::after {
     font-size: 1.26rem;
 }
 
-.lizard-col-1 .hsg-cell,
-.lizard-vp-row {
+.lizard-col-1 .hsg-cell {
     display: flex;
     align-items: center;
     gap: 8px;
@@ -7297,13 +7341,28 @@ html.has-banner-scroll-art .parchment-scroll-banner::after {
     text-shadow: 0 1px 2px rgba(0, 0, 0, .75);
 }
 
+.lizard-vp-row {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    font-weight: 700;
+    font-size: 1.12rem;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, .75);
+}
+
 .lizard-suit-ico {
     position: relative;
-    width: 34px;
-    height: 34px;
+    width: 44px;
+    height: 44px;
     flex-shrink: 0;
     display: grid;
     place-items: center;
+}
+
+.lizard-suit-ico .lzs-fb {
+    display: grid;
+    place-items: center;
+    transform: scale(1.18);
 }
 
 .lizard-suit-ico > img {
@@ -7314,11 +7373,11 @@ html.has-banner-scroll-art .parchment-scroll-banner::after {
 
 .lizard-vp-laurel {
     position: relative;
-    width: 40px;
-    height: 31px;
+    width: 46px;
+    height: 36px;
     display: grid;
     place-items: center;
-    font-size: 1.05rem;
+    font-size: 1.18rem;
     font-weight: 800;
     color: #fffef5;
     line-height: 1;
@@ -7607,8 +7666,15 @@ html.has-banner-scroll-art .parchment-scroll-banner::after {
 }
 
 .cbm-trait-ico.olive {
+    width: 48px;
+    height: 48px;
     background: #3a4220;
     border-color: #1a1f0d;
+}
+
+.cbm-trait-ico.olive.has-art {
+    background: transparent;
+    border-color: transparent;
 }
 
 .lbm-div {
@@ -7637,7 +7703,7 @@ html.has-banner-scroll-art .parchment-scroll-banner::after {
 .lbm-sec-heading {
     margin: 0;
     font-family: var(--font-root-serif);
-    font-size: 1.35rem;
+    font-size: 1.42rem;
     font-weight: 700;
     color: #ffffff;
     text-shadow: 0 2px 4px rgba(0, 0, 0, .45);
@@ -7652,18 +7718,15 @@ html.has-banner-scroll-art .parchment-scroll-banner::after {
 
 .lbm-outcast-tile {
     position: relative;
-    width: 68px;
-    height: 68px;
-    border-radius: 6px;
-    background: #3b402b;
-    border: 2px solid #1b1e12;
+    width: 74px;
+    height: 74px;
+    background: transparent;
+    border: none;
     display: grid;
     place-items: center;
-    box-shadow: 0 3px 8px rgba(0, 0, 0, .4);
 }
 
-.lbm-outcast-tile .sq-tile-bg,
-.lbm-outcast-tile .sq-current-frame {
+.lbm-outcast-tile .sq-tile-bg {
     position: absolute;
     inset: 0;
     width: 100%;
@@ -7673,19 +7736,28 @@ html.has-banner-scroll-art .parchment-scroll-banner::after {
 }
 
 .lbm-outcast-tile .sq-current-frame {
+    position: absolute;
     inset: -3px;
     width: calc(100% + 6px);
     height: calc(100% + 6px);
+    object-fit: fill;
+    pointer-events: none;
     z-index: 3;
 }
 
 .lbm-suit-art {
     position: relative;
     z-index: 2;
-    width: 44px;
-    height: 44px;
+    width: 56px;
+    height: 56px;
     display: grid;
     place-items: center;
+}
+
+.lbm-suit-fb {
+    display: grid;
+    place-items: center;
+    transform: scale(1.25);
 }
 
 .lbm-suit-art > img {
@@ -7696,11 +7768,11 @@ html.has-banner-scroll-art .parchment-scroll-banner::after {
 
 .lbm-hated-fire {
     position: absolute;
-    top: -22px;
+    top: -24px;
     left: 50%;
     transform: translateX(-50%);
-    width: 34px;
-    height: 28px;
+    width: 38px;
+    height: 32px;
     z-index: 4;
     display: grid;
     place-items: center;
@@ -7728,8 +7800,8 @@ html.has-banner-scroll-art .parchment-scroll-banner::after {
 
 .lbm-row-suit {
     position: relative;
-    width: 44px;
-    height: 44px;
+    width: 54px;
+    height: 54px;
     flex-shrink: 0;
     display: grid;
     place-items: center;
@@ -7748,27 +7820,26 @@ html.has-banner-scroll-art .parchment-scroll-banner::after {
 }
 
 .lbm-sq {
-    width: 52px !important;
-    height: 52px !important;
+    width: 58px !important;
+    height: 58px !important;
 }
 
-/* Khung vàng cao bọc cột thứ 2 (2 Gardens = mở khóa +1 Card Draw) đúng như Hình 3 */
-.lbm-draw-col-highlight {
-    position: absolute;
-    left: 116px;
-    top: -3px;
-    bottom: -3px;
-    width: 64px;
-    border: 3.5px solid #f5e042;
-    border-radius: 5px;
-    box-shadow: 0 0 0 1.5px #1d210e, inset 0 0 0 1.5px #1d210e;
-    pointer-events: none;
-    z-index: 4;
+.lbm-sq .cbm-sq-num {
+    width: 38px;
+    height: 38px;
+    font-size: 1.22rem;
+}
+
+.lbm-sq .cbm-sq-card {
+    width: 25px;
+    height: 25px;
+    right: -6px;
+    bottom: -6px;
 }
 
 .lbm-olive-bar {
     width: 100%;
-    min-height: 42px;
+    min-height: 44px;
     background: rgba(88, 98, 42, .72);
     border: 2px solid #222810;
     border-radius: 6px;
@@ -7784,16 +7855,21 @@ html.has-banner-scroll-art .parchment-scroll-banner::after {
 .lbm-stats-grid {
     display: grid;
     grid-template-columns: repeat(2, max-content);
-    gap: 14px 24px;
+    gap: 16px 26px;
     margin-top: 8px;
 }
 
-.cbm-badge-ico.olive {
+.lizard-board-modal .cbm-badge-ico.olive {
+    width: 58px;
+    height: 58px;
     background: #2f3818;
     border-color: #161b0a;
 }
 
-.cbm-badge-plaque.olive {
+.lizard-board-modal .cbm-badge-plaque.olive {
+    min-width: 68px;
+    height: 44px;
+    font-size: 1.45rem;
     background: #484f34;
     border-color: #161b0a;
 }

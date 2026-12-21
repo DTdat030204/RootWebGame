@@ -971,7 +971,7 @@
             _lastFeedbackPopupSeq = pending[^1].Sequence;
 
             var boardPopups = pending
-                .Where(p => p.ClearingId.HasValue && p.Kind is FeedbackPopupKind.VictoryPoints or FeedbackPopupKind.WoodProduced)
+                .Where(p => p.ClearingId.HasValue && p.Kind is FeedbackPopupKind.VictoryPoints or FeedbackPopupKind.WoodProduced or FeedbackPopupKind.LizardConvert)
                 .Select(p => new BoardPopupView(
                     p.Kind.ToString(),
                     p.Faction.ToString(),
@@ -2753,6 +2753,7 @@
             Engine.MatchPhase != MatchPhase.InProgress ||
             Engine.State.IsGameOver ||
             Engine.CurrentPhase != TurnPhase.Evening ||
+            Engine.State.IsInCraftWindow ||
             !Session.CanLocalPlayerControl(Engine.CurrentTurn) ||
             NeedsEveningExcessDiscard ||
             ActiveCombat is not null ||

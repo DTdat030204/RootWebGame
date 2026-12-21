@@ -1170,7 +1170,7 @@
                                     <img class="sq-tile-bg" src="@FactionTheme.Common.ScoreTileBg" alt=""
                                          onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
                                     <span class="lbm-suit-art">
-                                        <span class="lbm-suit-fb"><SuitBadge Suit="s" Size="md" /></span>
+                                        <span class="lbm-suit-fb"><SuitBadge Suit="s" Size="lg" /></span>
                                         <img src="@FactionTheme.Lizard.SuitIconUrl(s)" alt="@s"
                                              onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
                                     </span>
@@ -1195,16 +1195,13 @@
                     <div class="lbm-gardens-block">
                         <h3 class="lbm-sec-heading">Gardens</h3>
                         <div class="lbm-gardens-grid-wrap">
-                            @* Khung vàng cao bao trọn cột thứ 2 (mốc +1 lá bài rút ở Evening) giống Hình 3 *@
-                            <div class="lbm-draw-col-highlight" title="Xây được ít nhất 2 Garden cùng chất sẽ mở khóa +1 lá bài rút ở Evening"></div>
-
                             @foreach (var suit in new[] { Suit.Mouse, Suit.Rabbit, Suit.Fox })
                             {
                                 int gCount = Math.Clamp(lizard.GardensPlaced[suit], 0, LizardState.MaxGardensPerSuit);
                                 int currentIdx = gCount == 0 ? 0 : gCount - 1;
                                 <div class="lbm-garden-row">
                                     <span class="lbm-row-suit" title="@($"{suit}: {gCount}/5 Garden trên bản đồ")">
-                                        <span class="lbm-suit-fb"><SuitBadge Suit="suit" Size="sm" /></span>
+                                        <span class="lbm-suit-fb"><SuitBadge Suit="suit" Size="lg" /></span>
                                         <img src="@FactionTheme.Lizard.SuitIconUrl(suit)" alt="@suit"
                                              onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
                                     </span>
