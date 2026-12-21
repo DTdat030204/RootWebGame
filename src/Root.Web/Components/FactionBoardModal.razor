@@ -1088,6 +1088,244 @@
             }
         </section>
     }
+    else if (State is LizardState lizard)
+    {
+        int[] gardenTrackVp = [0, 2, 2, 3, 4];
+        <section class="lizard-board-modal"
+                 style="background-image:url('@FactionTheme.Lizard.BoardBg')"
+                 @onclick:stopPropagation="true">
+            <button type="button" class="bm-guide-btn" title="Xem chi tiết các bước trong 1 lượt của phe này" @onclick="() => _showTurnGuide = true">📖 Lượt chơi</button>
+            <button class="bm-close" title="Đóng bảng phe" @onclick="OnClose">✕</button>
+
+            @if (Factions.Count > 1)
+            {
+                <button class="bm-arrow left" title="Xem bảng phe trước" @onclick="() => Cycle(-1)">◀</button>
+                <button class="bm-arrow right" title="Xem bảng phe kế tiếp" @onclick="() => Cycle(1)">▶</button>
+            }
+
+            @* Header: Chân dung Thằn Lằn ôm sọ + Tiêu đề The Lizard Cult + 3 nội tại Revenge / Hatred of Birds / Pilgrims (Hình 3) *@
+            <header class="vbm-header">
+                <div class="cbm-hero lbm-hero">
+                    <img src="@FactionTheme.Lizard.Portrait" alt="The Lizard Cult"
+                         onerror="@FactionTheme.PortraitOnError(FactionId.LizardCult)" />
+                </div>
+
+                <div class="cbm-heading">
+                    <div class="cbm-title-line">
+                        <h2>The Lizard Cult</h2>
+                        <span class="lbm-vp-pill">@lizard.VictoryPoints / @GameState.VictoryPointsToWin VP · @SeatLabel</span>
+                    </div>
+
+                    <div class="vbm-traits-three">
+                        <div class="cbm-trait">
+                            <div class="cbm-trait-head">
+                                <span class="cbm-trait-ico olive">
+                                    <span>🦎</span>
+                                    <img src="@FactionTheme.Lizard.TraitRevenge" alt="" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
+                                </span>
+                                <strong>Revenge</strong>
+                            </div>
+                            <p>Quân Thằn Lằn tử trận khi phòng thủ trong giao tranh trở thành tín đồ Acolytes.</p>
+                        </div>
+
+                        <div class="cbm-trait">
+                            <div class="cbm-trait-head">
+                                <span class="cbm-trait-ico olive">
+                                    <span>🍗</span>
+                                    <img src="@FactionTheme.Lizard.TraitHatred" alt="" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
+                                </span>
+                                <strong>Hatred of Birds</strong>
+                            </div>
+                            <p>Bài Chim (Bird) không được tính là đại diện (wild) cho các nghi lễ lật bài trên tay.</p>
+                        </div>
+
+                        <div class="cbm-trait">
+                            <div class="cbm-trait-head">
+                                <span class="cbm-trait-ico olive">
+                                    <span>🌿</span>
+                                    <img src="@FactionTheme.Lizard.TraitPilgrims" alt="" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
+                                </span>
+                                <strong>Pilgrims</strong>
+                            </div>
+                            <p>Bạn tự động kiểm soát (Rule) mọi bãi trống có đặt bất kỳ Garden nào của bạn.</p>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <div class="vbm-divider-h lbm-div"></div>
+
+            @* Thân bảng 2 cột giống Hình 3: Trái là The Outcast + Gardens 3x5; Phải là Crafted Items + Crafted Cards + 3 huy hiệu *@
+            <div class="vbm-body lbm-body">
+                <div class="lbm-left-col">
+                    <div class="lbm-outcast-block">
+                        <h3 class="lbm-sec-heading">The Outcast</h3>
+                        <div class="lbm-outcast-tiles">
+                            @foreach (var s in new[] { Suit.Mouse, Suit.Rabbit, Suit.Fox })
+                            {
+                                bool isActive = lizard.InitialOutcastChosen && lizard.OutcastSuit == s;
+                                bool isHated = isActive && lizard.IsHatedOutcast;
+                                <div class="lbm-outcast-tile @(isActive ? "active" : "") @(isHated ? "hated" : "")"
+                                     title="@(isActive ? $"Outcast hiện tại: {s}{(isHated ? " (HATED OUTCAST — giảm 1 Acolyte)" : "")}" : $"{s}")">
+                                    <img class="sq-tile-bg" src="@FactionTheme.Common.ScoreTileBg" alt=""
+                                         onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
+                                    <span class="lbm-suit-art">
+                                        <span class="lbm-suit-fb"><SuitBadge Suit="s" Size="md" /></span>
+                                        <img src="@FactionTheme.Lizard.SuitIconUrl(s)" alt="@s"
+                                             onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
+                                    </span>
+                                    @if (isActive)
+                                    {
+                                        <img class="sq-current-frame" src="@FactionTheme.Common.ScoreCurrentFrame" alt=""
+                                             onerror="@FactionTheme.HideImgOnError" />
+                                    }
+                                    @if (isHated)
+                                    {
+                                        <span class="lbm-hated-fire" title="Hated Outcast (-1 Acolyte)">
+                                            <span>🔥</span>
+                                            <img src="@FactionTheme.Lizard.OutcastHatedFire" alt="Hated"
+                                                 onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
+                                        </span>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="lbm-gardens-block">
+                        <h3 class="lbm-sec-heading">Gardens</h3>
+                        <div class="lbm-gardens-grid-wrap">
+                            @* Khung vàng cao bao trọn cột thứ 2 (mốc +1 lá bài rút ở Evening) giống Hình 3 *@
+                            <div class="lbm-draw-col-highlight" title="Xây được ít nhất 2 Garden cùng chất sẽ mở khóa +1 lá bài rút ở Evening"></div>
+
+                            @foreach (var suit in new[] { Suit.Mouse, Suit.Rabbit, Suit.Fox })
+                            {
+                                int gCount = Math.Clamp(lizard.GardensPlaced[suit], 0, LizardState.MaxGardensPerSuit);
+                                int currentIdx = gCount == 0 ? 0 : gCount - 1;
+                                <div class="lbm-garden-row">
+                                    <span class="lbm-row-suit" title="@($"{suit}: {gCount}/5 Garden trên bản đồ")">
+                                        <span class="lbm-suit-fb"><SuitBadge Suit="suit" Size="sm" /></span>
+                                        <img src="@FactionTheme.Lizard.SuitIconUrl(suit)" alt="@suit"
+                                             onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
+                                    </span>
+
+                                    <div class="lbm-garden-squares">
+                                        @for (int i = 0; i < LizardState.MaxGardensPerSuit; i++)
+                                        {
+                                            bool isBuilt = i < gCount;
+                                            bool isCurrentScore = i == currentIdx;
+                                            bool hasBonusCard = i == 1;
+                                            int vp = gardenTrackVp[i];
+
+                                            <div class="cbm-sq lbm-sq @(isBuilt ? "built" : "locked") @(isCurrentScore ? "current-score" : "")"
+                                                 title="@($"Garden #{i + 1} ({suit}): Score Gardens nhận +{vp} VP{(hasBonusCard ? " + Rút thêm 1 lá bài ở Evening" : "")}")">
+                                                <img class="sq-tile-bg" src="@FactionTheme.Common.ScoreTileBg" alt=""
+                                                     onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
+                                                <img class="sq-laurel" src="@FactionTheme.Common.ScoreLaurel" alt=""
+                                                     onerror="@FactionTheme.HideImgOnError" />
+                                                @if (isCurrentScore)
+                                                {
+                                                    <img class="sq-current-frame" src="@FactionTheme.Common.ScoreCurrentFrame" alt=""
+                                                         onerror="@FactionTheme.HideImgOnError" />
+                                                }
+                                                <span class="cbm-sq-num">@vp</span>
+                                                @if (hasBonusCard)
+                                                {
+                                                    <span class="cbm-sq-card" title="Mở khóa rút thêm +1 lá bài ở Evening">
+                                                        <span>🃏</span>
+                                                        <img src="@FactionTheme.Common.ScoreBonusCard" alt="+1 Card"
+                                                             onload="@FactionTheme.HideFallbackOnLoad"
+                                                             onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.Common.IconCards)" />
+                                                    </span>
+                                                }
+                                            </div>
+                                        }
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <div class="vbm-divider-v lbm-div"></div>
+
+                <div class="cbm-right">
+                    <div class="cbm-slot-group">
+                        <div class="cbm-slot-label cbm-items-head">
+                            <span>Crafted Items</span>
+                            <button type="button" class="cbm-items-open-btn" title="Mở Kho Trang Bị chung của ván đấu" @onclick="OnOpenItemsModal">🎒 Xem kho</button>
+                        </div>
+                        <div class="lbm-olive-bar clickable-bar" title="Bấm để xem chi tiết Trang bị đang có &amp; Kho chung" @onclick="OnOpenItemsModal">
+                            @if (lizard.Items.Count == 0)
+                            {
+                                <span class="cbm-bar-empty">—</span>
+                            }
+                            else
+                            {
+                                @foreach (var it in lizard.Items)
+                                {
+                                    <span class="cbm-crafted-chip" title="@FactionTheme.ItemNameVi(it)">
+                                        <span>@FactionTheme.ItemEmoji(it)</span>
+                                        <img src="@FactionTheme.ItemIconUrl(it)" alt="@it" onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.ItemIconOnError(it)" />
+                                    </span>
+                                }
+                            }
+                        </div>
+                    </div>
+
+                    <div class="cbm-slot-group">
+                        <div class="cbm-slot-label">Crafted Cards</div>
+                        <div class="lbm-olive-bar">
+                            @RenderCraftedCardsBarContent()
+                        </div>
+                    </div>
+
+                    <div class="lbm-stats-grid">
+                        <div class="cbm-badge" title="Số thẻ bài đang cầm trên tay">
+                            <span class="cbm-badge-ico olive">
+                                <span>🃏</span>
+                                <img src="@FactionTheme.Common.IconCards" alt="Cards"
+                                     onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
+                            </span>
+                            <span class="cbm-badge-plaque olive">@lizard.Hand.Count</span>
+                        </div>
+
+                        <div class="cbm-badge" title="Số quân Thằn Lằn còn trong kho dự bị">
+                            <span class="cbm-badge-ico olive">
+                                <span>🦎</span>
+                                <img src="@FactionTheme.Lizard.IconWarrior" alt="Warriors"
+                                     onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
+                            </span>
+                            <span class="cbm-badge-plaque olive">@lizard.WarriorSupply</span>
+                        </div>
+
+                        <div class="cbm-badge" title="Số tín đồ Acolytes hiện có">
+                            <span class="cbm-badge-ico olive">
+                                <span>🙏</span>
+                                <img src="@FactionTheme.Lizard.IconAcolyte" alt="Acolytes"
+                                     onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
+                            </span>
+                            <span class="cbm-badge-plaque olive">@lizard.Acolytes</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            @if (Factions.Count > 1)
+            {
+                <div class="bm-dots">
+                    @foreach (var f in Factions)
+                    {
+                        var target = f;
+                        <button class="bm-dot @(f == Faction ? "active" : "")" title="Xem bảng @TopBanner.FactionName(f)"
+                                @onclick="() => FactionChanged.InvokeAsync(target)">
+                            <img src="@FactionTheme.PortraitUrl(GameState, f)" alt="@f" onerror="@FactionTheme.PortraitOnError(GameState, f)" />
+                        </button>
+                    }
+                </div>
+            }
+        </section>
+    }
     else
     {
         <section class="board-modal faction-@Faction"
@@ -1139,92 +1377,6 @@
                                     <span class="fb-pill">🏯 Stronghold: <b>@hs.StrongholdsPlaced / 3</b></span>
                                     <span class="fb-pill">🔥 Mob trên bàn: <b>@(HundredsState.MaxMobs - hs.MobSupply) / @HundredsState.MaxMobs</b></span>
                                     <span class="fb-pill">👑 Mood: <b>@(hs.ActiveMood?.ToString() ?? "Chưa chọn")</b></span>
-                                </div>
-                            </div>
-                            break;
-
-                        case LizardState lz:
-                            <div class="lizard-board-detail">
-                                @* Hàng trên: 3 nội tại Revenge · Hatred of Birds · Pilgrims (Hình 3) *@
-                                <div class="lzb-traits-row">
-                                    <div class="lzb-trait">
-                                        <div class="lzb-trait-ico">
-                                            <span>🦎</span>
-                                            <img src="@FactionTheme.Lizard.TraitRevenge" alt="Revenge"
-                                                 onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
-                                        </div>
-                                        <div>
-                                            <b>Revenge</b>
-                                            <p>Quân Thằn Lằn tử trận khi phòng thủ trở thành Acolytes.</p>
-                                        </div>
-                                    </div>
-                                    <div class="lzb-trait">
-                                        <div class="lzb-trait-ico">
-                                            <span>🐦</span>
-                                            <img src="@FactionTheme.Lizard.TraitHatred" alt="Hatred of Birds"
-                                                 onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
-                                        </div>
-                                        <div>
-                                            <b>Hatred of Birds</b>
-                                            <p>Bài Chim (Bird) không dùng thay thế cho các nghi lễ tay.</p>
-                                        </div>
-                                    </div>
-                                    <div class="lzb-trait">
-                                        <div class="lzb-trait-ico">
-                                            <span>🌿</span>
-                                            <img src="@FactionTheme.Lizard.TraitPilgrims" alt="Pilgrims"
-                                                 onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
-                                        </div>
-                                        <div>
-                                            <b>Pilgrims</b>
-                                            <p>Tự động kiểm soát (Rule) mọi bãi trống có Garden.</p>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                @* The Outcast (Mouse, Rabbit, Fox) *@
-                                <div class="lzb-outcast-section">
-                                    <div class="fb-sec-title">The Outcast @(lz.IsHatedOutcast ? "🔥 (HATED OUTCAST — Giảm 1 Acolyte)" : "")</div>
-                                    <div class="lzb-outcast-row">
-                                        @foreach (var s in new[] { Suit.Mouse, Suit.Rabbit, Suit.Fox })
-                                        {
-                                            bool active = lz.OutcastSuit == s;
-                                            <div class="lzb-outcast-box @(active ? "active" : "") @(active && lz.IsHatedOutcast ? "hated" : "")">
-                                                @if (active && lz.IsHatedOutcast)
-                                                {
-                                                    <span class="lzb-hated-flame">🔥</span>
-                                                }
-                                                <SuitBadge Suit="s" Size="md" />
-                                            </div>
-                                        }
-                                    </div>
-                                </div>
-
-                                @* Gardens 3x5 Track với khung trắng ở cột hiện tại & khung vàng ở cột thưởng rút bài (cột 2-3) *@
-                                <div class="lzb-gardens-section">
-                                    <div class="fb-sec-title">Gardens (Vườn Thánh)</div>
-                                    @foreach (var suit in new[] { Suit.Mouse, Suit.Rabbit, Suit.Fox })
-                                    {
-                                        int gCount = lz.GardensPlaced[suit];
-                                        <div class="fb-track-row lzb-track-row">
-                                            <span class="fb-track-label"><SuitBadge Suit="suit" Size="sm" /></span>
-                                            <div class="fb-slots lzb-slots">
-                                                @for (int i = 0; i < LizardState.MaxGardensPerSuit; i++)
-                                                {
-                                                    bool uncovered = i < gCount;
-                                                    bool isCurrentCap = (i == gCount - 1) || (gCount == 0 && i == 0);
-                                                    bool isDrawBonusCol = i is 1 or 2;
-                                                    <div class="fb-slot lzb-slot @(uncovered ? "open" : "covered") @(isCurrentCap ? "current-cap" : "") @(isDrawBonusCol ? "draw-col" : "")">
-                                                        <span>@LizardGardenLabels[i]</span>
-                                                        @if (isDrawBonusCol)
-                                                        {
-                                                            <small title="Mở khóa +1 lá bài rút ở Evening">🃏</small>
-                                                        }
-                                                    </div>
-                                                }
-                                            </div>
-                                        </div>
-                                    }
                                 </div>
                             </div>
                             break;

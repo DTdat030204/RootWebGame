@@ -7119,7 +7119,7 @@ html.has-banner-scroll-art .parchment-scroll-banner::after {
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding-top: 52px;
+    padding-top: 60px;
 }
 
 .lizard-outcast-top {
@@ -7127,8 +7127,8 @@ html.has-banner-scroll-art .parchment-scroll-banner::after {
     top: 0;
     left: 52%;
     transform: translateX(-50%);
-    width: 66px;
-    height: 64px;
+    width: 78px;
+    height: 74px;
     z-index: 4;
     display: grid;
     place-items: center;
@@ -7166,8 +7166,8 @@ html.has-banner-scroll-art .parchment-scroll-banner::after {
 }
 
 .lot-custom-img {
-    width: 66px;
-    height: 64px;
+    width: 78px;
+    height: 74px;
     object-fit: contain;
     display: block;
     filter: drop-shadow(0 3px 8px rgba(0, 0, 0, .5));
@@ -7175,8 +7175,8 @@ html.has-banner-scroll-art .parchment-scroll-banner::after {
 
 .lot-frame {
     position: relative;
-    width: 60px;
-    height: 54px;
+    width: 68px;
+    height: 62px;
     background-color: #4f5e24;
     background-size: 100% 100%;
     background-repeat: no-repeat;
@@ -7194,9 +7194,9 @@ html.has-banner-scroll-art .parchment-scroll-banner::after {
     position: relative;
     display: flex;
     align-items: center;
-    gap: 10px;
-    min-width: 318px;
-    padding: 8px 12px;
+    gap: 12px;
+    min-width: 368px;
+    padding: 10px 14px;
     border-radius: 8px;
     background-color: #798c35;
     background-size: 100% 100%;
@@ -7209,8 +7209,8 @@ html.has-banner-scroll-art .parchment-scroll-banner::after {
 
 .lizard-left-card .cat-left-portrait {
     position: relative;
-    width: 86px;
-    height: 92px;
+    width: 102px;
+    height: 110px;
     flex-shrink: 0;
     background: none;
     border: none;
@@ -7264,31 +7264,43 @@ html.has-banner-scroll-art .parchment-scroll-banner::after {
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    gap: 4px;
-    padding-right: 8px;
+    gap: 6px;
+    padding-right: 10px;
     border-right: 2px solid rgba(35, 44, 14, .45);
 }
 
 .lizard-col-1 .cm-icon {
+    width: 36px;
+    height: 36px;
     background: transparent !important;
     border: none !important;
     box-shadow: none !important;
+}
+
+.lizard-col-1 .cm-icon img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.lizard-col-1 .cm-num {
+    font-size: 1.26rem;
 }
 
 .lizard-col-1 .hsg-cell,
 .lizard-vp-row {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
     font-weight: 700;
-    font-size: .92rem;
+    font-size: 1.05rem;
     text-shadow: 0 1px 2px rgba(0, 0, 0, .75);
 }
 
 .lizard-suit-ico {
     position: relative;
-    width: 24px;
-    height: 24px;
+    width: 34px;
+    height: 34px;
     flex-shrink: 0;
     display: grid;
     place-items: center;
@@ -7302,11 +7314,11 @@ html.has-banner-scroll-art .parchment-scroll-banner::after {
 
 .lizard-vp-laurel {
     position: relative;
-    width: 34px;
-    height: 26px;
+    width: 40px;
+    height: 31px;
     display: grid;
     place-items: center;
-    font-size: .86rem;
+    font-size: 1.05rem;
     font-weight: 800;
     color: #fffef5;
     line-height: 1;
@@ -7329,13 +7341,13 @@ html.has-banner-scroll-art .parchment-scroll-banner::after {
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    gap: 5px;
+    gap: 7px;
 }
 
 .lizard-box-slot {
     position: relative;
-    width: 44px;
-    height: 36px;
+    width: 56px;
+    height: 48px;
     background-color: transparent;
     background-size: 100% 100%;
     border-radius: 5px;
@@ -7564,101 +7576,234 @@ html.has-banner-scroll-art .parchment-scroll-banner::after {
     filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .45));
 }
 
-/* FactionBoardModal Lizard Cult (Hình 3) */
-.lizard-board-detail {
+/* Bảng Chơi Chung Đầy Đủ của Tộc Thằn Lằn (The Lizard Cult Full Board — Hình 3) */
+.lizard-board-modal {
+    position: relative;
+    width: min(1100px, 96vw);
+    max-height: 92vh;
+    overflow-y: auto;
+    background-color: #77833a;
+    background-size: cover;
+    background-position: center;
+    border: 4px solid #1e240e;
+    border-radius: 14px;
+    padding: 32px 92px 40px;
+    box-shadow: 0 28px 70px rgba(0, 0, 0, .82);
+    color: #fffdf2;
+}
+
+.lbm-hero img {
+    filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .5));
+}
+
+.lbm-vp-pill {
+    background: rgba(28, 35, 13, .62);
+    border: 1.5px solid rgba(235, 245, 190, .45);
+    border-radius: 999px;
+    padding: 3px 12px;
+    font-weight: 700;
+    font-size: .85rem;
+    color: #fff2a6;
+}
+
+.cbm-trait-ico.olive {
+    background: #3a4220;
+    border-color: #1a1f0d;
+}
+
+.lbm-div {
+    background: #232911 !important;
+}
+
+.lbm-body {
+    grid-template-columns: 1.18fr 2.5px 1fr;
+}
+
+.lbm-left-col {
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    align-items: center;
+    gap: 16px;
 }
 
-.lzb-traits-row {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 10px;
-}
-
-.lzb-trait {
+.lbm-outcast-block,
+.lbm-gardens-block {
     display: flex;
-    align-items: flex-start;
+    flex-direction: column;
+    align-items: center;
     gap: 8px;
-    background: transparent;
-    border: none;
-    padding: 4px 6px;
 }
 
-.lzb-trait-ico {
-    width: 34px;
-    height: 34px;
-    flex-shrink: 0;
+.lbm-sec-heading {
+    margin: 0;
+    font-family: var(--font-root-serif);
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: #ffffff;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, .45);
+}
+
+.lbm-outcast-tiles {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+}
+
+.lbm-outcast-tile {
+    position: relative;
+    width: 68px;
+    height: 68px;
+    border-radius: 6px;
+    background: #3b402b;
+    border: 2px solid #1b1e12;
     display: grid;
     place-items: center;
-    font-size: 1.25rem;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, .4);
 }
 
-.lzb-trait-ico img {
+.lbm-outcast-tile .sq-tile-bg,
+.lbm-outcast-tile .sq-current-frame {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: fill;
+    pointer-events: none;
+}
+
+.lbm-outcast-tile .sq-current-frame {
+    inset: -3px;
+    width: calc(100% + 6px);
+    height: calc(100% + 6px);
+    z-index: 3;
+}
+
+.lbm-suit-art {
+    position: relative;
+    z-index: 2;
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+}
+
+.lbm-suit-art > img {
     width: 100%;
     height: 100%;
     object-fit: contain;
 }
 
-.lzb-trait-txt strong {
-    display: block;
-    font-size: .88rem;
-    color: #fff6c9;
-}
-
-.lzb-trait-txt p {
-    margin: 2px 0 0;
-    font-size: .75rem;
-    line-height: 1.3;
-    color: #e2e8c8;
-}
-
-.lzb-outcast-row {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-top: 6px;
-}
-
-.lzb-outcast-box {
-    position: relative;
-    width: 54px;
-    height: 54px;
-    border-radius: 6px;
-    background: #2f351f;
-    border: 2px solid #1c2011;
+.lbm-hated-fire {
+    position: absolute;
+    top: -22px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 34px;
+    height: 28px;
+    z-index: 4;
     display: grid;
     place-items: center;
-    opacity: .6;
 }
 
-.lzb-outcast-box.active {
-    opacity: 1;
-    border-color: #fff7c2;
-    box-shadow: 0 0 0 2px rgba(255, 247, 194, .65);
+.lbm-hated-fire img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
 }
 
-.lzb-outcast-box.hated {
-    border-color: #c8ff3d;
-    box-shadow: 0 0 12px rgba(182, 255, 51, .75);
+.lbm-gardens-grid-wrap {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 4px 0;
 }
 
-.lzb-hated-flame {
+.lbm-garden-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.lbm-row-suit {
+    position: relative;
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+}
+
+.lbm-row-suit > img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.lbm-garden-squares {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.lbm-sq {
+    width: 52px !important;
+    height: 52px !important;
+}
+
+/* Khung vàng cao bọc cột thứ 2 (2 Gardens = mở khóa +1 Card Draw) đúng như Hình 3 */
+.lbm-draw-col-highlight {
     position: absolute;
-    top: -14px;
-    right: -8px;
-    font-size: 1rem;
+    left: 116px;
+    top: -3px;
+    bottom: -3px;
+    width: 64px;
+    border: 3.5px solid #f5e042;
+    border-radius: 5px;
+    box-shadow: 0 0 0 1.5px #1d210e, inset 0 0 0 1.5px #1d210e;
+    pointer-events: none;
+    z-index: 4;
 }
 
-.lzb-slot.current-cap {
-    outline: 2px solid #ffffff;
-    outline-offset: 1px;
-    box-shadow: 0 0 8px rgba(255, 255, 255, .6);
+.lbm-olive-bar {
+    width: 100%;
+    min-height: 42px;
+    background: rgba(88, 98, 42, .72);
+    border: 2px solid #222810;
+    border-radius: 6px;
+    box-shadow: inset 0 2px 6px rgba(0, 0, 0, .4);
+    padding: 5px 10px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
 }
 
-.lzb-slot.draw-col {
-    border-color: #f4d03f;
-    box-shadow: inset 0 0 0 1px rgba(244, 208, 63, .65);
+.lbm-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(2, max-content);
+    gap: 14px 24px;
+    margin-top: 8px;
+}
+
+.cbm-badge-ico.olive {
+    background: #2f3818;
+    border-color: #161b0a;
+}
+
+.cbm-badge-plaque.olive {
+    background: #484f34;
+    border-color: #161b0a;
+}
+
+@media (max-width: 900px) {
+    .lizard-board-modal {
+        padding: 16px 20px;
+    }
+    .lbm-body {
+        grid-template-columns: 1fr;
+    }
 }
 

@@ -11,7 +11,7 @@ Thư mục này chứa toàn bộ ảnh giao diện 2D & quân cờ 3D của **T
 | `models/lizard/ui/left_panel_bg.png` | Nền khung xanh rêu góc trái dưới |
 | `models/lizard/ui/lizard_portrait.png` | Chân dung Thằn Lằn ôm sọ bên trái |
 | `models/lizard/ui/icon_warrior.png` | Icon quân dự bị |
-| `models/lizard/ui/icon_hand.png` | Icon số bài trên tay |
+| *(Dùng chung `models/common/ui/icon_cards.png`)* | Icon số lá bài trên tay |
 | `models/lizard/ui/icon_acolyte.png` | Icon tín đồ Acolytes |
 | `models/lizard/ui/icon_suit_mouse.png` | Icon **Chuột (Mouse)** ở cột điểm khung trái (Hình 3) |
 | `models/lizard/ui/icon_suit_rabbit.png` | Icon **Thỏ (Rabbit)** ở cột điểm khung trái (Hình 3) |
