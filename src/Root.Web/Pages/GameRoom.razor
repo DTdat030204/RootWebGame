@@ -734,7 +734,7 @@
                 @if (Engine.MatchPhase == MatchPhase.BoardSetup ||
                      Engine.State.IsGameOver ||
                      (Session.CanLocalPlayerControl(Engine.CurrentTurn) &&
-                      Engine.CurrentTurn is not (FactionId.MarquiseCat or FactionId.EyrieDynasty or FactionId.UndergroundDuchy or FactionId.CorvidConspiracy or FactionId.LordOfTheHundreds)))
+                      Engine.CurrentTurn is not (FactionId.MarquiseCat or FactionId.EyrieDynasty or FactionId.UndergroundDuchy or FactionId.CorvidConspiracy or FactionId.LordOfTheHundreds or FactionId.LizardCult)))
                 {
                     <ActionBar Engine="Engine"
                                CanControlActiveFaction="@Session.CanLocalPlayerControl(Engine.CurrentTurn)"
