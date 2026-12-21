@@ -30,9 +30,15 @@ else
                             disabled="@(!CanControl)"
                             title="@($"Chọn {s} làm Outcast khởi đầu")"
                             @onclick="() => OnSelectSuit.InvokeAsync(s)">
-                        <div class="lom-suit-frame"
-                             style="background-image:url('@FactionTheme.Lizard.OutcastFrame')">
-                            <SuitBadge Suit="s" Size="lg" />
+                        <div class="lom-suit-frame">
+                            <span class="lom-fb">
+                                <SuitBadge Suit="s" Size="lg" />
+                            </span>
+                            <img class="lom-suit-img"
+                                 src="@FactionTheme.Lizard.OutcastSelectUrl(s)"
+                                 alt="@s"
+                                 onload="@FactionTheme.HideFallbackOnLoad"
+                                 onerror="@FactionTheme.HideImgOnError" />
                         </div>
                     </button>
                 }

@@ -406,6 +406,9 @@ public static class FactionTheme
         public const string IconWarrior = "models/lizard/ui/icon_warrior.png";
         public const string IconHand = "models/lizard/ui/icon_hand.png";
         public const string IconAcolyte = "models/lizard/ui/icon_acolyte.png";
+        public const string IconSuitMouse = "models/lizard/ui/icon_suit_mouse.png";
+        public const string IconSuitRabbit = "models/lizard/ui/icon_suit_rabbit.png";
+        public const string IconSuitFox = "models/lizard/ui/icon_suit_fox.png";
         public const string OutcastFrame = "models/lizard/ui/outcast_frame.png";
         public const string OutcastFrameFox = "models/lizard/ui/outcast_frame_fox.png";
         public const string OutcastFrameRabbit = "models/lizard/ui/outcast_frame_rabbit.png";
@@ -466,8 +469,27 @@ public static class FactionTheme
 
         // Hình 5 & 7: Bảng chọn Outcast khởi đầu & Hiệu ứng Sacrifice!
         public const string OutcastSelectBg = "models/lizard/ui/outcast_select_bg.png";
+        public const string OutcastSelectRabbit = "models/lizard/ui/outcast_select_rabbit.png";
+        public const string OutcastSelectFox = "models/lizard/ui/outcast_select_fox.png";
+        public const string OutcastSelectMouse = "models/lizard/ui/outcast_select_mouse.png";
         public const string SacrificeAcolyte = "models/lizard/ui/sacrifice_acolyte.png";
         public const string SacrificeCloud = "models/lizard/ui/sacrifice_cloud.png";
+
+        public static string SuitIconUrl(Suit suit) => suit switch
+        {
+            Suit.Mouse => IconSuitMouse,
+            Suit.Rabbit => IconSuitRabbit,
+            Suit.Fox => IconSuitFox,
+            _ => IconSuitMouse
+        };
+
+        public static string OutcastSelectUrl(Suit suit) => suit switch
+        {
+            Suit.Rabbit => OutcastSelectRabbit,
+            Suit.Fox => OutcastSelectFox,
+            Suit.Mouse => OutcastSelectMouse,
+            _ => OutcastSelectRabbit
+        };
     }
 
     // =========================================================================

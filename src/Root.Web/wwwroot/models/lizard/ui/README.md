@@ -13,7 +13,10 @@ Thư mục này chứa toàn bộ ảnh giao diện 2D & quân cờ 3D của **T
 | `models/lizard/ui/icon_warrior.png` | Icon quân dự bị |
 | `models/lizard/ui/icon_hand.png` | Icon số bài trên tay |
 | `models/lizard/ui/icon_acolyte.png` | Icon tín đồ Acolytes |
-| `models/lizard/ui/outcast_frame.png` | Khung gỗ vuông dự phòng (khi không dùng ảnh theo chất) |
+| `models/lizard/ui/icon_suit_mouse.png` | Icon **Chuột (Mouse)** ở cột điểm khung trái (Hình 3) |
+| `models/lizard/ui/icon_suit_rabbit.png` | Icon **Thỏ (Rabbit)** ở cột điểm khung trái (Hình 3) |
+| `models/lizard/ui/icon_suit_fox.png` | Icon **Cáo (Fox)** ở cột điểm khung trái (Hình 3) |
+| `models/lizard/ui/outcast_frame.png` | Khung gỗ vuông hiển thị lúc mới vào game (chưa chọn Outcast) |
 | `models/lizard/ui/outcast_frame_fox.png` | Khung gỗ Outcast **Cáo (Fox)** (thường) |
 | `models/lizard/ui/outcast_frame_rabbit.png` | Khung gỗ Outcast **Thỏ (Rabbit)** (thường) |
 | `models/lizard/ui/outcast_frame_mouse.png` | Khung gỗ Outcast **Chuột (Mouse)** (thường) |
@@ -52,5 +55,8 @@ Thư mục này chứa toàn bộ ảnh giao diện 2D & quân cờ 3D của **T
 | `models/lizard/ui/trait_hatred.png` | Icon nội tại **Hatred of Birds** |
 | `models/lizard/ui/trait_pilgrims.png` | Icon nội tại **Pilgrims** |
 | `models/lizard/ui/outcast_select_bg.png` | Nền bảng **Choose an initial suit for the Outcast** (Hình 5) |
+| `models/lizard/ui/outcast_select_rabbit.png` | Nút chọn **Thỏ (Rabbit)** trên bảng Outcast khởi đầu (Hình 5) |
+| `models/lizard/ui/outcast_select_fox.png` | Nút chọn **Cáo (Fox)** trên bảng Outcast khởi đầu (Hình 5) |
+| `models/lizard/ui/outcast_select_mouse.png` | Nút chọn **Chuột (Mouse)** trên bảng Outcast khởi đầu (Hình 5) |
 | `models/lizard/ui/sacrifice_acolyte.png` | Hình Acolyte đội mũ trùm khi **Sacrifice!** (Hình 7) |
 | `models/lizard/ui/sacrifice_cloud.png` | Đám mây khói xanh phía sau Acolyte khi **Sacrifice!** (Hình 7) |

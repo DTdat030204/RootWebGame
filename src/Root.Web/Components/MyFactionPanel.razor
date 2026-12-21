@@ -413,27 +413,30 @@
         bool hasLostSouls = lizard.LostSouls.Any(c => c.Suit != Suit.Bird);
 
         <div class="lizard-left-wrap @(IsTurn ? "is-turn" : "")">
-            @* Ô Outcast nhô lên trên khung (3 chất thường + 3 chất Hated — Hình 1 & 6) *@
-            <div class="lizard-outcast-top @(lizard.IsHatedOutcast ? "hated" : "")"
-                 title="@($"Outcast hiện tại: {lizard.OutcastSuit}{(lizard.IsHatedOutcast ? " (HATED OUTCAST — giảm 1 Acolyte cho mọi Conspiracy)" : "")}")">
-                <div class="lot-fb-wrap">
-                    @if (lizard.IsHatedOutcast)
+            @* Ô Outcast nhô lên trên khung: mới vào game hiện outcast_frame, sau khi chọn mới hiện chất/Hated *@
+            <div class="lizard-outcast-top @(lizard.InitialOutcastChosen && lizard.IsHatedOutcast ? "hated" : "")"
+                 title="@(lizard.InitialOutcastChosen ? $"Outcast hiện tại: {lizard.OutcastSuit}{(lizard.IsHatedOutcast ? " (HATED OUTCAST — giảm 1 Acolyte cho mọi Conspiracy)" : "")}" : "Chưa chọn Outcast khởi đầu")">
+                <span class="lot-fb-wrap">
+                    @if (lizard.InitialOutcastChosen && lizard.IsHatedOutcast)
                     {
-                        <div class="lot-hated-fire">
+                        <span class="lot-hated-fire">
                             <span class="lot-fire-fb">🔥</span>
                             <img src="@FactionTheme.Lizard.OutcastHatedFire" alt="Hated"
                                  onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
-                        </div>
+                        </span>
                     }
-                    <div class="lot-frame" style="background-image:url('@FactionTheme.Lizard.OutcastFrame')">
-                        <SuitBadge Suit="lizard.OutcastSuit" Size="md" />
-                    </div>
-                </div>
+                    <span class="lot-frame" style="background-image:url('@FactionTheme.Lizard.OutcastFrame')">
+                        @if (lizard.InitialOutcastChosen)
+                        {
+                            <SuitBadge Suit="lizard.OutcastSuit" Size="md" />
+                        }
+                    </span>
+                </span>
                 <img class="lot-custom-img"
-                     src="@FactionTheme.Lizard.OutcastBoxUrl(lizard.OutcastSuit, lizard.IsHatedOutcast)"
-                     alt="@($"Outcast {lizard.OutcastSuit}")"
+                     src="@(lizard.InitialOutcastChosen ? FactionTheme.Lizard.OutcastBoxUrl(lizard.OutcastSuit, lizard.IsHatedOutcast) : FactionTheme.Lizard.OutcastFrame)"
+                     alt="@(lizard.InitialOutcastChosen ? $"Outcast {lizard.OutcastSuit}" : "Outcast Frame")"
                      onload="@FactionTheme.HideFallbackOnLoad"
-                     onerror="@FactionTheme.HideImgOnError" />
+                     onerror="@FactionTheme.FallbackToCommonOrHide(FactionTheme.Lizard.OutcastFrame)" />
             </div>
 
             <div class="lizard-left-card @(IsTurn ? "is-turn" : "")"
@@ -474,26 +477,32 @@
                     </div>
                 </div>
 
-                @* Cột 2: Điểm Garden theo chất (Mouse, Rabbit, Fox) *@
+                @* Cột 2: Điểm Garden theo chất (Mouse, Rabbit, Fox) — Hình 3 *@
                 <div class="lizard-col-2">
                     @foreach (var suit in new[] { Suit.Mouse, Suit.Rabbit, Suit.Fox })
                     {
                         int gPlaced = Math.Clamp(lizard.GardensPlaced[suit], 0, LizardState.MaxGardensPerSuit);
                         int score = LizardCultLogic.GardenVictoryPoints[gPlaced];
                         <div class="lizard-vp-row" title="@($"{suit}: {gPlaced}/5 Garden → Score Gardens nhận +{score} VP")">
-                            <SuitBadge Suit="suit" Size="xs" />
+                            <span class="lizard-suit-ico">
+                                <span class="lzs-fb"><SuitBadge Suit="suit" Size="sm" /></span>
+                                <img src="@FactionTheme.Lizard.SuitIconUrl(suit)" alt="@suit"
+                                     onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
+                            </span>
                             <span class="lizard-vp-laurel">
-                                <img src="@FactionTheme.Common.LaurelVp" alt="" onerror="@FactionTheme.HideImgOnError" />
-                                <span>(@score)</span>
+                                <img src="@FactionTheme.Common.ScoreLaurel" alt="" onerror="@FactionTheme.HideImgOnError" />
+                                <span>@score</span>
                             </span>
                         </div>
                     }
                 </div>
 
-                @* Cột 3: Lost Souls (3 icon theo chất dẫn đầu — Hình 1 & 8) & Revealed Cards (mắt vàng) *@
+                @* Cột 3: Lost Souls (mới vào dùng lost_souls_bg, sau khi có chất dẫn đầu mới đổi) & Revealed Cards *@
                 <div class="lizard-col-3">
                     @{
-                        string lostSoulsImg = FactionTheme.Lizard.LostSoulsUrl(hasLostSouls ? lostLeadSuit : null);
+                        string lostSoulsImg = (lizard.InitialOutcastChosen && hasLostSouls)
+                            ? FactionTheme.Lizard.LostSoulsUrl(lostLeadSuit)
+                            : FactionTheme.Lizard.LostSoulsBg;
                     }
                     <div class="lizard-box-slot"
                          title="@($"Lost Souls: {lizard.LostSouls.Count} lá (chất dẫn đầu: {(hasLostSouls ? lostLeadSuit.ToString() : "Chưa có")})")">
