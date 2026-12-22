@@ -4,12 +4,14 @@
     --panel-border: #6b4f2a;
     --text: #f4ead5;
     --muted: #c9b99a;
-    --cat: #e07b39;
-    --eyrie: #3566b0;
-    --duchy: #b8845a;
+    --cat: #e27c2e;
+    --eyrie: #4278c8;
+    --duchy: #c48a5c;
     --hundreds: #d63845;
-    --corvid: #7e57c2;
-    --lizard: #7cb368;
+    --corvid: #845bc7;
+    --lizard: #a3b83c;
+    --alliance: #4fa854;
+    --keepers: #8fa3ad;
     --fox: #c9483b;
     --rabbit: #e6c25a;
     --mouse: #e38a3c;
@@ -780,6 +782,8 @@ button.card:disabled { cursor: default; opacity: .92; }
 .faction-LordOfTheHundreds { --fc: var(--hundreds); }
 .faction-CorvidConspiracy { --fc: var(--corvid); }
 .faction-LizardCult { --fc: var(--lizard); }
+.faction-WoodlandAlliance { --fc: var(--alliance); }
+.faction-KeepersInIron { --fc: var(--keepers); }
 
 .vp-badge {
     position: absolute; left: -7px; bottom: -7px;
@@ -6937,32 +6941,37 @@ html.has-banner-scroll-art .parchment-scroll-banner::after {
     width: 70px;
     height: 70px;
 }
-.bfp-vp-fill {
-    position: absolute;
-    width: 68%;
-    height: 68%;
-    border-radius: 50%;
-    background: var(--fc, #e57b28);
-    border: 2.5px solid #1b1108;
-    box-shadow: inset 0 2px 5px rgba(255, 255, 255, 0.35), inset 0 -3px 6px rgba(0, 0, 0, 0.35);
-    z-index: 1;
-}
 .bfp-vp-laurel {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
     object-fit: contain;
+    z-index: 1;
+    pointer-events: none;
+}
+.bfp-vp-fill {
+    position: absolute;
+    left: 50%;
+    top: 54.15%;
+    transform: translate(-50%, -50%);
+    width: 59%;
+    height: 59%;
+    border-radius: 50%;
+    background: radial-gradient(circle at 38% 34%, color-mix(in srgb, var(--fc, #e27c2e) 86%, #ffffff) 0%, var(--fc, #e27c2e) 62%, color-mix(in srgb, var(--fc, #e27c2e) 82%, #1a0f06) 100%);
+    border: 2px solid #180f07;
+    box-shadow: inset 0 1px 3px rgba(255, 255, 255, 0.28), inset 0 -2px 4px rgba(0, 0, 0, 0.28);
     z-index: 2;
     pointer-events: none;
 }
 .bfp-vp-num {
     position: relative;
+    top: 2.5%;
     z-index: 3;
     font-family: var(--font-root-serif);
     font-weight: 900;
-    font-size: 1.38rem;
-    color: #160d05;
+    font-size: 1.32rem;
+    color: #140b04;
     text-shadow: 0 1px 0 rgba(255, 248, 224, 0.55);
     line-height: 1;
 }
