@@ -637,9 +637,9 @@ export function spawnBoardPopups(popups) {
             el.innerHTML = `
                 <div class="bfp-vp faction-${p.faction}">
                     <div class="bfp-vp-badge">
-                        <span class="bfp-vp-fill"></span>
                         <img class="bfp-vp-laurel" src="models/common/ui/laurel_vp.png" alt=""
                              onerror="this.style.display='none'" />
+                        <div class="bfp-vp-fill"></div>
                         <span class="bfp-vp-num">+${p.amount}</span>
                     </div>
                 </div>`;

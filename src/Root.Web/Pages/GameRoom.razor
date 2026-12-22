@@ -719,9 +719,9 @@
                 {
                     <div class="hud-vp-popup faction-@vpPop.Faction" @key="vpPop.Sequence">
                         <div class="bfp-vp-badge large">
-                            <span class="bfp-vp-fill"></span>
                             <img class="bfp-vp-laurel" src="@FactionTheme.Common.LaurelVp" alt=""
                                  onerror="@FactionTheme.HideImgOnError" />
+                            <div class="bfp-vp-fill"></div>
                             <span class="bfp-vp-num">+@vpPop.Amount</span>
                         </div>
                         <div class="hud-vp-reason">
@@ -835,6 +835,8 @@
     private int _toastSyncedPopupSeq;
     private int _lastSeenRevealSeq;
     private DateTime _revealEndsAtUtc;
+    private DateTime _notificationsBusyUntilUtc;
+    private bool _waitingTurnTransition;
     private int _lastSeenLogCount;
     private int _bannerAnnounceSeq;
     private string? _bannerAnnouncement;
@@ -983,7 +985,10 @@
                 .ToList();
 
             if (boardPopups.Count > 0)
+            {
+                ExtendNotificationsBusyUntil(3450);
                 await Three.SpawnBoardPopupsAsync(boardPopups);
+            }
         }
 
         var pendingMoves = Engine.State.RecentMoveAnimations
@@ -994,6 +999,7 @@
         if (pendingMoves.Count > 0)
         {
             _lastMoveAnimSeq = pendingMoves[^1].Sequence;
+            ExtendNotificationsBusyUntil(2050);
             await Three.AnimateMovesAsync(pendingMoves.Select(m =>
                 new BoardMoveAnimView(m.Faction.ToString(), m.FromId, m.ToId, m.Count)));
         }
@@ -1033,6 +1039,7 @@
             _lastSeenRevealSeq = rev.Sequence;
             int revMs = (rev.Kind == PublicRevealKind.CardCrafted ? 2300 : 2050) + 250;
             _revealEndsAtUtc = DateTime.UtcNow.AddMilliseconds(revMs);
+            ExtendNotificationsBusyUntil(revMs);
         }
 
         if (allNew.Count > 0)
@@ -1103,9 +1110,17 @@
             ShowBannerAnnouncement(string.Join("  ·  ", parts.TakeLast(2)));
     }
 
+    private void ExtendNotificationsBusyUntil(int durationMs)
+    {
+        var until = DateTime.UtcNow.AddMilliseconds(durationMs);
+        if (until > _notificationsBusyUntilUtc)
+            _notificationsBusyUntilUtc = until;
+    }
+
     private void ShowBannerAnnouncement(string text)
     {
         _bannerAnnouncement = text;
+        ExtendNotificationsBusyUntil(3450);
         int seq = ++_bannerAnnounceSeq;
         _bannerAnnounceCts?.Cancel();
         _bannerAnnounceCts?.Dispose();
@@ -1132,6 +1147,7 @@
 
     private void ShowHudVpPopup(BoardFeedbackPopup popup, int delayMs = 0)
     {
+        ExtendNotificationsBusyUntil(delayMs + 2650);
         _hudVpCts?.Cancel();
         _hudVpCts?.Dispose();
         _hudVpCts = CancellationTokenSource.CreateLinkedTokenSource(_disposeCts.Token);
@@ -2526,11 +2542,63 @@
         await EndPhaseCoreAsync();
     }
 
+    private bool IsNextEndPhaseSwitchingFaction =>
+        Engine is not null &&
+        Engine.MatchPhase == MatchPhase.InProgress &&
+        !Engine.State.IsGameOver &&
+        Engine.CurrentPhase == TurnPhase.Evening &&
+        !Engine.State.IsInCraftWindow;
+
     private async Task EndPhaseCoreAsync()
     {
-        if (Engine is null) return;
+        if (Engine is null || _waitingTurnTransition) return;
         if (NeedsEveningExcessDiscard) return;
         _eveningAutoCts?.Cancel();
+
+        // Nếu chuẩn bị chuyển sang phe tiếp theo mà các thông báo / cộng điểm VP / thẻ bài của phe hiện tại vẫn chưa chạy xong,
+        // chờ hiển thị trọn vẹn rồi mới chuyển lượt sang phe mới!
+        if (IsNextEndPhaseSwitchingFaction)
+        {
+            var turnBeforeWait = Engine.CurrentTurn;
+            var roundBeforeWait = Engine.State.RoundNumber;
+            int waitMs = (int)(_notificationsBusyUntilUtc - DateTime.UtcNow).TotalMilliseconds;
+            if (waitMs > 60)
+            {
+                _waitingTurnTransition = true;
+                StateHasChanged();
+                try
+                {
+                    while (true)
+                    {
+                        int rem = (int)(_notificationsBusyUntilUtc - DateTime.UtcNow).TotalMilliseconds;
+                        if (rem <= 60) break;
+                        await Task.Delay(rem + 120, _disposeCts.Token);
+                    }
+                }
+                catch (OperationCanceledException)
+                {
+                    _waitingTurnTransition = false;
+                    return;
+                }
+                finally
+                {
+                    _waitingTurnTransition = false;
+                }
+
+                if (Engine is null ||
+                    Engine.CurrentTurn != turnBeforeWait ||
+                    Engine.State.RoundNumber != roundBeforeWait ||
+                    NeedsEveningExcessDiscard ||
+                    ActiveCombat is not null ||
+                    Engine.State.PendingFieldHospital is not null)
+                {
+                    return;
+                }
+            }
+            _hudVpPopup = null;
+            _bannerAnnouncement = null;
+        }
+
         var prevTurn = Engine.CurrentTurn;
         if (Session.Apply(new EndPhaseAction(Engine.CurrentTurn)))
         {
@@ -2650,6 +2718,11 @@
                     if (canScore || canSacrifice || canBuildOrRecruit)
                         return "Tộc Thằn Lằn vẫn còn lá bài trên tay có thể làm Nghi lễ (Build / Recruit / Score / Sacrifice) trong Ban ngày.";
                 }
+                break;
+
+            case FactionId.WoodlandAlliance when Engine.CurrentPhase == TurnPhase.Evening:
+                if (Engine.State.Alliance.OperationsRemaining > 0)
+                    return $"Liên Minh Rừng Xanh vẫn còn {Engine.State.Alliance.OperationsRemaining} lượt hành động Sĩ quan (Military Operations) chưa sử dụng.";
                 break;
         }
         return null;
@@ -2800,7 +2873,7 @@
             return;
         }
 
-        // Nếu Quạ đang ở Buổi tối và chưa Exert (hoặc đã Exert còn hành động), hoặc Chuột Đỏ còn ô Incite hợp lệ → chờ người chơi thao tác
+        // Nếu Quạ đang ở Buổi tối và chưa Exert (hoặc đã Exert còn hành động), Chuột Đỏ còn ô Incite, hoặc Liên Minh còn hành động Sĩ quan → chờ người chơi thao tác
         if (Engine.CurrentTurn == FactionId.CorvidConspiracy &&
             (!Engine.State.Corvid.ExertedThisTurn || Engine.State.Corvid.ActionsRemaining > 0))
         {
@@ -2809,6 +2882,12 @@
         }
         if (Engine.CurrentTurn == FactionId.LordOfTheHundreds &&
             LordOfTheHundredsLogic.GetValidInciteClearings(Engine).Count > 0)
+        {
+            _eveningAutoCts?.Cancel();
+            return;
+        }
+        if (Engine.CurrentTurn == FactionId.WoodlandAlliance &&
+            Engine.State.Alliance.OperationsRemaining > 0)
         {
             _eveningAutoCts?.Cancel();
             return;
@@ -2827,7 +2906,14 @@
     {
         try
         {
-            await Task.Delay(3000, token);
+            int busyMs = (int)Math.Max(0, (_notificationsBusyUntilUtc - DateTime.UtcNow).TotalMilliseconds);
+            await Task.Delay(Math.Max(3200, busyMs + 180), token);
+            while (true)
+            {
+                int rem = (int)(_notificationsBusyUntilUtc - DateTime.UtcNow).TotalMilliseconds;
+                if (rem <= 60) break;
+                await Task.Delay(rem + 120, token);
+            }
             await InvokeAsync(async () =>
             {
                 if (_eveningAutoSeq != seq || Engine is null) return;

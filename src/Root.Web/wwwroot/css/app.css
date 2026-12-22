@@ -6958,9 +6958,13 @@ html.has-banner-scroll-art .parchment-scroll-banner::after {
     width: 59%;
     height: 59%;
     border-radius: 50%;
-    background: radial-gradient(circle at 38% 34%, color-mix(in srgb, var(--fc, #e27c2e) 86%, #ffffff) 0%, var(--fc, #e27c2e) 62%, color-mix(in srgb, var(--fc, #e27c2e) 82%, #1a0f06) 100%);
-    border: 2px solid #180f07;
-    box-shadow: inset 0 1px 3px rgba(255, 255, 255, 0.28), inset 0 -2px 4px rgba(0, 0, 0, 0.28);
+    display: block !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    background-color: var(--fc, #e27c2e) !important;
+    background-image: radial-gradient(circle at 36% 32%, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0) 56%, rgba(0, 0, 0, 0.22) 100%) !important;
+    border: 2px solid #180f07 !important;
+    box-shadow: inset 0 1px 3px rgba(255, 255, 255, 0.28), inset 0 -2px 4px rgba(0, 0, 0, 0.28) !important;
     z-index: 2;
     pointer-events: none;
 }
