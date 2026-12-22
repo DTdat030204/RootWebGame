@@ -9,7 +9,7 @@
     let hoverTimer = null;
     let activeTarget = null;
     let tooltipEl = null;
-    const dynamicRules = { banner: '', tooltip: '' };
+    const dynamicRules = { banner: '', tooltip: '', laurel: '' };
 
     function updateInjectedArtStyles() {
         let styleEl = document.getElementById('root-parchment-art-css');
@@ -18,7 +18,7 @@
             styleEl.id = 'root-parchment-art-css';
             document.head.appendChild(styleEl);
         }
-        styleEl.textContent = (dynamicRules.banner || '') + '\n' + (dynamicRules.tooltip || '');
+        styleEl.textContent = (dynamicRules.banner || '') + '\n' + (dynamicRules.tooltip || '') + '\n' + (dynamicRules.laurel || '');
     }
 
     function trimAndDownscalePng(img) {
@@ -309,9 +309,57 @@
         }
     }
 
+    function probeLaurelVpArt(srcUrl) {
+        const img = new Image();
+        img.decoding = 'async';
+        img.onload = function () {
+            if (img.naturalWidth <= 0) return;
+            try {
+                // Giữ nguyên tỉ lệ khung vuông 1:1 gốc (không trim viền) để tâm vòng tròn .bfp-vp-fill (50%, 54.15%, 59%) khớp tuyệt đối,
+                // đồng thời thu từ 2048x2048 (4.3MB) về 192x192 (~20KB) và ghim sẵn vào GPU cache để hiện tức thì 0ms cùng lúc với .bfp-vp-fill!
+                const size = 192;
+                const cv = document.createElement('canvas');
+                cv.width = size;
+                cv.height = size;
+                const c = cv.getContext('2d');
+                if (!c) return;
+                c.imageSmoothingEnabled = true;
+                c.imageSmoothingQuality = 'high';
+                c.drawImage(img, 0, 0, size, size);
+                const dataUrl = cv.toDataURL('image/png');
+
+                dynamicRules.laurel =
+                    'html.has-laurel-vp-art .bfp-vp-badge::before {' +
+                    '  content: "";' +
+                    '  position: absolute;' +
+                    '  inset: 0;' +
+                    '  background: url("' + dataUrl + '") center / contain no-repeat;' +
+                    '  z-index: 1;' +
+                    '  pointer-events: none;' +
+                    '}' +
+                    'html.has-laurel-vp-art .bfp-vp-laurel {' +
+                    '  display: none !important;' +
+                    '}';
+
+                updateInjectedArtStyles();
+                document.documentElement.classList.add('has-laurel-vp-art');
+
+                // Giữ 1 phần tử ẩn 1x1px đã sơn sẵn texture để trình duyệt không bao giờ giải phóng bitmap khỏi GPU cache
+                if (!document.getElementById('root-laurel-gpu-pin')) {
+                    const pin = document.createElement('div');
+                    pin.id = 'root-laurel-gpu-pin';
+                    pin.style.cssText = 'position:fixed;left:-9999px;top:-9999px;width:2px;height:2px;pointer-events:none;opacity:0.01;background:url("' + dataUrl + '") center/contain no-repeat;';
+                    document.body.appendChild(pin);
+                }
+            } catch { /* fallback giữ nguyên <img> */ }
+        };
+        img.src = srcUrl;
+    }
+
     function boot() {
         probeBannerArt('models/common/ui/banner_scroll_bg.png');
         probeTooltipArt('models/common/ui/tooltip_parchment_bg.png');
+        probeLaurelVpArt('models/common/ui/laurel_vp.png');
 
         document.addEventListener('pointerover', function (e) {
             if (e.pointerType === 'touch') return;

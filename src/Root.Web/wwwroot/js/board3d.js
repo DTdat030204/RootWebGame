@@ -634,11 +634,11 @@ export function spawnBoardPopups(popups) {
                     <span class="bfp-convert-num">+${p.amount}</span>
                 </div>`;
         } else {
+            const hasCachedLaurel = document.documentElement.classList.contains('has-laurel-vp-art');
             el.innerHTML = `
                 <div class="bfp-vp faction-${p.faction}">
                     <div class="bfp-vp-badge">
-                        <img class="bfp-vp-laurel" src="models/common/ui/laurel_vp.png" alt=""
-                             onerror="this.style.display='none'" />
+                        ${hasCachedLaurel ? '' : '<img class="bfp-vp-laurel" src="models/common/ui/laurel_vp.png" alt="" onerror="this.style.display=\'none\'" />'}
                         <div class="bfp-vp-fill"></div>
                         <span class="bfp-vp-num">+${p.amount}</span>
                     </div>
