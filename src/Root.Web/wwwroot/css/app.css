@@ -7156,19 +7156,18 @@ html.has-banner-scroll-art .parchment-scroll-banner::after {
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding-top: 60px;
+    padding-top: 0;
 }
 
 .lizard-outcast-top {
-    position: absolute;
-    top: 0;
-    left: 52%;
-    transform: translateX(-50%);
-    width: 78px;
-    height: 74px;
+    position: relative;
+    margin-bottom: -5px;
+    margin-left: 14px;
     z-index: 4;
-    display: grid;
-    place-items: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
     pointer-events: none;
 }
 
@@ -7203,9 +7202,11 @@ html.has-banner-scroll-art .parchment-scroll-banner::after {
 }
 
 .lot-custom-img {
-    width: 78px;
-    height: 74px;
+    width: 74px;
+    height: auto;
+    max-height: 106px;
     object-fit: contain;
+    object-position: bottom center;
     display: block;
     filter: drop-shadow(0 3px 8px rgba(0, 0, 0, .5));
 }

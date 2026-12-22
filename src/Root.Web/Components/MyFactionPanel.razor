@@ -446,7 +446,10 @@
                         @onclick="OnOpenBoard">
                     <img src="@FactionTheme.Lizard.Portrait" alt="Lizard Cult"
                          onerror="@FactionTheme.PortraitOnError(FactionId.LizardCult)" />
-                    <span class="cat-vp-badge">@lizard.VictoryPoints</span>
+                    <div class="cat-laurel-vp" style="background-image:url('@FactionTheme.Common.LaurelVp')"
+                         title="Điểm chiến thắng: @lizard.VictoryPoints / @GameState.VictoryPointsToWin">
+                        <span>@lizard.VictoryPoints</span>
+                    </div>
                 </button>
 
                 @* Cột 1: Quân dự bị, Số bài trên tay, Số Acolytes *@
