@@ -134,7 +134,8 @@
             const sLeft = Math.max(6, Math.round(res.width * 0.10));
 
             dynamicRules.tooltip =
-                'html.has-tooltip-parchment-art .parchment-tooltip {' +
+                'html.has-tooltip-parchment-art .parchment-tooltip,' +
+                'html.has-tooltip-parchment-art .hud-vp-popup {' +
                 '  background: none !important;' +
                 '  border-radius: 0 !important;' +
                 '  box-shadow: none !important;' +
@@ -148,6 +149,9 @@
                 '  border-image-repeat: stretch !important;' +
                 '  padding: 4px 8px !important;' +
                 '  filter: drop-shadow(0 1px 0 rgba(28, 18, 8, .55)) drop-shadow(0 -1px 0 rgba(28, 18, 8, .45)) drop-shadow(1px 0 0 rgba(28, 18, 8, .5)) drop-shadow(-1px 0 0 rgba(28, 18, 8, .5)) drop-shadow(0 7px 16px rgba(0, 0, 0, .55));' +
+                '}' +
+                'html.has-tooltip-parchment-art .hud-vp-popup {' +
+                '  padding: 2px 10px 2px 4px !important;' +
                 '}';
 
             updateInjectedArtStyles();

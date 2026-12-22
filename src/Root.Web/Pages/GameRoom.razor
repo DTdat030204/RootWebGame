@@ -833,6 +833,8 @@
     private int _lastFeedbackPopupSeq;
     private int _lastMoveAnimSeq;
     private int _toastSyncedPopupSeq;
+    private int _lastSeenRevealSeq;
+    private DateTime _revealEndsAtUtc;
     private int _lastSeenLogCount;
     private int _bannerAnnounceSeq;
     private string? _bannerAnnouncement;
@@ -1026,6 +1028,13 @@
             .OrderBy(p => p.Sequence)
             .ToList();
 
+        if (Engine.State.LastPublicReveal is { } rev && rev.Sequence > _lastSeenRevealSeq)
+        {
+            _lastSeenRevealSeq = rev.Sequence;
+            int revMs = (rev.Kind == PublicRevealKind.CardCrafted ? 2300 : 2050) + 250;
+            _revealEndsAtUtc = DateTime.UtcNow.AddMilliseconds(revMs);
+        }
+
         if (allNew.Count > 0)
         {
             _toastSyncedPopupSeq = allNew[^1].Sequence;
@@ -1033,8 +1042,10 @@
             {
                 if (p.Kind == FeedbackPopupKind.VictoryPoints)
                 {
-                    ShowHudVpPopup(p);
-                    _ = Audio.PlaySfxAsync("vp");
+                    int remainingRevealMs = (int)Math.Max(0, (_revealEndsAtUtc - DateTime.UtcNow).TotalMilliseconds);
+                    ShowHudVpPopup(p, remainingRevealMs);
+                    if (remainingRevealMs == 0)
+                        _ = Audio.PlaySfxAsync("vp");
                 }
                 else if (p.Kind == FeedbackPopupKind.CardsDrawn)
                 {
@@ -1112,19 +1123,37 @@
         catch (OperationCanceledException) { }
     }
 
-    private void ShowHudVpPopup(BoardFeedbackPopup popup)
+    private void ShowHudVpPopup(BoardFeedbackPopup popup, int delayMs = 0)
     {
-        _hudVpPopup = popup;
         _hudVpCts?.Cancel();
         _hudVpCts?.Dispose();
         _hudVpCts = CancellationTokenSource.CreateLinkedTokenSource(_disposeCts.Token);
-        _ = AutoClearHudVpAsync(popup.Sequence, _hudVpCts.Token);
+        if (delayMs <= 0)
+        {
+            _hudVpPopup = popup;
+            _ = AutoClearHudVpAsync(popup.Sequence, 0, _hudVpCts.Token);
+        }
+        else
+        {
+            _hudVpPopup = null;
+            _ = AutoClearHudVpAsync(popup.Sequence, delayMs, _hudVpCts.Token, popup);
+        }
     }
 
-    private async Task AutoClearHudVpAsync(int seq, CancellationToken token)
+    private async Task AutoClearHudVpAsync(int seq, int delayMs, CancellationToken token, BoardFeedbackPopup? delayedPopup = null)
     {
         try
         {
+            if (delayMs > 0 && delayedPopup is not null)
+            {
+                await Task.Delay(delayMs, token);
+                await InvokeAsync(() =>
+                {
+                    _hudVpPopup = delayedPopup;
+                    _ = Audio.PlaySfxAsync("vp");
+                    StateHasChanged();
+                });
+            }
             await Task.Delay(2600, token);
             await InvokeAsync(() =>
             {

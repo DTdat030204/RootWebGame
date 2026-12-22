@@ -410,7 +410,7 @@ public sealed class LizardCultLogic : IFactionLogic
         engine.AwardVictoryPoints(Id, vp, $"Score Gardens ({card.Suit})");
 
         engine.AddLog($"Tộc Thằn Lằn (Score Gardens): bỏ {card.Name} ghi +{vp} VP từ {gardens} Garden ({card.Suit}).");
-        engine.PublishEvent(new PublicRevealEvent(engine.State.AnnouncePublicCard(Id, card, PublicRevealKind.CardPlayed, $"Score Gardens (+{vp} VP)")));
+        engine.PublishEvent(new PublicRevealEvent(engine.State.AnnouncePublicCard(Id, card, PublicRevealKind.CardPlayed, "")));
         engine.PublishEvent(new LizardRitualPerformedEvent("ScoreGardens", null, 0, vp));
         return ActionResult.Ok();
     }

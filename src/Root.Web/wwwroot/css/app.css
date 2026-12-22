@@ -7040,16 +7040,18 @@ html.has-banner-scroll-art .parchment-scroll-banner::after {
     line-height: 1;
 }
 
-/* Thông báo cộng VP toàn cục (Roosts, Oppress, Sway, Ministers, Score Gardens, Craft...) */
+/* Thông báo cộng VP toàn cục (Roosts, Oppress, Sway, Ministers, Score Gardens, Craft...) — dùng khung da 9-slice có sẵn (tooltip_parchment_bg.png) */
 .hud-vp-popup {
     display: inline-flex;
     align-items: center;
-    gap: 10px;
-    padding: 6px 16px 6px 8px;
-    border-radius: 999px;
-    background: linear-gradient(180deg, rgba(244, 231, 198, 0.96) 0%, rgba(217, 196, 150, 0.96) 100%);
-    border: 2.5px solid #2b1a0c;
-    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.52);
+    gap: 11px;
+    max-width: min(460px, 82vw);
+    padding: 8px 18px 8px 12px;
+    border-radius: 4px;
+    background: linear-gradient(180deg, #ead8ad 0%, #dec58e 100%);
+    border: 2.5px solid #1b1208;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.52);
+    font-family: var(--font-root-serif);
     animation: hudVpPop .24s cubic-bezier(.2, .9, .3, 1.1);
     pointer-events: none;
 }
@@ -7060,13 +7062,15 @@ html.has-banner-scroll-art .parchment-scroll-banner::after {
 .hud-vp-reason {
     display: flex;
     flex-direction: column;
-    gap: 1px;
-    color: #24160a;
-    font-size: .84rem;
-    line-height: 1.2;
+    gap: 2px;
+    color: #1a1107;
+    font-size: .92rem;
+    font-weight: 600;
+    line-height: 1.24;
 }
 .hud-vp-reason strong {
-    font-size: .78rem;
+    font-size: .82rem;
+    font-weight: 800;
     text-transform: uppercase;
     letter-spacing: .03em;
     color: var(--fc, #5c3614);

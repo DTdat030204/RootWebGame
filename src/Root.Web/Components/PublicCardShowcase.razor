@@ -32,7 +32,8 @@
                 </div>
             </div>
         }
-        else if (!entry.Caption.StartsWith("Phán đoán ĐÚNG", StringComparison.Ordinal))
+        else if (!string.IsNullOrWhiteSpace(entry.Caption) &&
+                 !entry.Caption.StartsWith("Phán đoán ĐÚNG", StringComparison.Ordinal))
         {
             <div class="prs-caption-tag"
                  style="background-image:url('@FactionTheme.Common.TooltipParchmentBg')">
