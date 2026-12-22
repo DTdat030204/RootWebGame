@@ -147,14 +147,18 @@ public sealed class MarquiseCatLogic : IFactionLogic
         if (cat.WarriorSupply == 0) return ActionResult.Fail("Hết quân trong kho.");
 
         int placed = 0;
+        var placedByClearing = new Dictionary<int, int>();
         foreach (var c in recruiters)
         {
             if (cat.WarriorSupply == 0) break;
             c.Warriors[Id]++;
             cat.WarriorSupply--;
             placed++;
+            placedByClearing[c.Id] = placedByClearing.GetValueOrDefault(c.Id, 0) + 1;
         }
         cat.RecruitedThisTurn = true;
+        foreach (var (cid, cnt) in placedByClearing)
+            engine.State.RecordFeedbackPopup(FeedbackPopupKind.WarriorsRecruited, Id, cnt, $"Tuyển +{cnt} quân tại Bãi #{cid}", cid);
         engine.AddLog($"Mèo: tuyển {placed} quân.");
         return ActionResult.Ok();
     }

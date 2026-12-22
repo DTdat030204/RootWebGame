@@ -226,6 +226,8 @@ public sealed class KeepersInIronLogic : IFactionLogic
         c.Warriors[Id] += spawn;
         k.WarriorSupply -= spawn;
         k.RecruitedThisTurn = true;
+        if (spawn > 0)
+            engine.State.RecordFeedbackPopup(FeedbackPopupKind.WarriorsRecruited, Id, spawn, $"Tuyển +{spawn} quân tại Bãi #{c.Id}", c.Id);
         engine.AddLog($"🦡 Lửng Mật (Recruit): tiêu [{card.Name}] tuyển +{spawn} quân tại Waystation bãi #{c.Id}.");
         return ActionResult.Ok();
     }

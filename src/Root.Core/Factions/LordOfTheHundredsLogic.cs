@@ -302,6 +302,7 @@ public sealed class LordOfTheHundredsLogic : IFactionLogic
                 c.Warriors[Id] += add;
                 hundreds.WarriorSupply -= add;
                 totalPlaced += add;
+                engine.State.RecordFeedbackPopup(FeedbackPopupKind.WarriorsRecruited, Id, add, $"Tuyển +{add} quân tại Stronghold Bãi #{c.Id}", c.Id);
             }
         }
 
@@ -314,6 +315,7 @@ public sealed class LordOfTheHundredsLogic : IFactionLogic
                 warlordClearing.Warriors[Id] += add;
                 hundreds.WarriorSupply -= add;
                 totalPlaced += add;
+                engine.State.RecordFeedbackPopup(FeedbackPopupKind.WarriorsRecruited, Id, add, $"Tuyển +{add} quân theo Prowess tại Bãi #{wId}", wId);
             }
         }
 

@@ -10,6 +10,18 @@ import { buildExtrudedMeepleFromImage } from './meeple3d.js';
 
 const SCALE = 0.325;           // map 0..100 → world ~ -16.25..16.25 (vừa vặn giữa các bãi đất & đường nối)
 const CLEARING_RADIUS = 2.05;
+const FLOATING_POPUP_DURATION_MS = 3400; // Thời gian hiển thị của toàn bộ hiệu ứng bay nổi trên bàn cờ (VP, Gỗ, Tuyển quân, Convert) — đơn vị: ms
+
+const WARRIOR_UI_ICONS = {
+    MarquiseCat: { url: 'models/cat/ui/icon_warrior.png', fb: '🐱' },
+    EyrieDynasty: { url: 'models/bird/ui/icon_warrior.png', fb: '🦅' },
+    UndergroundDuchy: { url: 'models/duchy/ui/icon_warrior.png', fb: '🦡' },
+    CorvidConspiracy: { url: 'models/corvid/ui/icon_warrior.png', fb: '🐦‍⬛' },
+    LordOfTheHundreds: { url: 'models/hundreds/ui/icon_warrior.png', fb: '🐀' },
+    LizardCult: { url: 'models/lizard/ui/icon_warrior.png', fb: '🦎' },
+    WoodlandAlliance: { url: 'models/alliance/ui/icon_warrior.png', fb: '🦊' },
+    KeepersInIron: { url: 'models/keepers/ui/icon_warrior.png', fb: '🦡' }
+};
 
 // --- Thông số Camera chiến thuật (phong cách Root Digital: trên cao khi toàn cảnh, hạ thấp góc nhìn khi zoom/focus ô) ---
 const CAM_FOV = 42;
@@ -609,12 +621,13 @@ export function spawnBoardPopups(popups) {
                     </div>
                     <span class="bfp-wood-num">+${p.amount}</span>
                 </div>`;
-        } else if (p.kind === 'LizardConvert') {
+        } else if (p.kind === 'LizardConvert' || p.kind === 'WarriorsRecruited') {
+            const wInfo = WARRIOR_UI_ICONS[p.faction] || { url: 'models/lizard/ui/icon_warrior.png', fb: '🐾' };
             el.innerHTML = `
                 <div class="bfp-convert">
                     <div class="bfp-convert-ico">
-                        <span class="bfp-wood-fb">🦎</span>
-                        <img src="models/lizard/ui/icon_warrior.png" alt=""
+                        <span class="bfp-wood-fb">${wInfo.fb}</span>
+                        <img src="${wInfo.url}" alt=""
                              onload="this.previousElementSibling.style.display='none'"
                              onerror="this.style.display='none'" />
                     </div>
@@ -638,7 +651,7 @@ export function spawnBoardPopups(popups) {
             el,
             worldPos,
             startTime: now + idx * 140,
-            durationMs: 3400,
+            durationMs: FLOATING_POPUP_DURATION_MS,
             offsetX: (idx % 3 - 1) * 10
         });
     });
@@ -3024,39 +3037,39 @@ function makeHundredsMob() {
 function makeLizardGarden() {
     const g = new THREE.Group();
 
-    const leafMat = new THREE.MeshStandardMaterial({ color: 0x76b041, roughness: 0.78 });
-    const leafDarkMat = new THREE.MeshStandardMaterial({ color: 0x457326, roughness: 0.85 });
-    const boneMat = new THREE.MeshStandardMaterial({ color: 0xf4efe3, roughness: 0.62 });
-    const boneShadeMat = new THREE.MeshStandardMaterial({ color: 0xd6cdb9, roughness: 0.72 });
-    const darkHoleMat = new THREE.MeshStandardMaterial({ color: 0x1e1c18, roughness: 0.9 });
+    const leafMat = new THREE.MeshStandardMaterial({ color: 0x76b041, roughness: 0.78, flatShading: true });
+    const leafDarkMat = new THREE.MeshStandardMaterial({ color: 0x457326, roughness: 0.85, flatShading: true });
+    const boneMat = new THREE.MeshStandardMaterial({ color: 0xf4efe3, roughness: 0.65, flatShading: true });
+    const boneShadeMat = new THREE.MeshStandardMaterial({ color: 0xd4cbb6, roughness: 0.75, flatShading: true });
+    const darkHoleMat = new THREE.MeshStandardMaterial({ color: 0x11100d, roughness: 0.95 });
 
     // Đế rễ xanh sẫm sát mặt đất
-    const rootBase = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.19, 0.045, 10), leafDarkMat);
+    const rootBase = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.20, 0.045, 10), leafDarkMat);
     rootBase.position.y = 0.022;
     rootBase.castShadow = rootBase.receiveShadow = true;
     g.add(rootBase);
 
-    // 4 cánh hoa sen xanh xòe đều quanh tâm (giống Hình 4)
-    for (let i = 0; i < 4; i++) {
-        const angle = (i * Math.PI) / 2 + Math.PI / 4;
+    // 5 cánh lá xanh xòe đều quanh tâm (cỏ 5 lá)
+    for (let i = 0; i < 5; i++) {
+        const angle = (i * Math.PI * 2) / 5 - Math.PI / 2;
         const pivot = new THREE.Group();
         pivot.rotation.y = angle;
         pivot.position.y = 0.04;
 
-        const petal = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.04, 0.028, 7), leafMat);
-        petal.scale.set(1.08, 1.0, 1.55);
-        petal.position.set(0, 0.02, 0.14);
+        const petal = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.04, 0.026, 6), leafMat);
+        petal.scale.set(1.06, 1.0, 1.5);
+        petal.position.set(0, 0.02, 0.145);
         petal.rotation.x = -0.18;
         petal.castShadow = petal.receiveShadow = true;
 
-        const tip = new THREE.Mesh(new THREE.ConeGeometry(0.082, 0.09, 4), leafMat);
-        tip.scale.set(1.15, 1.0, 0.32);
+        const tip = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.085, 4), leafMat);
+        tip.scale.set(1.12, 1.0, 0.32);
         tip.rotation.x = Math.PI / 2 - 0.22;
         tip.rotation.z = Math.PI / 4;
-        tip.position.set(0, 0.045, 0.25);
+        tip.position.set(0, 0.044, 0.25);
         tip.castShadow = true;
 
-        const rib = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.016, 0.18), leafDarkMat);
+        const rib = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.016, 0.17), leafDarkMat);
         rib.position.set(0, 0.036, 0.13);
         rib.rotation.x = -0.18;
 
@@ -3064,43 +3077,59 @@ function makeLizardGarden() {
         g.add(pivot);
     }
 
-    // Đầu lâu thằn lằn trắng ngà nằm giữa đài sen
+    // Đầu lâu thằn lằn góc cạnh (flatShading) với hốc mắt đen sâu & lỗ mũi rõ nét
     const skull = new THREE.Group();
-    skull.position.set(0, 0.125, 0.01);
-    skull.rotation.x = 0.22;
+    skull.position.set(0, 0.13, 0.01);
+    skull.rotation.x = 0.24;
 
-    const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.105, 10, 8), boneMat);
-    cranium.scale.set(1.08, 0.84, 1.15);
-    cranium.position.set(0, 0.015, -0.045);
+    const cranium = new THREE.Mesh(new THREE.DodecahedronGeometry(0.112, 0), boneMat);
+    cranium.scale.set(1.1, 0.78, 1.15);
+    cranium.position.set(0, 0.018, -0.055);
     cranium.castShadow = cranium.receiveShadow = true;
 
-    const snout = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.086, 0.18, 8), boneMat);
-    snout.scale.set(1.05, 1.0, 0.72);
+    const browCap = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.042, 0.12), boneMat);
+    browCap.position.set(0, 0.052, -0.03);
+    browCap.castShadow = true;
+
+    const snout = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.088, 0.19, 6), boneMat);
+    snout.scale.set(1.06, 1.0, 0.68);
     snout.rotation.x = Math.PI / 2;
-    snout.position.set(0, -0.005, 0.085);
+    snout.position.set(0, -0.002, 0.085);
     snout.castShadow = snout.receiveShadow = true;
 
-    const snoutTip = new THREE.Mesh(new THREE.SphereGeometry(0.048, 8, 6), boneMat);
-    snoutTip.scale.set(1.05, 0.72, 0.9);
-    snoutTip.position.set(0, -0.005, 0.172);
+    const snoutBridge = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.046, 0.14), boneMat);
+    snoutBridge.position.set(0, 0.022, 0.095);
+    snoutBridge.rotation.x = 0.14;
+    snoutBridge.castShadow = true;
+
+    const snoutTip = new THREE.Mesh(new THREE.BoxGeometry(0.082, 0.054, 0.062), boneMat);
+    snoutTip.position.set(0, -0.005, 0.175);
     snoutTip.castShadow = true;
 
-    const jaw = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.036, 0.16), boneShadeMat);
+    const jaw = new THREE.Mesh(new THREE.BoxGeometry(0.125, 0.038, 0.17), boneShadeMat);
     jaw.position.set(0, -0.038, 0.03);
     jaw.castShadow = true;
 
-    skull.add(cranium, snout, snoutTip, jaw);
+    skull.add(cranium, browCap, snout, snoutBridge, snoutTip, jaw);
 
-    // Hai hốc mắt đen sâu & hai lỗ mũi nhỏ
+    // Gò má góc cạnh + hai hốc mắt đen sâu + hai lỗ mũi đen trên mõm
     for (const s of [-1, 1]) {
-        const eyeSocket = new THREE.Mesh(new THREE.SphereGeometry(0.032, 7, 6), darkHoleMat);
-        eyeSocket.scale.set(0.75, 0.9, 1.15);
-        eyeSocket.position.set(s * 0.072, 0.032, -0.005);
+        const cheek = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.044, 0.095), boneShadeMat);
+        cheek.position.set(s * 0.086, 0.002, -0.015);
+        cheek.rotation.y = s * 0.25;
+        cheek.castShadow = true;
 
-        const nostril = new THREE.Mesh(new THREE.SphereGeometry(0.012, 6, 5), darkHoleMat);
-        nostril.position.set(s * 0.022, 0.012, 0.168);
+        const eyeSocket = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.026, 0.042, 6), darkHoleMat);
+        eyeSocket.scale.set(0.95, 1.0, 1.25);
+        eyeSocket.rotation.z = -s * 0.55;
+        eyeSocket.rotation.y = s * 0.18;
+        eyeSocket.position.set(s * 0.074, 0.028, -0.006);
 
-        skull.add(eyeSocket, nostril);
+        const nostril = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.012, 0.024, 6), darkHoleMat);
+        nostril.rotation.x = 0.35;
+        nostril.position.set(s * 0.021, 0.021, 0.178);
+
+        skull.add(cheek, eyeSocket, nostril);
     }
 
     g.add(skull);

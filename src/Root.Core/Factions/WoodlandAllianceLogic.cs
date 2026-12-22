@@ -378,6 +378,7 @@ public sealed class WoodlandAllianceLogic : IFactionLogic
         c.Warriors[Id]++;
         alliance.WarriorSupply--;
         alliance.OperationsRemaining--;
+        engine.State.RecordFeedbackPopup(FeedbackPopupKind.WarriorsRecruited, Id, 1, $"Tuyển +1 quân tại Bãi #{c.Id}", c.Id);
         engine.AddLog($"🌿 Liên Minh (Recruit): tuyển +1 quân tại Base bãi #{c.Id}.");
         return ActionResult.Ok();
     }

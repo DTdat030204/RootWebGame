@@ -26,7 +26,8 @@ public enum FeedbackPopupKind
     VictoryPoints = 0,
     WoodProduced = 1,
     CardsDrawn = 2,
-    LizardConvert = 3
+    LizardConvert = 3,
+    WarriorsRecruited = 4
 }
 
 public sealed record BoardFeedbackPopup(

@@ -6970,23 +6970,20 @@ html.has-banner-scroll-art .parchment-scroll-banner::after {
 .bfp-wood {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    padding: 3px 10px 3px 5px;
-    border-radius: 999px;
-    background: rgba(24, 15, 8, 0.72);
-    border: 2px solid #e6c68a;
-    filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.85));
+    gap: 5px;
+    background: transparent;
+    border: none;
+    padding: 0;
 }
 .bfp-wood-ico {
     position: relative;
-    width: 44px;
-    height: 44px;
-    border-radius: 50%;
-    background: rgba(24, 15, 8, 0.75);
-    border: 2px solid #1a0f06;
+    width: 52px;
+    height: 52px;
     display: grid;
     place-items: center;
-    overflow: hidden;
+    background: transparent;
+    border: none;
+    filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.82));
 }
 .bfp-wood-ico img {
     width: 100%;
@@ -6994,15 +6991,15 @@ html.has-banner-scroll-art .parchment-scroll-banner::after {
     object-fit: contain;
 }
 .bfp-wood-fb {
-    font-size: 1.45rem;
+    font-size: 1.6rem;
 }
 .bfp-wood-num {
     font-family: var(--font-root-serif);
     font-weight: 900;
-    font-size: 1.55rem;
+    font-size: 1.7rem;
     color: #ffffff;
-    -webkit-text-stroke: 1.5px #181008;
-    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+    -webkit-text-stroke: 1.6px #181008;
+    text-shadow: 0 3px 8px rgba(0, 0, 0, 0.9);
     line-height: 1;
 }
 

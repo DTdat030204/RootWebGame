@@ -971,7 +971,7 @@
             _lastFeedbackPopupSeq = pending[^1].Sequence;
 
             var boardPopups = pending
-                .Where(p => p.ClearingId.HasValue && p.Kind is FeedbackPopupKind.VictoryPoints or FeedbackPopupKind.WoodProduced or FeedbackPopupKind.LizardConvert)
+                .Where(p => p.ClearingId.HasValue && p.Kind is FeedbackPopupKind.VictoryPoints or FeedbackPopupKind.WoodProduced or FeedbackPopupKind.LizardConvert or FeedbackPopupKind.WarriorsRecruited)
                 .Select(p => new BoardPopupView(
                     p.Kind.ToString(),
                     p.Faction.ToString(),

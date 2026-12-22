@@ -360,6 +360,7 @@ public sealed class LizardCultLogic : IFactionLogic
         c.Warriors[Id]++;
         lizard.WarriorSupply--;
 
+        engine.State.RecordFeedbackPopup(FeedbackPopupKind.WarriorsRecruited, Id, 1, $"Tuyển +1 quân tại Bãi #{c.Id}", c.Id);
         engine.AddLog($"Tộc Thằn Lằn: lộ {card.Name} tuyển 1 quân tại bãi {c.Id} ({c.Suit}).");
         engine.PublishEvent(new PublicRevealEvent(engine.State.AnnouncePublicCard(Id, card, PublicRevealKind.CardRevealed, $"Lộ bài tuyển quân tại bãi #{c.Id}")));
         engine.PublishEvent(new LizardRitualPerformedEvent("Recruit", c.Id, 0, 0));

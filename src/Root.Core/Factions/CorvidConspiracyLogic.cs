@@ -378,6 +378,7 @@ public sealed class CorvidConspiracyLogic : IFactionLogic
             c.Warriors[Id]++;
             corvid.WarriorSupply--;
             placed++;
+            engine.State.RecordFeedbackPopup(FeedbackPopupKind.WarriorsRecruited, Id, 1, $"Tuyển +1 quân Quạ tại Bãi #{c.Id}", c.Id);
         }
 
         corvid.RecruitedThisTurn = true;

@@ -278,6 +278,8 @@ public sealed class EyrieDynastyLogic : IFactionLogic
         int placed = Math.Min(perRecruit, eyrie.WarriorSupply);
         c.Warriors[Id] += placed;
         eyrie.WarriorSupply -= placed;
+        if (placed > 0)
+            engine.State.RecordFeedbackPopup(FeedbackPopupKind.WarriorsRecruited, Id, placed, $"Tuyển +{placed} quân tại Bãi #{c.Id}", c.Id);
         return ActionResult.Ok();
     }
 

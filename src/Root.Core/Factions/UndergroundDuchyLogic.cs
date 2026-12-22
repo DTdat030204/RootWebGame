@@ -121,6 +121,7 @@ public sealed class UndergroundDuchyLogic : IFactionLogic
         engine.Board.Burrow.Warriors[Id]++;
         duchy.WarriorSupply--;
         duchy.ActionsRemaining--;
+        engine.State.RecordFeedbackPopup(FeedbackPopupKind.WarriorsRecruited, Id, 1, "Tuyển +1 quân vào Hang ngầm", engine.Board.Burrow.Id);
         engine.AddLog("Chuột Chũi: tuyển 1 quân vào Hang ngầm (Burrow).");
         return ActionResult.Ok();
     }
