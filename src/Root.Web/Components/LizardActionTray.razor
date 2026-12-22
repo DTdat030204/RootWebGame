@@ -15,7 +15,7 @@
                 @* Crusade (Đánh tại chỗ ở ô Outcast) *@
                 <button type="button"
                         class="cat-act-slot lizard-slot @(Mode == InteractionMode.Crusade && !IsCrusadeMoveMode ? "active" : "")"
-                        disabled="@(!CanConspiracy(2))"
+                        disabled="@(!CanCrusadeBattle)"
                         title="@($"Crusade (Tại chỗ · Tốn {Cost(2)} Acolytes): Tấn công địch ngay tại bãi Outcast ({Lizard.OutcastSuit}).")"
                         @onclick="() => ToggleCrusade(moveMode: false)">
                     <span class="cas-fb">⚔<span class="lz-cost-badge">@Cost(2)</span></span>
@@ -28,7 +28,7 @@
                 @* Convert (Đổi 1 lính địch -> 1 Thằn Lằn ở ô Outcast) *@
                 <button type="button"
                         class="cat-act-slot lizard-slot @(Mode == InteractionMode.Convert ? "active" : "")"
-                        disabled="@(!CanConspiracy(2))"
+                        disabled="@(!CanConvert)"
                         title="@($"Convert (Tốn {Cost(2)} Acolytes): Thay 1 lính địch tại bãi Outcast ({Lizard.OutcastSuit}) bằng 1 quân Thằn Lằn.")"
                         @onclick="() => ToggleMode(InteractionMode.Convert)">
                     <span class="cas-fb">🦎<span class="lz-cost-badge">@Cost(2)</span></span>
@@ -41,7 +41,7 @@
                 @* Crusade (Di chuyển quân từ ô Outcast + Tấn công) *@
                 <button type="button"
                         class="cat-act-slot lizard-slot @(Mode == InteractionMode.Crusade && IsCrusadeMoveMode ? "active" : "")"
-                        disabled="@(!CanConspiracy(2))"
+                        disabled="@(!CanCrusadeMove)"
                         title="@($"Crusade (Hành quân + Đánh · Tốn {Cost(2)} Acolytes): Di chuyển quân từ bãi Outcast ({Lizard.OutcastSuit}) sang bãi kề và tùy chọn giao tranh.")"
                         @onclick="() => ToggleCrusade(moveMode: true)">
                     <span class="cas-fb">🥾<span class="lz-cost-badge">@Cost(2)</span></span>
@@ -54,7 +54,7 @@
                 @* Sanctify (Thay 1 công trình địch tại ô Outcast bằng Garden) *@
                 <button type="button"
                         class="cat-act-slot lizard-slot @(Mode == InteractionMode.Sanctify ? "active" : "")"
-                        disabled="@(!CanConspiracy(3))"
+                        disabled="@(!CanSanctify)"
                         title="@($"Sanctify (Tốn {Cost(3)} Acolytes): Phá 1 công trình địch tại bãi Outcast ({Lizard.OutcastSuit}) và thay bằng 1 Garden.")"
                         @onclick="() => ToggleMode(InteractionMode.Sanctify)">
                     <span class="cas-fb">⛩<span class="lz-cost-badge">@Cost(3)</span></span>
@@ -72,7 +72,7 @@
                 @* Build Garden *@
                 <button type="button"
                         class="cat-act-slot lizard-slot @(Mode == InteractionMode.Build ? "active" : "")"
-                        disabled="@(!CanRitual)"
+                        disabled="@(!CanBuildGarden)"
                         title="Build Garden (Daylight): Lộ 1 lá bài đúng chất để dựng 1 Garden tại bãi bạn kiểm soát."
                         @onclick="() => ToggleMode(InteractionMode.Build)">
                     <span class="cas-fb">🌿</span>
@@ -96,7 +96,7 @@
                 @* Recruit *@
                 <button type="button"
                         class="cat-act-slot lizard-slot @(Mode == InteractionMode.Recruit ? "active" : "")"
-                        disabled="@(!CanRitual || Lizard.WarriorSupply <= 0)"
+                        disabled="@(!CanRecruit)"
                         title="Recruit (Daylight): Lộ 1 lá bài đúng chất để tuyển +1 quân tại bãi khớp chất."
                         @onclick="() => ToggleMode(InteractionMode.Recruit)">
                     <span class="cas-fb">🪖</span>
@@ -178,6 +178,54 @@
 
     private bool CanConspiracy(int baseCost) =>
         CanBirdsong && Lizard.Acolytes >= Cost(baseCost);
+
+    private bool CanCrusadeBattle =>
+        CanConspiracy(2) &&
+        Engine.Board.Clearings.Any(c =>
+            c.Suit == Lizard.OutcastSuit &&
+            c.Warriors[FactionId.LizardCult] > 0 &&
+            Engine.State.TurnOrder.Any(f => f != FactionId.LizardCult && c.HasAnyPiece(f)));
+
+    private bool CanCrusadeMove =>
+        CanConspiracy(2) &&
+        Engine.Board.Clearings.Any(c =>
+            c.Suit == Lizard.OutcastSuit &&
+            c.Warriors[FactionId.LizardCult] > 0 &&
+            Engine.Board.NeighborsFor(c.Id, FactionId.LizardCult).Any(n =>
+                Engine.Board.CanMove(FactionId.LizardCult, c.Id, n.Id, 1).Success &&
+                Engine.State.TurnOrder.Any(f => f != FactionId.LizardCult && n.HasAnyPiece(f))));
+
+    private bool CanConvert =>
+        CanConspiracy(2) &&
+        Lizard.WarriorSupply > 0 &&
+        Engine.Board.Clearings.Any(c =>
+            c.Suit == Lizard.OutcastSuit &&
+            !c.IsLockedBySnareFor(FactionId.LizardCult) &&
+            Engine.State.TurnOrder.Any(f => f != FactionId.LizardCult && c.Warriors[f] > 0));
+
+    private bool CanSanctify =>
+        CanConspiracy(3) &&
+        Lizard.GardensPlaced[Lizard.OutcastSuit] < LizardState.MaxGardensPerSuit &&
+        Engine.Board.Clearings.Any(c =>
+            c.Suit == Lizard.OutcastSuit &&
+            !c.IsLockedBySnareFor(FactionId.LizardCult) &&
+            Engine.State.TurnOrder.Any(f => f != FactionId.LizardCult && c.Buildings.Any(b => b.Owner == f)));
+
+    private bool CanBuildGarden =>
+        CanRitual &&
+        Engine.Board.Clearings.Any(c =>
+            Lizard.Hand.Any(card => !Lizard.RevealedCardIds.Contains(card.Id) && card.Suit == c.Suit) &&
+            Lizard.GardensPlaced[c.Suit] < LizardState.MaxGardensPerSuit &&
+            c.FreeSlots > 0 &&
+            !c.HasToken(FactionId.MarquiseCat, TokenType.Keep) &&
+            Engine.Board.Rules(FactionId.LizardCult, c.Id));
+
+    private bool CanRecruit =>
+        CanRitual &&
+        Lizard.WarriorSupply > 0 &&
+        Engine.Board.Clearings.Any(c =>
+            Lizard.Hand.Any(card => !Lizard.RevealedCardIds.Contains(card.Id) && card.Suit == c.Suit) &&
+            !c.IsLockedBySnareFor(FactionId.LizardCult));
 
     private bool IsCancelState => Mode != InteractionMode.None;
 

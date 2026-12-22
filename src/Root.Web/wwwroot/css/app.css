@@ -7504,6 +7504,24 @@ html.has-banner-scroll-art .parchment-scroll-banner::after {
     height: 46px;
 }
 
+.lizard-slot:not(:disabled) {
+    filter: brightness(1.16) contrast(1.06);
+    box-shadow: 0 0 0 2.5px rgba(255, 255, 255, .96), 0 0 12px rgba(255, 255, 255, .68) !important;
+    z-index: 2;
+}
+
+.lizard-slot.active:not(:disabled) {
+    filter: brightness(1.22);
+    box-shadow: 0 0 0 3px #ffffff, 0 0 18px rgba(255, 240, 128, .95) !important;
+    z-index: 4;
+}
+
+.lizard-slot:disabled {
+    opacity: .36 !important;
+    filter: grayscale(.9) brightness(.65) !important;
+    box-shadow: none !important;
+}
+
 .lz-cost-badge {
     position: absolute;
     right: -3px;
