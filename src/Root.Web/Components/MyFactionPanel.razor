@@ -16,25 +16,6 @@
         </div>
     }
 
-    @* Dải hiển thị nhanh Trang bị đang sở hữu (bấm vào mở giao diện Kho Trang Bị dùng chung cho mọi tộc) *@
-    @if (State.Items.Count > 0)
-    {
-        <button type="button"
-                class="my-items-quick-strip"
-                title="Trang bị bạn đang có (@State.Items.Count món) — Bấm để mở Kho Trang Bị chung!"
-                @onclick="OnOpenItemsModal">
-            @foreach (var item in State.Items)
-            {
-                <span class="miq-chip" title="@FactionTheme.ItemNameVi(item)">
-                    <span>@FactionTheme.ItemEmoji(item)</span>
-                    <img src="@FactionTheme.ItemIconUrl(item)" alt="@item"
-                         onload="@FactionTheme.HideFallbackOnLoad"
-                         onerror="@FactionTheme.ItemIconOnError(item)" />
-                </span>
-            }
-        </button>
-    }
-
     @if (State is MarquiseState cat)
     {
         <div class="cat-left-card @(IsTurn ? "is-turn" : "")"
