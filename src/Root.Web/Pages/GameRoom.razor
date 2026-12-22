@@ -1042,10 +1042,17 @@
             {
                 if (p.Kind == FeedbackPopupKind.VictoryPoints)
                 {
-                    int remainingRevealMs = (int)Math.Max(0, (_revealEndsAtUtc - DateTime.UtcNow).TotalMilliseconds);
-                    ShowHudVpPopup(p, remainingRevealMs);
-                    if (remainingRevealMs == 0)
+                    if (!p.ClearingId.HasValue)
+                    {
+                        int remainingRevealMs = (int)Math.Max(0, (_revealEndsAtUtc - DateTime.UtcNow).TotalMilliseconds);
+                        ShowHudVpPopup(p, remainingRevealMs);
+                        if (remainingRevealMs == 0)
+                            _ = Audio.PlaySfxAsync("vp");
+                    }
+                    else
+                    {
                         _ = Audio.PlaySfxAsync("vp");
+                    }
                 }
                 else if (p.Kind == FeedbackPopupKind.CardsDrawn)
                 {

@@ -151,7 +151,9 @@
                 '  filter: drop-shadow(0 1px 0 rgba(28, 18, 8, .55)) drop-shadow(0 -1px 0 rgba(28, 18, 8, .45)) drop-shadow(1px 0 0 rgba(28, 18, 8, .5)) drop-shadow(-1px 0 0 rgba(28, 18, 8, .5)) drop-shadow(0 7px 16px rgba(0, 0, 0, .55));' +
                 '}' +
                 'html.has-tooltip-parchment-art .hud-vp-popup {' +
-                '  padding: 2px 10px 2px 4px !important;' +
+                '  border-width: 8px 13px !important;' +
+                '  border-image-width: 8px 13px !important;' +
+                '  padding: 1px 6px 1px 3px !important;' +
                 '}';
 
             updateInjectedArtStyles();
