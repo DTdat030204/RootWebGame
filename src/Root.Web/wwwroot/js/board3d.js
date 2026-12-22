@@ -3166,7 +3166,7 @@ function makeBuilding(b) {
     }
     if (b.owner === 'LizardCult' && b.type === 'Garden') {
         const m = makeLizardGarden();
-        m.scale.multiplyScalar(2.4);
+        m.scale.multiplyScalar(1.9);
         return m;
     }
 
