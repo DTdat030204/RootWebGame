@@ -7505,14 +7505,13 @@ html.has-banner-scroll-art .parchment-scroll-banner::after {
 }
 
 .lizard-slot:not(:disabled) {
-    filter: brightness(1.16) contrast(1.06);
-    box-shadow: 0 0 0 2.5px rgba(255, 255, 255, .96), 0 0 12px rgba(255, 255, 255, .68) !important;
-    z-index: 2;
+    filter: brightness(1.24) contrast(1.05);
+    box-shadow: none !important;
 }
 
 .lizard-slot.active:not(:disabled) {
-    filter: brightness(1.22);
-    box-shadow: 0 0 0 3px #ffffff, 0 0 18px rgba(255, 240, 128, .95) !important;
+    filter: brightness(1.3);
+    box-shadow: 0 0 12px rgba(255, 240, 128, .85) !important;
     z-index: 4;
 }
 
