@@ -54,7 +54,7 @@ Thư mục này chứa toàn bộ ảnh giao diện 2D & quân cờ 3D của **T
 | `models/lizard/ui/trait_revenge.png` | Icon nội tại **Revenge** |
 | `models/lizard/ui/trait_hatred.png` | Icon nội tại **Hatred of Birds** |
 | `models/lizard/ui/trait_pilgrims.png` | Icon nội tại **Pilgrims** |
-| `models/lizard/ui/outcast_select_bg.png` | Nền bảng **Choose an initial suit for the Outcast** (Hình 5) |
+| `models/lizard/ui/outcast_select_bg.png` | Nền bảng **Choose an initial suit for the Outcast** (Hình 5) | 
 | `models/lizard/ui/outcast_select_rabbit.png` | Nút chọn **Thỏ (Rabbit)** trên bảng Outcast khởi đầu (Hình 5) |
 | `models/lizard/ui/outcast_select_fox.png` | Nút chọn **Cáo (Fox)** trên bảng Outcast khởi đầu (Hình 5) |
 | `models/lizard/ui/outcast_select_mouse.png` | Nút chọn **Chuột (Mouse)** trên bảng Outcast khởi đầu (Hình 5) |

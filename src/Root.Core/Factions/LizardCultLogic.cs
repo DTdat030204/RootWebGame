@@ -133,7 +133,9 @@ public sealed class LizardCultLogic : IFactionLogic
 
     private void UpdateOutcastFromLostSouls(GameEngine engine, LizardState lizard)
     {
-        if (lizard.LostSouls.Count == 0) return;
+        // Lượt đầu tiên trước khi chọn Outcast khởi đầu thì chưa xét Lost Souls;
+        // từ lượt sau trở đi, nếu LostSouls trống (không có bài bỏ) ⇒ hoà 0-0-0 ⇒ lật sang Hated Outcast.
+        if (lizard.LostSouls.Count == 0 && !lizard.InitialOutcastChosen) return;
 
         var prevSuit = lizard.OutcastSuit;
         bool prevHated = lizard.IsHatedOutcast;
