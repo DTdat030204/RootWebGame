@@ -75,6 +75,18 @@ const FACTION_COLORS = {
     KeepersInIron: 0x788291
 };
 
+// Bảng màu vòng tròn sơn đặc trưng dưới chân công trình & token của từng tộc (viền mực đen + vòng sơn màu tộc + lòng tối)
+const FACTION_RING_PALETTE = {
+    MarquiseCat:       { ring: 0xf0822b, emissive: 0x5c2704 },
+    EyrieDynasty:      { ring: 0x3d78d8, emissive: 0x102854 },
+    UndergroundDuchy:  { ring: 0xc99260, emissive: 0x452b15 },
+    LordOfTheHundreds: { ring: 0xe33b44, emissive: 0x570c12 },
+    CorvidConspiracy:  { ring: 0xa260e3, emissive: 0x3b1866 },
+    LizardCult:        { ring: 0x8ad046, emissive: 0x26440c },
+    WoodlandAlliance:  { ring: 0x49a84d, emissive: 0x133b16 },
+    KeepersInIron:     { ring: 0x8d99aa, emissive: 0x272d36 }
+};
+
 const BUILDING_COLORS = {
     Sawmill: 0xb5651d,
     Workshop: 0xd98c3a,
@@ -2372,13 +2384,20 @@ function placePieces(c, cs) {
         return;
     }
 
-    // Công trình trên ô xây
+    // Công trình trên ô xây (kèm vòng tròn màu đặc trưng của từng tộc ở dưới chân công trình)
     c.lastSawmillPos = null;
     c.sawmillPositions = [];
     cs.buildings.forEach((b, i) => {
+        const slotPos = c.pos.clone().add(slotOffset(i, c.slots));
+
+        const baseRing = makeFactionRingBase(b.owner, 1.30);
+        baseRing.userData.hoverLabel = `${b.type} — ${b.owner}`;
+        baseRing.position.set(slotPos.x, baseY + 0.004, slotPos.z);
+        c.pieces.add(baseRing);
+
         const m = makeBuilding(b);
         m.userData.hoverLabel = `${b.type} — ${b.owner}`;
-        m.position.copy(c.pos).add(slotOffset(i, c.slots)).setY(baseY + 0.008);
+        m.position.set(slotPos.x, baseY + 0.016, slotPos.z);
         if (b.type === 'Sawmill') {
             c.lastSawmillPos = m.position.clone();
             c.sawmillPositions.push(m.position.clone());
@@ -2444,21 +2463,32 @@ function placePieces(c, cs) {
 
     // Token Keep (Mèo) — đặt ở rìa trên chính giữa để không đè ô xây bên trái
     if (cs.keep) {
+        const keepPos = c.pos.clone().add(new THREE.Vector3(0.0, baseY, -1.46));
+        const keepRing = makeFactionRingBase('MarquiseCat', 1.48);
+        keepRing.userData.hoverLabel = 'Pháo đài Keep — Phe Mèo (cấm phe khác đặt mảnh vào bãi)';
+        keepRing.position.set(keepPos.x, baseY + 0.004, keepPos.z);
+        c.pieces.add(keepRing);
+
         const customKeep = ctx.tokenTemplates.get('Keep');
         const keep = customKeep ? customKeep.clone(true) : makeMarquiseKeep();
         keep.scale.multiplyScalar(2.3);
         keep.userData.hoverLabel = 'Pháo đài Keep — Phe Mèo (cấm phe khác đặt mảnh vào bãi)';
-        keep.position.copy(c.pos).add(new THREE.Vector3(0.0, baseY, -1.46));
+        keep.position.set(keepPos.x, baseY + 0.014, keepPos.z);
         c.pieces.add(keep);
     }
 
     // Token Tunnel (Chuột Chũi)
     if (cs.tunnel) {
+        const tunnelRing = makeFactionRingBase('UndergroundDuchy', 0.92);
+        tunnelRing.userData.hoverLabel = 'Hầm ngầm Tunnel — Chuột Chũi (kết nối trực tiếp tới Burrow)';
+        tunnelRing.position.copy(c.pos).add(new THREE.Vector3(-1.05, baseY + 0.004, 1.34));
+        c.pieces.add(tunnelRing);
+
         const customTunnel = ctx.tokenTemplates.get('Tunnel');
         if (customTunnel) {
             const tunnel = customTunnel.clone(true);
             tunnel.userData.hoverLabel = 'Hầm ngầm Tunnel — Chuột Chũi (kết nối trực tiếp tới Burrow)';
-            tunnel.position.copy(c.pos).add(new THREE.Vector3(-1.05, baseY, 1.34));
+            tunnel.position.copy(c.pos).add(new THREE.Vector3(-1.05, baseY + 0.014, 1.34));
             c.pieces.add(tunnel);
         } else {
             const tunnel = new THREE.Group();
@@ -2471,7 +2501,7 @@ function placePieces(c, cs) {
                 new THREE.MeshBasicMaterial({ color: 0x120b07 }));
             tunnel.add(arch, hole);
             tunnel.userData.hoverLabel = 'Hầm ngầm Tunnel — Chuột Chũi (kết nối trực tiếp tới Burrow)';
-            tunnel.position.copy(c.pos).add(new THREE.Vector3(-1.05, baseY + 0.03, 1.34));
+            tunnel.position.copy(c.pos).add(new THREE.Vector3(-1.05, baseY + 0.036, 1.34));
             c.pieces.add(tunnel);
         }
     }
@@ -2480,17 +2510,22 @@ function placePieces(c, cs) {
     if (cs.mob) {
         const customMob = ctx.tokenTemplates.get('Mob');
         const mobPos = new THREE.Vector3(1.12, baseY, 1.24);
+        const mobRing = makeFactionRingBase('LordOfTheHundreds', 1.12);
+        mobRing.userData.hoverLabel = 'Token Mob — Chuột Đỏ (tàn phá công trình/token địch đầu Birdsong)';
+        mobRing.position.copy(c.pos).add(new THREE.Vector3(1.12, baseY + 0.004, 1.24));
+        c.pieces.add(mobRing);
+
         if (customMob) {
             const mob = customMob.clone(true);
             mob.userData.hoverLabel = 'Token Mob — Chuột Đỏ (tàn phá công trình/token địch đầu Birdsong)';
             mob.scale.multiplyScalar(1.5);
-            mob.position.copy(c.pos).add(mobPos);
+            mob.position.copy(c.pos).add(mobPos).setY(baseY + 0.014);
             c.pieces.add(mob);
         } else {
             const mob = makeHundredsMob();
             mob.userData.hoverLabel = 'Token Mob — Chuột Đỏ (tàn phá công trình/token địch đầu Birdsong)';
             mob.scale.multiplyScalar(1.45);
-            mob.position.copy(c.pos).add(mobPos);
+            mob.position.copy(c.pos).add(mobPos).setY(baseY + 0.014);
             if (mob.userData.mobFlames) {
                 if (!c.mobFlames) c.mobFlames = [];
                 c.mobFlames.push(...mob.userData.mobFlames);
@@ -2501,6 +2536,11 @@ function placePieces(c, cs) {
 
     // Token Sympathy (Liên Minh)
     if (cs.sympathy) {
+        const symRing = makeFactionRingBase('WoodlandAlliance', 0.90);
+        symRing.userData.hoverLabel = 'Token Sympathy — Liên Minh (đi vào hoặc phá sẽ bị Outrage)';
+        symRing.position.copy(c.pos).add(new THREE.Vector3(-0.44, baseY + 0.004, 1.32));
+        c.pieces.add(symRing);
+
         const sym = new THREE.Group();
         const disc = new THREE.Mesh(
             new THREE.CylinderGeometry(0.24, 0.26, 0.07, 14),
@@ -2516,13 +2556,18 @@ function placePieces(c, cs) {
         ico.position.y = 0.28;
         sym.add(disc, rim, ico);
         sym.userData.hoverLabel = 'Token Sympathy — Liên Minh (đi vào hoặc phá sẽ bị Outrage)';
-        sym.position.copy(c.pos).add(new THREE.Vector3(-0.44, baseY, 1.32));
+        sym.position.copy(c.pos).add(new THREE.Vector3(-0.44, baseY + 0.014, 1.32));
         c.pieces.add(sym);
     }
 
     // Di tích Relics (Lửng Mật)
     if (cs.relicsCount > 0) {
         for (let r = 0; r < Math.min(cs.relicsCount, 3); r++) {
+            const relRing = makeFactionRingBase('KeepersInIron', 0.58);
+            relRing.userData.hoverLabel = `Di tích cổ (Relic ×${cs.relicsCount}) — Lửng Mật (Delve & Recover)`;
+            relRing.position.copy(c.pos).add(new THREE.Vector3(-1.32 + r * 0.34, baseY + 0.004, -0.92));
+            c.pieces.add(relRing);
+
             const rel = new THREE.Group();
             const ped = new THREE.Mesh(
                 new THREE.CylinderGeometry(0.14, 0.17, 0.14, 6),
@@ -2535,7 +2580,7 @@ function placePieces(c, cs) {
             ped.castShadow = gem.castShadow = true;
             rel.add(ped, gem);
             rel.userData.hoverLabel = `Di tích cổ (Relic ×${cs.relicsCount}) — Lửng Mật (Delve & Recover)`;
-            rel.position.copy(c.pos).add(new THREE.Vector3(-1.32 + r * 0.34, baseY, -0.92));
+            rel.position.copy(c.pos).add(new THREE.Vector3(-1.32 + r * 0.34, baseY + 0.014, -0.92));
             c.pieces.add(rel);
         }
     }
@@ -3588,40 +3633,59 @@ function makePlotMiniBadgeSprite(p) {
     return sprite;
 }
 
-function makeCorvidPurpleBase() {
+function makeFactionRingBase(faction, scale = 1.0, withDrops = false) {
     const base = new THREE.Group();
-    const inkMat = new THREE.MeshStandardMaterial({ color: 0x100918, roughness: 0.92, flatShading: true });
-    const purpleMat = new THREE.MeshStandardMaterial({
-        color: 0xa260e3,
-        emissive: 0x3b1866,
-        emissiveIntensity: 0.35,
-        roughness: 0.65,
+    const pal = FACTION_RING_PALETTE[faction] || {
+        ring: FACTION_COLORS[faction] ?? 0xd8a25e,
+        emissive: 0x241608
+    };
+
+    const inkMat = new THREE.MeshStandardMaterial({ color: 0x120c09, roughness: 0.92, flatShading: true });
+    const ringMat = new THREE.MeshStandardMaterial({
+        color: pal.ring,
+        emissive: pal.emissive,
+        emissiveIntensity: 0.30,
+        roughness: 0.62,
         flatShading: true
     });
-    const pitMat = new THREE.MeshStandardMaterial({ color: 0x191220, roughness: 0.95, flatShading: true });
+    const pitMat = new THREE.MeshStandardMaterial({ color: 0x211711, roughness: 0.95, flatShading: true });
 
-    const outerInk = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.47, 0.022, 22), inkMat);
-    outerInk.position.y = 0.011;
+    // Viền mực đen mỏng ngoài + trong và vành màu đặc trưng của tộc ở dưới chân công trình/token (giống hình mẫu)
+    const outerInk = new THREE.Mesh(new THREE.CylinderGeometry(0.455, 0.472, 0.018, 24), inkMat);
+    outerInk.position.y = 0.009;
     outerInk.receiveShadow = true;
 
-    const purpleDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.425, 0.435, 0.03, 22), purpleMat);
-    purpleDisc.position.y = 0.018;
-    purpleDisc.receiveShadow = true;
+    const colorDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.426, 0.436, 0.024, 24), ringMat);
+    colorDisc.position.y = 0.014;
+    colorDisc.receiveShadow = true;
 
-    const innerPit = new THREE.Mesh(new THREE.CylinderGeometry(0.305, 0.315, 0.036, 20), pitMat);
-    innerPit.position.y = 0.021;
+    const innerInk = new THREE.Mesh(new THREE.CylinderGeometry(0.326, 0.332, 0.028, 22), inkMat);
+    innerInk.position.y = 0.016;
+    innerInk.receiveShadow = true;
+
+    const innerPit = new THREE.Mesh(new THREE.CylinderGeometry(0.304, 0.312, 0.032, 22), pitMat);
+    innerPit.position.y = 0.018;
     innerPit.receiveShadow = true;
 
-    base.add(outerInk, purpleDisc, innerPit);
+    base.add(outerInk, colorDisc, innerInk, innerPit);
 
-    // Các chấm sơn tím bắn nhẹ quanh rìa như trong Hình 1, 2, 3
-    const drops = [[-0.44, 0.19, 0.034], [0.43, -0.22, 0.028], [0.36, 0.31, 0.026], [-0.35, -0.32, 0.024]];
-    for (const [dx, dz, dr] of drops) {
-        const drop = new THREE.Mesh(new THREE.CylinderGeometry(dr, dr * 1.1, 0.02, 8), purpleMat);
-        drop.position.set(dx, 0.012, dz);
-        base.add(drop);
+    if (withDrops) {
+        const drops = [[-0.44, 0.19, 0.034], [0.43, -0.22, 0.028], [0.36, 0.31, 0.026], [-0.35, -0.32, 0.024]];
+        for (const [dx, dz, dr] of drops) {
+            const drop = new THREE.Mesh(new THREE.CylinderGeometry(dr, dr * 1.1, 0.018, 8), ringMat);
+            drop.position.set(dx, 0.010, dz);
+            base.add(drop);
+        }
+    }
+
+    if (scale !== 1.0) {
+        base.scale.set(scale, 1.0, scale);
     }
     return base;
+}
+
+function makeCorvidPurpleBase() {
+    return makeFactionRingBase('CorvidConspiracy', 1.0, true);
 }
 
 function makeCorvidPlot3D(p) {
