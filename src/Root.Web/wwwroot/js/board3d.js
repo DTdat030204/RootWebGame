@@ -504,8 +504,11 @@ export async function initBoard(host, map, dotnetRef) {
 
         ctx.pulse += dt * 3.0;
         for (const c of ctx.clearings.values()) {
-            if (c.ring.visible && c.ring.userData.target)
-                c.ring.material.opacity = 0.45 + 0.35 * Math.sin(ctx.pulse * 2);
+            if (c.ring.visible && c.ring.userData.target) {
+                c.ring.material.opacity = c.ring.userData.hasWhiteLineTex
+                    ? (0.80 + 0.20 * Math.sin(ctx.pulse * 2))
+                    : (0.45 + 0.35 * Math.sin(ctx.pulse * 2));
+            }
         }
 
         updateAtmosphere(dt, now * 0.001);
@@ -624,8 +627,14 @@ export function highlight(selected, targets) {
         const isSel = id === selected, isTarget = set.has(id);
         c.ring.visible = isSel || isTarget;
         c.ring.userData.target = isTarget && !isSel;
-        c.ring.material.color.set(isSel ? 0xfff176 : 0x7dff8a);
-        c.ring.material.opacity = 0.9;
+        if (c.ring.userData.hasWhiteLineTex) {
+            c.ring.material.color.setHex(0xffffff);
+            c.ring.material.opacity = isSel ? 1.0 : 0.95;
+            c.ring.scale.setScalar(isSel ? 1.03 : 1.0);
+        } else {
+            c.ring.material.color.set(isSel ? 0xfff176 : 0x7dff8a);
+            c.ring.material.opacity = 0.9;
+        }
     }
 }
 
@@ -916,6 +925,8 @@ export function disposeBoard() {
     ctx.ruinMaterial = null;
     ctx.riverFlowTex?.dispose?.();
     ctx.riverFlowTex = null;
+    ctx.whiteLineTex?.dispose?.();
+    ctx.whiteLineTex = null;
     ctx.wildlife = null;
     ctx.scene.traverse(o => {
         o.geometry?.dispose?.();
@@ -1074,13 +1085,14 @@ function buildBoard(map) {
             scene.add(disc);
         }
 
-        // Vòng sáng chỉ hiện khi đang chọn ô hoặc gợi ý nước đi hợp lệ
+        // Vòng sáng chỉ hiện khi đang chọn ô hoặc gợi ý nước đi hợp lệ (sẽ tự thay bằng models/common/ui/white_line.png khi tải xong)
         const ring = new THREE.Mesh(
             new THREE.RingGeometry(radius + 0.04, radius + 0.30, 48),
             new THREE.MeshBasicMaterial({ color: 0xfff176, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false }));
         ring.rotation.x = -Math.PI / 2;
         ring.position.copy(pos).setY(0.024);
         ring.renderOrder = 5;
+        ring.userData.clearingRadius = radius;
         ring.visible = false;
         scene.add(ring);
 
@@ -1934,6 +1946,52 @@ function makeRuinFallbackTexture() {
     return tex;
 }
 
+function loadBrightenedWhiteLineTexture(url) {
+    return new Promise(resolve => {
+        const img = new Image();
+        img.decoding = 'async';
+        img.onload = () => {
+            try {
+                if (img.naturalWidth <= 0) { resolve(null); return; }
+                const size = 512;
+                const canvas = document.createElement('canvas');
+                canvas.width = size;
+                canvas.height = size;
+                const g = canvas.getContext('2d', { willReadFrequently: true });
+                if (!g) { resolve(null); return; }
+                g.imageSmoothingEnabled = true;
+                g.imageSmoothingQuality = 'high';
+                g.drawImage(img, 0, 0, size, size);
+
+                // Làm phần ruột của các vạch đứt trắng sáng hơn rõ rệt trong khi giữ nguyên viền mực đen sắc nét
+                const imgData = g.getImageData(0, 0, size, size);
+                const d = imgData.data;
+                for (let i = 0; i < d.length; i += 4) {
+                    if (d[i + 3] < 12) continue;
+                    const r = d[i], gr = d[i + 1], b = d[i + 2];
+                    const sum = r + gr + b;
+                    if (sum > 250) {
+                        const boost = Math.min(1, (sum - 250) / 260) * 0.86;
+                        d[i]     = Math.min(255, Math.round(r  + (255 - r)  * boost));
+                        d[i + 1] = Math.min(255, Math.round(gr + (255 - gr) * boost));
+                        d[i + 2] = Math.min(255, Math.round(b  + (255 - b)  * boost));
+                    }
+                }
+                g.putImageData(imgData, 0, 0);
+
+                const tex = new THREE.CanvasTexture(canvas);
+                tex.colorSpace = THREE.SRGBColorSpace;
+                tex.anisotropy = 4;
+                resolve(tex);
+            } catch {
+                resolve(null);
+            }
+        };
+        img.onerror = () => resolve(null);
+        img.src = url;
+    });
+}
+
 async function loadMapUiTextures() {
     ensureMapUiMaterials();
     const loader = new THREE.TextureLoader();
@@ -1952,18 +2010,36 @@ async function loadMapUiTextures() {
         }
     };
 
-    const [foxOk, rabbitOk, mouseOk, ruinOk] = await Promise.all([
+    const [foxOk, rabbitOk, mouseOk, ruinOk, whiteLineTex] = await Promise.all([
         tryApply(MAP_UI_URLS.Fox, ctx.suitMaterials.get('Fox')),
         tryApply(MAP_UI_URLS.Rabbit, ctx.suitMaterials.get('Rabbit')),
         tryApply(MAP_UI_URLS.Mouse, ctx.suitMaterials.get('Mouse')),
-        tryApply(MAP_UI_URLS.Ruin, ctx.ruinMaterial)
+        tryApply(MAP_UI_URLS.Ruin, ctx.ruinMaterial),
+        assetExists('models/common/ui/white_line.png').then(ok => ok ? loadBrightenedWhiteLineTexture('models/common/ui/white_line.png') : null)
     ]);
 
     if (!ctx) return;
     const loadedSuits = { Fox: foxOk, Rabbit: rabbitOk, Mouse: mouseOk };
+    if (whiteLineTex) {
+        ctx.whiteLineTex = whiteLineTex;
+    }
 
-    // Khi người dùng đã thêm file PNG cho chất bài hoặc di tích -> tự xoá bỏ khung nền 3D mặc định cũ bên dưới
+    // Khi người dùng đã thêm file PNG cho chất bài, di tích hoặc vòng viền white_line -> áp dụng trực tiếp
     for (const c of ctx.clearings.values()) {
+        if (whiteLineTex && c.ring) {
+            const r = c.ring.userData.clearingRadius || CLEARING_RADIUS;
+            // Đường kính vòng nét đứt trong white_line.png chiếm ~88.3% khung ảnh vuông
+            const planeSize = (2 * (r + 0.28)) / 0.883;
+            c.ring.geometry?.dispose?.();
+            c.ring.geometry = new THREE.PlaneGeometry(planeSize, planeSize);
+            c.ring.material.map = whiteLineTex;
+            c.ring.material.color.setHex(0xffffff);
+            c.ring.material.toneMapped = false;
+            c.ring.material.alphaTest = 0.04;
+            c.ring.material.opacity = c.ring.userData.target ? 0.94 : 1.0;
+            c.ring.material.needsUpdate = true;
+            c.ring.userData.hasWhiteLineTex = true;
+        }
         if (c.suitBadge && loadedSuits[c.suitBadge.userData.suit]) {
             for (const m of c.suitBadge.userData.fallbackMeshes || []) m.visible = false;
             if (c.suitBadge.userData.iconPlane) {

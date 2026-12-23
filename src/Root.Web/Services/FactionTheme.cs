@@ -50,6 +50,7 @@ public static class FactionTheme
         public const string PhaseEvening = "models/common/ui/phase_evening.png";
         public const string CardBack = "models/common/ui/card_back.png";
         public const string RuinIcon = "models/common/ui/ruin_icon.png";
+        public const string WhiteLine = "models/common/ui/white_line.png";
         public const string ScoreTileBg = "models/common/ui/score_tile_bg.png";
         public const string ScoreLaurel = "models/common/ui/score_laurel.png";
         public const string ScoreCurrentFrame = "models/common/ui/score_current_frame.png";
