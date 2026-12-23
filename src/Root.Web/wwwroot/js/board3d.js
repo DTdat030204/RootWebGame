@@ -1853,6 +1853,8 @@ function ensureMapUiMaterials() {
                 map: tex,
                 transparent: true,
                 alphaTest: 0.06,
+                depthTest: false,
+                depthWrite: false,
                 toneMapped: false
             }));
         }
@@ -1989,7 +1991,8 @@ function getOrCreateRuleBannerMaterial(faction) {
         mat = new THREE.MeshBasicMaterial({
             map: tex,
             transparent: true,
-            alphaTest: 0.05,
+            alphaTest: 0.04,
+            depthTest: false,
             depthWrite: false,
             toneMapped: false
         });
@@ -2019,15 +2022,15 @@ function makeSuitDiamondBadge(suit, clearingId) {
         new THREE.PlaneGeometry(0.56, 0.56),
         ctx.suitMaterials.get(suit));
     iconPlane.position.z = 0.048;
-    iconPlane.renderOrder = 7;
+    iconPlane.renderOrder = 9;
     iconPlane.userData.clearingId = clearingId;
 
-    // Lá cờ kiểm soát vùng đất (Rule Banner) rủ xuống ngay dưới mũi nhọn dưới của biểu tượng chất bài (Hình 4)
+    // Lá cờ kiểm soát vùng đất (Rule Banner) rủ xuống ngay dưới mũi nhọn dưới của biểu tượng chất bài (depthTest: false để không bị mặt đất cắt ngang)
     const ruleBannerPlane = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.56, 0.74),
+        new THREE.PlaneGeometry(0.46, 0.66),
         getOrCreateRuleBannerMaterial('MarquiseCat'));
-    ruleBannerPlane.position.set(0, -0.50, -0.025);
-    ruleBannerPlane.renderOrder = 6;
+    ruleBannerPlane.position.set(0, -0.49, -0.025);
+    ruleBannerPlane.renderOrder = 8;
     ruleBannerPlane.visible = false;
     ruleBannerPlane.userData.clearingId = clearingId;
 
@@ -2229,8 +2232,9 @@ async function loadMapUiTextures() {
                 c.suitBadge.userData.iconPlane.position.z = 0.015;
             }
             if (c.suitBadge.userData.ruleBannerPlane) {
-                c.suitBadge.userData.ruleBannerPlane.scale.set(1.16, 1.16, 1);
-                c.suitBadge.userData.ruleBannerPlane.position.set(0, -0.56, 0.004);
+                // Khớp khít hõm chữ V trắng trên đỉnh cờ ôm đúng góc nhọn dưới của hình thoi chất bài
+                c.suitBadge.userData.ruleBannerPlane.scale.set(1.00, 1.00, 1);
+                c.suitBadge.userData.ruleBannerPlane.position.set(0, -0.53, 0.005);
             }
         }
         if (c.ruinTile && ruinOk) {
