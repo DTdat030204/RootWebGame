@@ -292,6 +292,9 @@ export async function initBoard(host, map, dotnetRef) {
         popupLayer,
         activePopups: [],
         moveAnimations: [],
+        labelMaterialCache: new Map(),
+        lastBoardPhase: null,
+        lastTunnelSig: null,
         combatFx: null,
         hemiLight, sun, rimLight,
         waterMaterials: [],
@@ -350,7 +353,7 @@ export async function initBoard(host, map, dotnetRef) {
         tryLoadGlbModels()
     ]).then(() => {
         if (ctx === localCtx && localCtx.lastSnapshot) {
-            updateState(localCtx.lastSnapshot);
+            updateState(localCtx.lastSnapshot, true);
         }
     });
 
@@ -547,31 +550,70 @@ export function resetCameraOverview() {
     ctx.camAnim.active = true;
 }
 
-export function updateState(snapshot) {
+export function updateState(snapshot, forceRebuild = false) {
     if (!ctx) return;
     ctx.lastSnapshot = snapshot;
-    if (snapshot.phase) {
+    if (snapshot.phase && (forceRebuild || snapshot.phase !== ctx.lastBoardPhase)) {
+        ctx.lastBoardPhase = snapshot.phase;
         setBoardPhase(snapshot.phase);
     }
-    clearGroup(ctx.tunnelLinks);
-    ctx.smokePuffs = [];
-    ctx.mobFlames = [];
+
     const burrow = ctx.clearings.get(0);
+    const tunnelSig = snapshot.clearings
+        .filter(cs => cs.tunnel && cs.id !== 0)
+        .map(cs => cs.id)
+        .join(',');
+    const rebuildTunnels = forceRebuild || tunnelSig !== ctx.lastTunnelSig;
+    if (rebuildTunnels) {
+        ctx.lastTunnelSig = tunnelSig;
+        clearGroup(ctx.tunnelLinks);
+    }
+
+    let anyClearingRebuilt = false;
+    const activeMoves = ctx.moveAnimations || [];
 
     for (const cs of snapshot.clearings) {
         const c = ctx.clearings.get(cs.id);
         if (!c) continue;
-        clearGroup(c.pieces);
-        placePieces(c, cs);
+
+        let inFlightSig = '';
+        for (let i = 0; i < activeMoves.length; i++) {
+            const a = activeMoves[i];
+            if (a.toId === cs.id) {
+                inFlightSig += `${a.faction}:${a.count || 0};`;
+            }
+        }
+
+        const csKey = `${JSON.stringify(cs)}|${snapshot.matchStarted ? 1 : 0}|${inFlightSig}`;
+        if (forceRebuild || c.lastPieceKey !== csKey) {
+            c.lastPieceKey = csKey;
+            c.smokePuffs = [];
+            c.mobFlames = [];
+            clearGroup(c.pieces);
+            placePieces(c, cs);
+            anyClearingRebuilt = true;
+        }
+
         if (c.ruinTile) {
             c.ruinTile.visible = snapshot.matchStarted ? (cs.ruinItems > 0) : c.hasRuin;
         }
         c.rulerBadge.material.color.set(cs.ruler ? (FACTION_COLORS[cs.ruler] ?? 0x555555) : 0x555555);
         c.rulerBadge.visible = !!cs.ruler;
 
-        if (cs.tunnel && burrow && !c.isBurrow) {
+        if (rebuildTunnels && cs.tunnel && burrow && !c.isBurrow) {
             drawTunnelArc(burrow.pos, c.pos);
         }
+    }
+
+    if (anyClearingRebuilt || forceRebuild) {
+        const allSmoke = [];
+        const allFlames = [];
+        for (const c of ctx.clearings.values()) {
+            if (c.smokePuffs && c.smokePuffs.length > 0) allSmoke.push(...c.smokePuffs);
+            if (c.mobFlames && c.mobFlames.length > 0) allFlames.push(...c.mobFlames);
+        }
+        ctx.smokePuffs = allSmoke;
+        ctx.mobFlames = allFlames;
     }
 }
 
@@ -860,6 +902,13 @@ export function disposeBoard() {
     }
     for (const tpl of ctx.buildingTemplates.values()) disposeTemplateGroup(tpl);
     for (const tpl of ctx.tokenTemplates.values()) disposeTemplateGroup(tpl);
+    if (ctx.labelMaterialCache) {
+        for (const mat of ctx.labelMaterialCache.values()) {
+            mat?.map?.dispose?.();
+            mat?.dispose?.();
+        }
+        ctx.labelMaterialCache.clear();
+    }
     ctx.factionTemplates.clear();
     ctx.buildingTemplates.clear();
     ctx.tokenTemplates.clear();
@@ -2259,7 +2308,8 @@ function placePieces(c, cs) {
             c.sawmillPositions.push(m.position.clone());
         }
         if (m.userData.smokePuffs) {
-            ctx.smokePuffs.push(...m.userData.smokePuffs);
+            if (!c.smokePuffs) c.smokePuffs = [];
+            c.smokePuffs.push(...m.userData.smokePuffs);
         }
         c.pieces.add(m);
     });
@@ -2366,7 +2416,8 @@ function placePieces(c, cs) {
             mob.scale.multiplyScalar(1.45);
             mob.position.copy(c.pos).add(mobPos);
             if (mob.userData.mobFlames) {
-                ctx.mobFlames.push(...mob.userData.mobFlames);
+                if (!c.mobFlames) c.mobFlames = [];
+                c.mobFlames.push(...mob.userData.mobFlames);
             }
             c.pieces.add(mob);
         }
@@ -3194,42 +3245,50 @@ function makeBuilding(b) {
 // ----------------------------------------------------------------------------- tiện ích & tải asset
 
 function makeLabel(text, color, size = 0.7, subtle = false) {
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = 128;
-    const g = canvas.getContext('2d');
-    if (subtle) {
-        // Nhãn số clearing tự nhiên không có vòng tròn viền đen cứng (hòa vào mặt đất/cỏ)
-        g.font = `700 ${text.length > 2 ? 52 : 66}px Georgia, "Times New Roman", serif`;
-        g.textAlign = 'center';
-        g.textBaseline = 'middle';
-        g.shadowColor = 'rgba(22, 14, 7, 0.85)';
-        g.shadowBlur = 7;
-        g.shadowOffsetY = 2;
-        g.lineWidth = 7;
-        g.lineJoin = 'round';
-        g.strokeStyle = 'rgba(34, 22, 11, 0.82)';
-        g.strokeText(text, 64, 66);
-        g.fillStyle = '#f6ebd4';
-        g.fillText(text, 64, 66);
-    } else {
-        if (color != null) {
-            g.fillStyle = '#' + color.toString(16).padStart(6, '0');
-            g.beginPath(); g.arc(64, 64, 56, 0, Math.PI * 2); g.fill();
-            g.lineWidth = 8; g.strokeStyle = '#2b1d0e'; g.stroke();
+    const cacheKey = `${text}|${color ?? 'null'}|${subtle ? 1 : 0}`;
+    let mat = ctx?.labelMaterialCache?.get(cacheKey);
+    if (!mat) {
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 128;
+        const g = canvas.getContext('2d');
+        if (subtle) {
+            // Nhãn số clearing tự nhiên không có vòng tròn viền đen cứng (hòa vào mặt đất/cỏ)
+            g.font = `700 ${text.length > 2 ? 52 : 66}px Georgia, "Times New Roman", serif`;
+            g.textAlign = 'center';
+            g.textBaseline = 'middle';
+            g.shadowColor = 'rgba(22, 14, 7, 0.85)';
+            g.shadowBlur = 7;
+            g.shadowOffsetY = 2;
+            g.lineWidth = 7;
+            g.lineJoin = 'round';
+            g.strokeStyle = 'rgba(34, 22, 11, 0.82)';
+            g.strokeText(text, 64, 66);
+            g.fillStyle = '#f6ebd4';
+            g.fillText(text, 64, 66);
+        } else {
+            if (color != null) {
+                g.fillStyle = '#' + color.toString(16).padStart(6, '0');
+                g.beginPath(); g.arc(64, 64, 56, 0, Math.PI * 2); g.fill();
+                g.lineWidth = 8; g.strokeStyle = '#2b1d0e'; g.stroke();
+            }
+            g.fillStyle = color != null ? '#fff' : '#000';
+            g.font = `bold ${text.length > 2 ? 50 : 68}px system-ui, sans-serif`;
+            g.textAlign = 'center'; g.textBaseline = 'middle';
+            g.fillText(text, 64, 68);
         }
-        g.fillStyle = color != null ? '#fff' : '#000';
-        g.font = `bold ${text.length > 2 ? 50 : 68}px system-ui, sans-serif`;
-        g.textAlign = 'center'; g.textBaseline = 'middle';
-        g.fillText(text, 64, 68);
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.userData = { shared: true };
+        mat = new THREE.SpriteMaterial({
+            map: tex,
+            transparent: true,
+            opacity: subtle ? 0.86 : 1.0,
+            depthTest: false
+        });
+        mat.userData = { shared: true };
+        ctx?.labelMaterialCache?.set(cacheKey, mat);
     }
-    const tex = new THREE.CanvasTexture(canvas);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
-        map: tex,
-        transparent: true,
-        opacity: subtle ? 0.86 : 1.0,
-        depthTest: false
-    }));
+    const sprite = new THREE.Sprite(mat);
     sprite.scale.setScalar(size);
     sprite.renderOrder = 10;
     return sprite;

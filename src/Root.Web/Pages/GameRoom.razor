@@ -832,6 +832,10 @@
     private int _dismissedCombatId;
     private int _lastFeedbackPopupSeq;
     private int _lastMoveAnimSeq;
+    private string? _lastRenderedSnapshotKey;
+    private string? _lastHighlightKey;
+    private int? _lastCombatClearingId;
+    private bool _hasSyncedCombatClearing;
     private int _toastSyncedPopupSeq;
     private int _lastSeenRevealSeq;
     private DateTime _revealEndsAtUtc;
@@ -939,6 +943,9 @@
         {
             _selfRef = DotNetObjectReference.Create(this);
             await Three.InitAsync(_boardHost, ViewMapper.ToView(Engine.Map.Values, Engine.Board.Burrow), _selfRef);
+            _lastRenderedSnapshotKey = null;
+            _lastHighlightKey = null;
+            _hasSyncedCombatClearing = false;
         }
         await SyncBoardAsync();
     }
@@ -955,16 +962,36 @@
     private async Task SyncBoardAsync()
     {
         if (Engine is null) return;
-        await FlushPendingBoardPopupsAsync();
-        await Three.RenderStateAsync(ViewMapper.ToSnapshot(Engine.State, CanLocalViewerSeeHiddenPlots));
-        await Three.HighlightAsync(_selected, Targets());
+        bool hadNewMoves = await FlushPendingBoardPopupsAsync();
+
+        var snapshot = ViewMapper.ToSnapshot(Engine.State, CanLocalViewerSeeHiddenPlots);
+        string snapKey = ViewMapper.BuildSnapshotKey(snapshot);
+        if (hadNewMoves || snapKey != _lastRenderedSnapshotKey)
+        {
+            _lastRenderedSnapshotKey = snapKey;
+            await Three.RenderStateAsync(snapshot);
+        }
+
+        var targetsList = Targets().ToList();
+        string hlKey = $"{_selected}:{string.Join(',', targetsList)}";
+        if (hlKey != _lastHighlightKey)
+        {
+            _lastHighlightKey = hlKey;
+            await Three.HighlightAsync(_selected, targetsList);
+        }
+
         int? combatCid = ActiveCombat?.ClearingId;
-        await Three.SetCombatClearingAsync(combatCid);
+        if (!_hasSyncedCombatClearing || combatCid != _lastCombatClearingId)
+        {
+            _hasSyncedCombatClearing = true;
+            _lastCombatClearingId = combatCid;
+            await Three.SetCombatClearingAsync(combatCid);
+        }
     }
 
-    private async Task FlushPendingBoardPopupsAsync()
+    private async Task<bool> FlushPendingBoardPopupsAsync()
     {
-        if (Engine is null) return;
+        if (Engine is null) return false;
         var pending = Engine.State.RecentFeedbackPopups
             .Where(p => p.Sequence > _lastFeedbackPopupSeq)
             .OrderBy(p => p.Sequence)
@@ -1002,7 +1029,9 @@
             ExtendNotificationsBusyUntil(2050);
             await Three.AnimateMovesAsync(pendingMoves.Select(m =>
                 new BoardMoveAnimView(m.Faction.ToString(), m.FromId, m.ToId, m.Count)));
+            return true;
         }
+        return false;
     }
 
     private string? _lastPlayedError;

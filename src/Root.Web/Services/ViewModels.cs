@@ -1,3 +1,4 @@
+using System.Text;
 using Root.Core.Enums;
 using Root.Core.Models;
 
@@ -103,4 +104,31 @@ public static class ViewMapper
         state.MatchPhase == Root.Core.Enums.MatchPhase.InProgress
             ? state.CurrentPhase.ToString()
             : "Daylight");
+
+    /// <summary>
+    /// Sinh khoá định danh toàn vẹn 100% mọi trường trong <see cref="BoardSnapshot"/> (không bỏ sót bất kỳ quân cờ,
+    /// công trình, token, Plot ẩn/lộ, tàn tích, hầm hay pha ánh sáng nào) để chỉ gọi JS Interop khi bàn cờ 3D thực sự đổi.
+    /// </summary>
+    public static string BuildSnapshotKey(BoardSnapshot s)
+    {
+        var sb = new StringBuilder(512);
+        sb.Append(s.MatchStarted ? '1' : '0').Append('|').Append(s.Phase);
+        foreach (var c in s.Clearings)
+        {
+            sb.Append('#').Append(c.Id).Append(':')
+              .Append(c.Cat).Append(',').Append(c.Eyrie).Append(',').Append(c.Duchy).Append(',')
+              .Append(c.Hundreds).Append(',').Append(c.Corvid).Append(',').Append(c.Lizard).Append(',')
+              .Append(c.Alliance).Append(',').Append(c.Keepers).Append(',')
+              .Append(c.HasWarlord ? '1' : '0').Append(',').Append(c.Wood).Append(',')
+              .Append(c.Keep ? '1' : '0').Append(c.Tunnel ? '1' : '0')
+              .Append(c.Mob ? '1' : '0').Append(c.Sympathy ? '1' : '0').Append(',')
+              .Append(c.RelicsCount).Append(',').Append(c.RuinItems).Append(',').Append(c.Ruler);
+
+            foreach (var b in c.Buildings)
+                sb.Append(";B:").Append(b.Owner).Append('/').Append(b.Type);
+            foreach (var p in c.Plots)
+                sb.Append(";P:").Append(p.Type).Append(p.IsRevealed ? 'R' : 'H').Append(p.IsKnownToViewer ? 'K' : 'U');
+        }
+        return sb.ToString();
+    }
 }
