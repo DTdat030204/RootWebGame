@@ -261,8 +261,7 @@
         IsActive && Phase == TurnPhase.Daylight && !e.DecreeCompleted && e.CursorColumn == c;
 
     private bool IsResolved(EyrieState e, DecreeColumn c, int i) =>
-        IsActive && Phase == TurnPhase.Daylight &&
-        (e.DecreeCompleted || c < e.CursorColumn || (c == e.CursorColumn && i < e.CursorIndex));
+        IsActive && EyrieDynastyLogic.IsCardResolved(e, Phase, c, i);
 
     public static string SuitIcon(Suit s) => s switch
     {

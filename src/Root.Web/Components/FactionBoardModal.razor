@@ -301,7 +301,7 @@
                                         {
                                             var dc = cards[i];
                                             bool done = IsCurrentTurnFaction && EyrieDynastyLogic.IsCardResolved(eyrie, CurrentPhase, col, i);
-                                            bool current = activeCol && i == eyrie.CursorIndex;
+                                            bool current = activeCol && !done;
                                             <SuitBadge Suit="dc.Card.Suit"
                                                        Size="md"
                                                        BirdStyle="true"

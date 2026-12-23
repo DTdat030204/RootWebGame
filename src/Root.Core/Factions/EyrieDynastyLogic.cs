@@ -133,6 +133,7 @@ public sealed class EyrieDynastyLogic : IFactionLogic
         var eyrie = engine.State.Eyrie;
         eyrie.CursorColumn = DecreeColumn.Recruit;
         eyrie.CursorIndex = 0;
+        eyrie.ResolvedColumnIndices.Clear();
         eyrie.DecreeCompleted = false;
         NormalizeCursor(eyrie);
     }
@@ -225,8 +226,56 @@ public sealed class EyrieDynastyLogic : IFactionLogic
 
     // ---------------------------------------------------------------- Daylight
 
-    public static DecreeCard? CurrentDecreeCard(EyrieState eyrie) =>
-        eyrie.DecreeCompleted ? null : eyrie.Decree[eyrie.CursorColumn][eyrie.CursorIndex];
+    public static DecreeCard? CurrentDecreeCard(EyrieState eyrie)
+    {
+        if (eyrie.DecreeCompleted) return null;
+        var cards = eyrie.Decree[eyrie.CursorColumn];
+        for (int i = 0; i < cards.Count; i++)
+        {
+            if (!eyrie.ResolvedColumnIndices.Contains(i))
+                return cards[i];
+        }
+        return null;
+    }
+
+    public static IEnumerable<(int Index, DecreeCard Entry)> GetUnresolvedColumnCards(EyrieState eyrie)
+    {
+        if (eyrie.DecreeCompleted) yield break;
+        var cards = eyrie.Decree[eyrie.CursorColumn];
+        for (int i = 0; i < cards.Count; i++)
+        {
+            if (!eyrie.ResolvedColumnIndices.Contains(i))
+                yield return (i, cards[i]);
+        }
+    }
+
+    public static bool CanAnyUnresolvedCardMatch(EyrieState eyrie, Suit clearingSuit) =>
+        GetUnresolvedColumnCards(eyrie).Any(x => x.Entry.Card.Matches(clearingSuit));
+
+    /// <summary>
+    /// Chọn lá bài chưa dùng trong cột hiện tại khớp với <paramref name="clearingSuit"/>:
+    /// luôn ưu tiên lá bài đúng chất cụ thể (Fox/Rabbit/Mouse) trước, chỉ khi không có mới dùng lá Bird (wild).
+    /// </summary>
+    public static int? FindBestMatchingUnresolvedCardIndex(EyrieState eyrie, Suit clearingSuit)
+    {
+        int? birdFallbackIdx = null;
+        foreach (var (idx, entry) in GetUnresolvedColumnCards(eyrie))
+        {
+            if (entry.Card.Suit == clearingSuit)
+                return idx;
+            if (entry.Card.Suit == Suit.Bird && birdFallbackIdx is null)
+                birdFallbackIdx = idx;
+        }
+        return birdFallbackIdx;
+    }
+
+    public static string GetUnresolvedSuitSummary(EyrieState eyrie)
+    {
+        var suits = GetUnresolvedColumnCards(eyrie).Select(x => x.Entry.Card.Suit).Distinct().ToList();
+        if (suits.Count == 0) return "";
+        if (suits.Contains(Suit.Bird)) return "mọi chất (có Bird)";
+        return string.Join(" / ", suits);
+    }
 
     private static DecreeColumn? ColumnFor(GameAction action) => action switch
     {
@@ -247,7 +296,33 @@ public sealed class EyrieDynastyLogic : IFactionLogic
         if (column != eyrie.CursorColumn)
             return ActionResult.Fail($"Phải giải quyết Decree theo thứ tự — đang ở cột {eyrie.CursorColumn}.");
 
-        var card = CurrentDecreeCard(eyrie)!.Card;
+        int? targetClearingId = action switch
+        {
+            RecruitAction r => r.ClearingId,
+            MoveAction m => m.FromId,
+            BattleAction b => b.ClearingId,
+            BuildAction b => b.ClearingId,
+            _ => null
+        };
+
+        Card card;
+        int matchedIdx;
+        if (targetClearingId is int cid && engine.Board.TryGet(cid, out var targetClearing))
+        {
+            if (FindBestMatchingUnresolvedCardIndex(eyrie, targetClearing.Suit) is not int bestIdx)
+            {
+                var remaining = string.Join(", ", GetUnresolvedColumnCards(eyrie).Select(x => x.Entry.Card.Suit));
+                return ActionResult.Fail($"Các lá còn lại ở cột {eyrie.CursorColumn} ({remaining}) không khớp chất bãi {targetClearing.Id} ({targetClearing.Suit}).");
+            }
+            matchedIdx = bestIdx;
+            card = eyrie.Decree[eyrie.CursorColumn][matchedIdx].Card;
+        }
+        else
+        {
+            matchedIdx = eyrie.CursorIndex;
+            card = CurrentDecreeCard(eyrie)!.Card;
+        }
+
         var result = action switch
         {
             RecruitAction r => Recruit(engine, eyrie, card, r),
@@ -259,7 +334,7 @@ public sealed class EyrieDynastyLogic : IFactionLogic
 
         if (result.Success)
         {
-            eyrie.CursorIndex++;
+            eyrie.ResolvedColumnIndices.Add(matchedIdx);
             NormalizeCursor(eyrie);
         }
         return result;
@@ -322,18 +397,30 @@ public sealed class EyrieDynastyLogic : IFactionLogic
     private static ActionResult SuitMismatch(Card card, Clearing c) =>
         ActionResult.Fail($"Lá {card.Name} ({card.Suit}) không khớp chất bãi {c.Id} ({c.Suit}).");
 
-    /// <summary>Bỏ qua các cột rỗng / đã hết lá; đánh dấu hoàn tất khi qua cột Build.</summary>
+    /// <summary>Bỏ qua các cột rỗng / đã dùng hết toàn bộ lá trong cột; đánh dấu hoàn tất khi qua cột Build.</summary>
     private static void NormalizeCursor(EyrieState eyrie)
     {
-        while (eyrie.CursorIndex >= eyrie.Decree[eyrie.CursorColumn].Count)
+        while (eyrie.ResolvedColumnIndices.Count >= eyrie.Decree[eyrie.CursorColumn].Count)
         {
+            eyrie.ResolvedColumnIndices.Clear();
             if (eyrie.CursorColumn == DecreeColumn.Build)
             {
+                eyrie.CursorIndex = 0;
                 eyrie.DecreeCompleted = true;
                 return;
             }
             eyrie.CursorColumn++;
-            eyrie.CursorIndex = 0;
+        }
+
+        var cards = eyrie.Decree[eyrie.CursorColumn];
+        eyrie.CursorIndex = 0;
+        for (int i = 0; i < cards.Count; i++)
+        {
+            if (!eyrie.ResolvedColumnIndices.Contains(i))
+            {
+                eyrie.CursorIndex = i;
+                break;
+            }
         }
     }
 
@@ -352,6 +439,7 @@ public sealed class EyrieDynastyLogic : IFactionLogic
             foreach (var d in column.Where(d => !d.IsVizier)) engine.State.DiscardCard(d.Card);
             column.RemoveAll(d => !d.IsVizier);
         }
+        eyrie.ResolvedColumnIndices.Clear();
         eyrie.DecreeCompleted = true;
 
         if (engine.State.ManualPhaseFlow)
@@ -377,16 +465,16 @@ public sealed class EyrieDynastyLogic : IFactionLogic
         phase == TurnPhase.Daylight &&
         (eyrie.DecreeCompleted ||
          column < eyrie.CursorColumn ||
-         (column == eyrie.CursorColumn && index < eyrie.CursorIndex));
+         (column == eyrie.CursorColumn && eyrie.ResolvedColumnIndices.Contains(index)));
 
     public static IReadOnlyList<int> GetValidMoveOrigins(GameEngine engine)
     {
         var eyrie = engine.State.Eyrie;
-        if (CurrentDecreeCard(eyrie) is not { } dc || eyrie.CursorColumn != DecreeColumn.Move)
+        if (eyrie.DecreeCompleted || eyrie.CursorColumn != DecreeColumn.Move)
             return Array.Empty<int>();
 
         return engine.Board.Clearings
-            .Where(c => dc.Card.Matches(c.Suit) &&
+            .Where(c => CanAnyUnresolvedCardMatch(eyrie, c.Suit) &&
                         c.Warriors[FactionId.EyrieDynasty] > 0 &&
                         engine.Board.NeighborsFor(c.Id, FactionId.EyrieDynasty)
                             .Any(n => engine.Board.CanMove(FactionId.EyrieDynasty, c.Id, n.Id, 1).Success))
@@ -397,9 +485,9 @@ public sealed class EyrieDynastyLogic : IFactionLogic
     public static IReadOnlyList<int> GetValidMoveTargets(GameEngine engine, int fromId, int count)
     {
         var eyrie = engine.State.Eyrie;
-        if (CurrentDecreeCard(eyrie) is not { } dc || eyrie.CursorColumn != DecreeColumn.Move)
+        if (eyrie.DecreeCompleted || eyrie.CursorColumn != DecreeColumn.Move)
             return Array.Empty<int>();
-        if (!engine.Board.TryGet(fromId, out var from) || !dc.Card.Matches(from.Suit))
+        if (!engine.Board.TryGet(fromId, out var from) || !CanAnyUnresolvedCardMatch(eyrie, from.Suit))
             return Array.Empty<int>();
 
         return engine.Board.NeighborsFor(fromId, FactionId.EyrieDynasty)
@@ -411,28 +499,28 @@ public sealed class EyrieDynastyLogic : IFactionLogic
     public static IReadOnlyList<int> GetValidCurrentStepClearings(GameEngine engine, int? selectedOrigin = null, int moveCount = 1)
     {
         var eyrie = engine.State.Eyrie;
-        if (engine.CurrentPhase != TurnPhase.Daylight || CurrentDecreeCard(eyrie) is not { } dc)
+        if (engine.CurrentPhase != TurnPhase.Daylight || eyrie.DecreeCompleted)
             return Array.Empty<int>();
 
-        var card = dc.Card;
         return eyrie.CursorColumn switch
         {
             DecreeColumn.Recruit => eyrie.WarriorSupply <= 0
                 ? Array.Empty<int>()
                 : engine.Board.Clearings
-                    .Where(c => card.Matches(c.Suit) && c.HasBuilding(FactionId.EyrieDynasty, BuildingType.Roost))
+                    .Where(c => CanAnyUnresolvedCardMatch(eyrie, c.Suit) &&
+                                c.HasBuilding(FactionId.EyrieDynasty, BuildingType.Roost))
                     .Select(c => c.Id)
                     .ToList(),
 
             DecreeColumn.Move => selectedOrigin is int fromId &&
                                  engine.Board.TryGet(fromId, out var fc) &&
-                                 card.Matches(fc.Suit) &&
+                                 CanAnyUnresolvedCardMatch(eyrie, fc.Suit) &&
                                  fc.Warriors[FactionId.EyrieDynasty] > 0
                 ? GetValidMoveTargets(engine, fromId, Math.Min(moveCount, fc.Warriors[FactionId.EyrieDynasty]))
                 : GetValidMoveOrigins(engine),
 
             DecreeColumn.Battle => engine.Board.Clearings
-                .Where(c => card.Matches(c.Suit) &&
+                .Where(c => CanAnyUnresolvedCardMatch(eyrie, c.Suit) &&
                             engine.State.TurnOrder.Any(enemy =>
                                 enemy != FactionId.EyrieDynasty &&
                                 BattleResolver.Validate(engine.State, FactionId.EyrieDynasty, c.Id, enemy).Success))
@@ -442,7 +530,7 @@ public sealed class EyrieDynastyLogic : IFactionLogic
             DecreeColumn.Build => eyrie.RoostsPlaced >= EyrieState.MaxRoosts
                 ? Array.Empty<int>()
                 : engine.Board.Clearings
-                    .Where(c => card.Matches(c.Suit) &&
+                    .Where(c => CanAnyUnresolvedCardMatch(eyrie, c.Suit) &&
                                 c.FreeSlots > 0 &&
                                 !c.HasBuilding(BuildingType.Roost) &&
                                 engine.Board.Rules(FactionId.EyrieDynasty, c.Id))

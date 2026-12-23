@@ -122,9 +122,10 @@ public sealed class EyrieState : FactionState
     public int CardsAddedThisTurn { get; set; }
     public int BirdCardsAddedThisTurn { get; set; }
 
-    // --- Daylight: con trỏ giải quyết Decree (cột, vị trí lá trong cột) ---
+    // --- Daylight: con trỏ giải quyết Decree (cột hiện tại + tập chỉ số các lá đã giải quyết trong cột) ---
     public DecreeColumn CursorColumn { get; set; }
     public int CursorIndex { get; set; }
+    public HashSet<int> ResolvedColumnIndices { get; } = new();
     public bool DecreeCompleted { get; set; }
 
     public int BirdCardsInDecree => Decree.Values.Sum(col => col.Count(d => d.Card.Suit == Suit.Bird));

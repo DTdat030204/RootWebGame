@@ -3378,14 +3378,15 @@
             {
                 var card = EyrieDynastyLogic.CurrentDecreeCard(Engine.State.Eyrie);
                 if (card is null) return "Đã hoàn tất Sắc lệnh (Decree) — bấm nút lớn ▶ góc phải dưới để kết thúc lượt!";
+                string suitsLabel = EyrieDynastyLogic.GetUnresolvedSuitSummary(Engine.State.Eyrie);
                 return Engine.State.Eyrie.CursorColumn switch
                 {
-                    DecreeColumn.Recruit => $"Chọn bãi có tổ Roost (khớp chất {card.Card.Suit}) để tuyển quân.",
-                    DecreeColumn.Move when _selected is null => $"Chọn bãi xuất phát có quân Chim (khớp chất {card.Card.Suit}) để di chuyển.",
+                    DecreeColumn.Recruit => $"Chọn bãi có tổ Roost (khớp {suitsLabel}) để tuyển quân.",
+                    DecreeColumn.Move when _selected is null => $"Chọn bãi xuất phát có quân Chim (khớp {suitsLabel}) để di chuyển.",
                     DecreeColumn.Move => "Chọn bãi kề đang sáng xanh để chọn số quân Chim di chuyển.",
-                    DecreeColumn.Battle => $"Chọn bãi có quân địch (khớp chất {card.Card.Suit}) để giao tranh.",
-                    DecreeColumn.Build => $"Chọn bãi bạn kiểm soát chưa có tổ (khớp chất {card.Card.Suit}) để xây Roost.",
-                    _ => $"Decree: {Engine.State.Eyrie.CursorColumn} ({card.Card.Suit})"
+                    DecreeColumn.Battle => $"Chọn bãi có quân địch (khớp {suitsLabel}) để giao tranh.",
+                    DecreeColumn.Build => $"Chọn bãi bạn kiểm soát chưa có tổ (khớp {suitsLabel}) để xây Roost.",
+                    _ => $"Decree: {Engine.State.Eyrie.CursorColumn} ({suitsLabel})"
                 };
             }
             if (Engine.CurrentTurn == FactionId.LordOfTheHundreds && Engine.CurrentPhase == TurnPhase.Birdsong)

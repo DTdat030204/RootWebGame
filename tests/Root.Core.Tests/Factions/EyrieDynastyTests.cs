@@ -175,4 +175,43 @@ public class EyrieDynastyTests
         Assert.Contains(new Building(Eyrie, BuildingType.Roost), map.Get(4).Buildings); // bãi ít quân nhất
         Assert.Equal(3, map.Get(4).Warriors[Eyrie]);
     }
+
+    [Fact]
+    public void Daylight_ColumnCardsCanBeResolvedInAnyOrder_AndPrioritizeExactSuitBeforeBird()
+    {
+        // Map Line: 1 Fox (Roost + 2 Chim), 2 Rabbit, 3 Mouse, 4 Fox
+        var (engine, map) = Setup(RabbitCard, FoxCard);
+        map.Get(2).With(Eyrie, 2); // Bãi 2 (Rabbit) có quân Chim
+        map.Get(3).With(Eyrie, 2); // Bãi 3 (Mouse) có quân Chim
+
+        // Thêm RabbitCard vào cột Move (đang có sẵn Vizier Bird ở index 0, RabbitCard ở index 1)
+        // và thêm FoxCard vào cột Recruit (Vizier Bird ở index 0, FoxCard ở index 1)
+        Assert.True(engine.TryApply(new AddToDecreeAction(Eyrie, RabbitCard.Id, DecreeColumn.Move)));
+        Assert.True(engine.TryApply(new AddToDecreeAction(Eyrie, FoxCard.Id, DecreeColumn.Recruit)));
+        Assert.True(engine.TryApply(new EndPhaseAction(Eyrie)));
+
+        // 1. Ở cột Recruit [Vizier Bird, Fox]: tuyển ở bãi 1 (Fox) phải ưu tiên tiêu lá Fox trước, giữ lại Vizier Bird!
+        Assert.True(engine.TryApply(new RecruitAction(Eyrie, 1)));
+        Assert.False(EyrieDynastyLogic.IsCardResolved(engine.State.Eyrie, TurnPhase.Daylight, DecreeColumn.Recruit, 0)); // Bird chưa dùng
+        Assert.True(EyrieDynastyLogic.IsCardResolved(engine.State.Eyrie, TurnPhase.Daylight, DecreeColumn.Recruit, 1));  // Fox đã dùng
+
+        // Nhờ còn Vizier Bird nên giả sử có Roost ở bãi 2 (Rabbit), vẫn tuyển được ở bãi Rabbit!
+        map.Get(2).Buildings.Add(new Building(Eyrie, BuildingType.Roost));
+        Assert.True(engine.TryApply(new RecruitAction(Eyrie, 2)));
+
+        // 2. Sang cột Move [Vizier Bird, Rabbit]: cả bãi 1 (Fox), 2 (Rabbit), 3 (Mouse) đều sáng xanh!
+        var moveOrigins = EyrieDynastyLogic.GetValidCurrentStepClearings(engine);
+        Assert.Contains(1, moveOrigins);
+        Assert.Contains(2, moveOrigins);
+        Assert.Contains(3, moveOrigins);
+
+        // Nếu chọn đi từ bãi 2 (Rabbit) trước → ưu tiên tiêu lá Rabbit (index 1), giữ lại Vizier Bird (index 0) để đi từ bãi 3 (Mouse) sau!
+        Assert.True(engine.TryApply(new MoveAction(Eyrie, 2, 3, 1)));
+        Assert.False(EyrieDynastyLogic.IsCardResolved(engine.State.Eyrie, TurnPhase.Daylight, DecreeColumn.Move, 0));
+        Assert.True(EyrieDynastyLogic.IsCardResolved(engine.State.Eyrie, TurnPhase.Daylight, DecreeColumn.Move, 1));
+
+        // Bây giờ vẫn còn Vizier Bird nên đi từ bãi 3 (Mouse) sang bãi 4 hoàn toàn hợp lệ!
+        Assert.True(engine.TryApply(new MoveAction(Eyrie, 3, 4, 1)));
+        Assert.True(engine.State.Eyrie.DecreeCompleted);
+    }
 }
