@@ -2550,15 +2550,15 @@ function placePieces(c, cs) {
         c.pieces.add(crate);
     }
 
-    // Plot token 2D của Tộc Quạ:
-    // - Đã lật ngửa (isRevealed): vòng tròn tím viền đen với icon Plot (Bomb / Extortion / Raid / Snare)
-    // - Chưa lật, góc nhìn Tộc Quạ (isKnownToViewer — Hình 2): icon thật của Plot + viền đen lượn + dấu '?' trắng viền đen góc dưới phải
-    // - Chưa lật, góc nhìn phe khác (!isKnownToViewer — Hình 5): vòng tròn tím viền đen + lông vũ (plot_hidden_feather.png / plot-back.png)
+    // Mô hình Plot 3D của Tộc Quạ:
+    // - Chưa lật (!isRevealed — Hình 1): thùng gỗ & kiện hàng mật trên vòng tròn tím, kèm huy hiệu tròn nhỏ phía trước (Quạ thấy rõ loại Plot, địch thấy icon lông vũ)
+    // - Đã lật (isRevealed): Extortion (Hình 2: Quạ gác chân lên kho báu), Raid (Hình 3: Kiếm chuôi vàng chéo Rìu hai lưỡi đen-cam), Snare (Hình 4: Bẫy kẹp răng cưa mở toạc)
     if (cs.plots && cs.plots.length > 0) {
         const p = cs.plots[0];
-        const plotSprite = makePlot2dSprite(p);
-        plotSprite.position.copy(c.pos).add(new THREE.Vector3(0.48, baseY + 0.32, 1.34));
-        c.pieces.add(plotSprite);
+        const plot3d = makeCorvidPlot3D(p);
+        plot3d.position.copy(c.pos).add(new THREE.Vector3(0.48, baseY + 0.01, 1.34));
+        plot3d.scale.setScalar(1.26);
+        c.pieces.add(plot3d);
     }
 }
 
@@ -3501,6 +3501,484 @@ async function loadPlot2dImages() {
         if (img && ctx) ctx.plotImages.set(key, img);
     }));
     if (ctx) ctx.plotSpriteCache.clear();
+}
+
+function makePlotMiniBadgeSprite(p) {
+    const mode = p.isKnownToViewer ? 'mini-owner' : 'mini-enemy';
+    const cacheKey = `${mode}:${p.isKnownToViewer ? p.type : 'Hidden'}`;
+    let tex = ctx.plotSpriteCache.get(cacheKey);
+    if (!tex) {
+        const S = 192;
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = S;
+        const g = canvas.getContext('2d');
+        const cx = 96, cy = 96, r = 78;
+
+        // Viền đen đậm + nền tròn tím sáng đúng như huy hiệu nhỏ dưới chân thùng gỗ Hình 1
+        g.beginPath();
+        g.arc(cx, cy, r + 9, 0, Math.PI * 2);
+        g.fillStyle = '#0e0716';
+        g.fill();
+
+        g.beginPath();
+        g.arc(cx, cy, r, 0, Math.PI * 2);
+        g.fillStyle = '#a37ad0';
+        g.fill();
+
+        if (p.isKnownToViewer) {
+            const art = ctx.plotImages.get(p.type);
+            if (art) {
+                g.save();
+                g.beginPath();
+                g.arc(cx, cy, r - 2, 0, Math.PI * 2);
+                g.clip();
+                g.drawImage(art, cx - r + 1, cy - r + 1, (r - 1) * 2, (r - 1) * 2);
+                g.restore();
+            } else {
+                const fb = { Bomb: '💣', Snare: '🪤', Extortion: '💰', Raid: '⚔' }[p.type] || '🎭';
+                g.font = 'bold 88px system-ui, sans-serif';
+                g.textAlign = 'center';
+                g.textBaseline = 'middle';
+                g.fillStyle = '#fff';
+                g.fillText(fb, cx, cy + 4);
+            }
+        } else {
+            const featherImg = ctx.plotImages.get('HiddenFeather');
+            if (featherImg) {
+                g.save();
+                g.beginPath();
+                g.arc(cx, cy, r - 2, 0, Math.PI * 2);
+                g.clip();
+                g.drawImage(featherImg, cx - r + 1, cy - r + 1, (r - 1) * 2, (r - 1) * 2);
+                g.restore();
+            } else {
+                g.save();
+                g.translate(cx, cy);
+                g.rotate(-0.62);
+                g.beginPath();
+                g.moveTo(0, -52);
+                g.quadraticCurveTo(28, -14, 10, 44);
+                g.lineTo(0, 58);
+                g.lineTo(-4, 42);
+                g.quadraticCurveTo(-26, -12, 0, -52);
+                g.fillStyle = '#bcd4ea';
+                g.fill();
+                g.lineWidth = 5;
+                g.strokeStyle = '#140c1f';
+                g.stroke();
+                g.beginPath();
+                g.moveTo(0, -46);
+                g.lineTo(-2, 58);
+                g.stroke();
+                g.restore();
+            }
+        }
+
+        tex = new THREE.CanvasTexture(canvas);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.userData = { shared: true };
+        ctx.plotSpriteCache.set(cacheKey, tex);
+    }
+
+    const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, toneMapped: false });
+    mat.userData = { shared: false };
+    const sprite = new THREE.Sprite(mat);
+    sprite.scale.setScalar(0.28);
+    sprite.renderOrder = 14;
+    return sprite;
+}
+
+function makeCorvidPurpleBase() {
+    const base = new THREE.Group();
+    const inkMat = new THREE.MeshStandardMaterial({ color: 0x100918, roughness: 0.92, flatShading: true });
+    const purpleMat = new THREE.MeshStandardMaterial({
+        color: 0xa260e3,
+        emissive: 0x3b1866,
+        emissiveIntensity: 0.35,
+        roughness: 0.65,
+        flatShading: true
+    });
+    const pitMat = new THREE.MeshStandardMaterial({ color: 0x191220, roughness: 0.95, flatShading: true });
+
+    const outerInk = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.47, 0.022, 22), inkMat);
+    outerInk.position.y = 0.011;
+    outerInk.receiveShadow = true;
+
+    const purpleDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.425, 0.435, 0.03, 22), purpleMat);
+    purpleDisc.position.y = 0.018;
+    purpleDisc.receiveShadow = true;
+
+    const innerPit = new THREE.Mesh(new THREE.CylinderGeometry(0.305, 0.315, 0.036, 20), pitMat);
+    innerPit.position.y = 0.021;
+    innerPit.receiveShadow = true;
+
+    base.add(outerInk, purpleDisc, innerPit);
+
+    // Các chấm sơn tím bắn nhẹ quanh rìa như trong Hình 1, 2, 3
+    const drops = [[-0.44, 0.19, 0.034], [0.43, -0.22, 0.028], [0.36, 0.31, 0.026], [-0.35, -0.32, 0.024]];
+    for (const [dx, dz, dr] of drops) {
+        const drop = new THREE.Mesh(new THREE.CylinderGeometry(dr, dr * 1.1, 0.02, 8), purpleMat);
+        drop.position.set(dx, 0.012, dz);
+        base.add(drop);
+    }
+    return base;
+}
+
+function makeCorvidPlot3D(p) {
+    const g = new THREE.Group();
+    g.add(makeCorvidPurpleBase());
+
+    if (!p.isRevealed) {
+        // HÌNH 1: Plot đang úp — Thùng gỗ lớn phía trước + 2 kiện gỗ phía sau + huy hiệu tròn nhỏ ngay giữa phía trước
+        const woodMat = new THREE.MeshStandardMaterial({ color: 0x6f3222, roughness: 0.82, flatShading: true });
+        const woodDarkMat = new THREE.MeshStandardMaterial({ color: 0x4e2116, roughness: 0.88, flatShading: true });
+        const hoopMat = new THREE.MeshStandardMaterial({ color: 0x1e161b, roughness: 0.6, metalness: 0.3, flatShading: true });
+        const stainMat = new THREE.MeshStandardMaterial({ color: 0x7c3ec4, roughness: 0.7, flatShading: true });
+
+        // Kiện gỗ dài phía sau-trái
+        const crateLong = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.21, 0.20), woodDarkMat);
+        crateLong.position.set(-0.08, 0.135, -0.14);
+        crateLong.rotation.y = 0.24;
+        crateLong.castShadow = crateLong.receiveShadow = true;
+        g.add(crateLong);
+
+        // Kiện gỗ vuông phía sau-phải
+        const crateSq = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.24, 0.24), woodMat);
+        crateSq.position.set(0.18, 0.15, -0.08);
+        crateSq.rotation.y = -0.46;
+        crateSq.rotation.z = -0.08;
+        crateSq.castShadow = crateSq.receiveShadow = true;
+        const crateMark = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, 0.012, 7), stainMat);
+        crateMark.position.set(0.18, 0.275, -0.08);
+        g.add(crateSq, crateMark);
+
+        // Thùng rượu/thuốc súng gỗ đứng chính giữa phía trước
+        const barrel = new THREE.Group();
+        barrel.position.set(-0.02, 0.03, 0.06);
+
+        const bBot = new THREE.Mesh(new THREE.CylinderGeometry(0.195, 0.155, 0.14, 10), woodMat);
+        bBot.position.y = 0.07;
+        const bMid = new THREE.Mesh(new THREE.CylinderGeometry(0.205, 0.205, 0.14, 10), woodMat);
+        bMid.position.y = 0.20;
+        const bTop = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.195, 0.13, 10), woodMat);
+        bTop.position.y = 0.33;
+        bBot.castShadow = bMid.castShadow = bTop.castShadow = true;
+        bBot.receiveShadow = bMid.receiveShadow = bTop.receiveShadow = true;
+
+        const hoopLow = new THREE.Mesh(new THREE.TorusGeometry(0.192, 0.014, 6, 14), hoopMat);
+        hoopLow.rotation.x = Math.PI / 2;
+        hoopLow.position.y = 0.12;
+        const hoopHigh = new THREE.Mesh(new THREE.TorusGeometry(0.192, 0.014, 6, 14), hoopMat);
+        hoopHigh.rotation.x = Math.PI / 2;
+        hoopHigh.position.y = 0.28;
+
+        const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.148, 0.148, 0.016, 10), woodDarkMat);
+        lid.position.y = 0.396;
+        const bungHole = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.02, 8), hoopMat);
+        bungHole.position.set(0.01, 0.402, 0.02);
+        const lidSplash = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.018, 0.055), stainMat);
+        lidSplash.position.set(-0.02, 0.40, -0.03);
+        lidSplash.rotation.y = 0.45;
+
+        barrel.add(bBot, bMid, bTop, hoopLow, hoopHigh, lid, bungHole, lidSplash);
+        g.add(barrel);
+
+        // Huy hiệu tròn nhỏ nằm ngay giữa phía trước thùng gỗ (Quạ thấy loại Plot thật, địch thấy lông vũ)
+        const badge = makePlotMiniBadgeSprite(p);
+        badge.position.set(0.0, 0.16, 0.29);
+        g.add(badge);
+
+        g.userData.hoverLabel = p.isKnownToViewer
+            ? `Plot đang úp (${p.type}) — Phe Quạ`
+            : 'Plot bí ẩn đang úp — Phe Quạ (có thể dùng Exposure để đoán)';
+        return g;
+    }
+
+    if (p.type === 'Extortion') {
+        // HÌNH 2: Plot Tống tiền (Extortion) đã lật — Quạ gác chân lên rương kho báu, chồng tiền vàng & xấp bài
+        const chestMat = new THREE.MeshStandardMaterial({ color: 0x6e3a22, roughness: 0.8, flatShading: true });
+        const trimMat = new THREE.MeshStandardMaterial({ color: 0x1c1418, roughness: 0.7, flatShading: true });
+        const goldMat = new THREE.MeshStandardMaterial({ color: 0xf0b429, metalness: 0.38, roughness: 0.38, flatShading: true });
+        const featherMat = new THREE.MeshStandardMaterial({ color: 0x261c2e, roughness: 0.78, flatShading: true });
+        const beakMat = new THREE.MeshStandardMaterial({ color: 0x16101c, roughness: 0.55, flatShading: true });
+        const tunicMat = new THREE.MeshStandardMaterial({ color: 0x8e5a4b, roughness: 0.82, flatShading: true });
+        const cuffMat = new THREE.MeshStandardMaterial({ color: 0xc9b49c, roughness: 0.85, flatShading: true });
+        const eyeGoldMat = new THREE.MeshStandardMaterial({ color: 0xf4aa38, emissive: 0x5c3606, emissiveIntensity: 0.25, roughness: 0.4 });
+
+        // Rương gỗ kho báu bên trái-trước
+        const chest = new THREE.Mesh(new THREE.BoxGeometry(0.27, 0.17, 0.22), chestMat);
+        chest.position.set(-0.11, 0.115, 0.05);
+        chest.rotation.y = 0.28;
+        chest.castShadow = chest.receiveShadow = true;
+        const strap = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.178, 0.036), trimMat);
+        strap.position.copy(chest.position);
+        strap.rotation.y = chest.rotation.y;
+        g.add(chest, strap);
+
+        // Xấp bài 4 màu chất đặt trên mặt rương (đúng chi tiết Hình 2)
+        const deckBase = new THREE.Mesh(
+            new THREE.BoxGeometry(0.10, 0.036, 0.125),
+            new THREE.MeshStandardMaterial({ color: 0xefe5ce, roughness: 0.75 }));
+        deckBase.position.set(-0.15, 0.218, -0.01);
+        deckBase.rotation.y = 0.22;
+        deckBase.castShadow = true;
+        g.add(deckBase);
+        const qColors = [[-0.022, -0.026, 0xe68a2e], [0.022, -0.026, 0xd9453a], [-0.022, 0.026, 0x5aa4d6], [0.022, 0.026, 0xf0cf56]];
+        for (const [qx, qz, qc] of qColors) {
+            const tile = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.008, 0.05), new THREE.MeshStandardMaterial({ color: qc, roughness: 0.6 }));
+            tile.position.set(-0.15 + qx, 0.239, -0.01 + qz);
+            g.add(tile);
+        }
+
+        // Các cọc đồng xu vàng xếp tràn trước rương
+        const coinStacks = [
+            [-0.25, 0.12, 0.13],
+            [-0.05, 0.20, 0.15],
+            [ 0.01, 0.25, 0.09],
+            [-0.12, 0.26, 0.08]
+        ];
+        for (const [cx, cz, h] of coinStacks) {
+            const stack = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.047, h, 9), goldMat);
+            stack.position.set(cx, 0.03 + h / 2, cz);
+            stack.castShadow = true;
+            g.add(stack);
+        }
+
+        // Con Quạ đứng bên phải, gác chân trái & tỳ tay lên rương kho báu
+        const crow = new THREE.Group();
+        crow.position.set(0.13, 0.03, -0.03);
+        crow.rotation.y = -0.48;
+
+        // Chân phải trụ dưới đất, chân trái gác cao lên rương
+        const legR = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.02, 0.15, 6), trimMat);
+        legR.position.set(0.06, 0.075, -0.02);
+        const legL = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.02, 0.16, 6), trimMat);
+        legL.position.set(-0.08, 0.145, 0.09);
+        legL.rotation.z = 0.52;
+        legL.rotation.x = -0.35;
+        const clawL = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.022, 0.07), trimMat);
+        clawL.position.set(-0.14, 0.18, 0.13);
+
+        // Thân áo tunic nâu hồng & đai lưng
+        const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.135, 0.24, 8), tunicMat);
+        torso.position.set(0, 0.23, 0);
+        torso.rotation.z = 0.12;
+        torso.castShadow = true;
+        const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.128, 0.132, 0.035, 8), trimMat);
+        belt.position.set(0.005, 0.17, 0);
+        belt.rotation.z = 0.12;
+
+        // Đuôi quạ xòe phía sau
+        const tail = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.025, 0.16), featherMat);
+        tail.position.set(0.04, 0.13, -0.14);
+        tail.rotation.x = -0.26;
+
+        // Tay trái tỳ lên đầu gối/kho báu, tay phải chống hông
+        const armL = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.03, 0.17, 6), tunicMat);
+        armL.position.set(-0.11, 0.25, 0.08);
+        armL.rotation.z = 0.68;
+        armL.rotation.x = 0.42;
+        const cuffL = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 0.03, 6), cuffMat);
+        cuffL.position.set(-0.15, 0.20, 0.12);
+        const handL = new THREE.Mesh(new THREE.SphereGeometry(0.034, 6, 5), featherMat);
+        handL.position.set(-0.16, 0.18, 0.14);
+
+        const armR = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.028, 0.16, 6), tunicMat);
+        armR.position.set(0.12, 0.24, -0.01);
+        armR.rotation.z = -0.58;
+        const handR = new THREE.Mesh(new THREE.SphereGeometry(0.032, 6, 5), goldMat);
+        handR.position.set(0.15, 0.18, 0.02);
+
+        // Đầu Quạ, bờm cổ lông xù, mỏ nhọn & đôi mắt vòng vàng nổi bật
+        const ruff = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.06, 8), featherMat);
+        ruff.position.set(-0.01, 0.35, 0.01);
+        const head = new THREE.Mesh(new THREE.DodecahedronGeometry(0.125, 0), featherMat);
+        head.scale.set(1.02, 0.96, 1.12);
+        head.position.set(-0.02, 0.44, 0.02);
+        head.castShadow = true;
+
+        const beak = new THREE.Mesh(new THREE.ConeGeometry(0.052, 0.18, 5), beakMat);
+        beak.rotation.x = Math.PI / 2 + 0.18;
+        beak.rotation.z = 0.15;
+        beak.position.set(-0.05, 0.42, 0.17);
+        beak.castShadow = true;
+
+        for (const s of [-1, 1]) {
+            const eyeRing = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.034, 0.016, 10), eyeGoldMat);
+            eyeRing.rotation.z = Math.PI / 2;
+            eyeRing.rotation.y = s * 0.28;
+            eyeRing.position.set(-0.02 + s * 0.105, 0.455, 0.05);
+
+            const pupil = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.017, 0.02, 8), trimMat);
+            pupil.rotation.z = Math.PI / 2;
+            pupil.rotation.y = s * 0.28;
+            pupil.position.set(-0.02 + s * 0.108, 0.455, 0.05);
+            crow.add(eyeRing, pupil);
+        }
+
+        crow.add(legR, legL, clawL, torso, belt, tail, armL, cuffL, handL, armR, handR, ruff, head, beak);
+        g.add(crow);
+
+        g.userData.hoverLabel = 'Plot Tống tiền (Extortion) đã lật — Phe Quạ (+1 lá bài rút thêm ở Evening)';
+        return g;
+    }
+
+    if (p.type === 'Raid') {
+        // HÌNH 3: Plot Tập kích (Raid) đã lật — Thanh kiếm chuôi vàng cam đan chéo thanh rìu hai lưỡi đen-vàng cam
+        const weapons = new THREE.Group();
+        weapons.position.set(0, 0.17, 0.02);
+        weapons.rotation.x = -0.58; // Nghiêng hướng lên góc nhìn camera chiến thuật
+
+        const steelMat = new THREE.MeshStandardMaterial({ color: 0xaab4bf, metalness: 0.48, roughness: 0.36, flatShading: true });
+        const darkSteelMat = new THREE.MeshStandardMaterial({ color: 0x4b525c, metalness: 0.4, roughness: 0.5, flatShading: true });
+        const goldHiltMat = new THREE.MeshStandardMaterial({ color: 0xe68b24, metalness: 0.32, roughness: 0.42, flatShading: true });
+        const blackHaftMat = new THREE.MeshStandardMaterial({ color: 0x120d16, roughness: 0.85, flatShading: true });
+        const bronzeAxeMat = new THREE.MeshStandardMaterial({ color: 0x994e3b, metalness: 0.28, roughness: 0.48, flatShading: true });
+        const axeEdgeMat = new THREE.MeshStandardMaterial({ color: 0xc5b8b2, metalness: 0.45, roughness: 0.35, flatShading: true });
+
+        // 1. Thanh kiếm bản rộng chuôi vàng cam (nghiêng chéo /)
+        const sword = new THREE.Group();
+        sword.rotation.z = -0.68;
+        sword.position.z = -0.018;
+
+        const blade = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.44, 0.024), steelMat);
+        blade.position.y = -0.06;
+        blade.castShadow = true;
+        const fuller = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.34, 0.028), darkSteelMat);
+        fuller.position.y = -0.03;
+        const bladeTip = new THREE.Mesh(new THREE.ConeGeometry(0.068, 0.14, 4), steelMat);
+        bladeTip.scale.set(1.0, 1.0, 0.36);
+        bladeTip.rotation.z = Math.PI;
+        bladeTip.rotation.y = Math.PI / 4;
+        bladeTip.position.y = -0.35;
+        bladeTip.castShadow = true;
+
+        const guard = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.044, 0.046), goldHiltMat);
+        guard.position.y = 0.17;
+        guard.castShadow = true;
+        const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.032, 0.14, 8), goldHiltMat);
+        grip.position.y = 0.26;
+        const pommel = new THREE.Mesh(new THREE.DodecahedronGeometry(0.046, 0), goldHiltMat);
+        pommel.position.y = 0.345;
+
+        sword.add(blade, fuller, bladeTip, guard, grip, pommel);
+
+        // 2. Thanh rìu chiến hai lưỡi cán đen + chuôi cam vàng + lưỡi đồng cam-xám (đan chéo \ lên trên kiếm)
+        const axe = new THREE.Group();
+        axe.rotation.z = 0.72;
+        axe.position.z = 0.022;
+
+        const haft = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.038, 0.64, 8), blackHaftMat);
+        haft.castShadow = true;
+        const axePommel = new THREE.Mesh(new THREE.DodecahedronGeometry(0.052, 0), goldHiltMat);
+        axePommel.position.y = -0.33;
+        const axeTopCap = new THREE.Mesh(new THREE.ConeGeometry(0.038, 0.075, 6), goldHiltMat);
+        axeTopCap.position.y = 0.35;
+
+        for (const s of [-1, 1]) {
+            const innerBlade = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.032, 12, 1, false, 0, Math.PI * 0.72), bronzeAxeMat);
+            innerBlade.rotation.x = Math.PI / 2;
+            innerBlade.rotation.z = s > 0 ? -Math.PI * 0.36 : Math.PI * 0.64;
+            innerBlade.position.set(s * 0.04, 0.12, 0);
+            innerBlade.castShadow = true;
+
+            const outerEdge = new THREE.Mesh(new THREE.TorusGeometry(0.165, 0.02, 6, 12, Math.PI * 0.72), axeEdgeMat);
+            outerEdge.rotation.z = s > 0 ? -Math.PI * 0.36 : Math.PI * 0.64;
+            outerEdge.position.set(s * 0.04, 0.12, 0);
+            outerEdge.castShadow = true;
+
+            const collar = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.05), blackHaftMat);
+            collar.position.set(0, 0.12, 0);
+            axe.add(innerBlade, outerEdge, collar);
+        }
+
+        axe.add(haft, axePommel, axeTopCap);
+        weapons.add(sword, axe);
+        g.add(weapons);
+
+        g.userData.hoverLabel = 'Plot Tập kích (Raid) đã lật — Phe Quạ (khi bị phá sẽ gọi quân Quạ ở mọi bãi kề)';
+        return g;
+    }
+
+    if (p.type === 'Snare') {
+        // HÌNH 4: Plot Bẫy (Snare) đã lật — Bẫy thú răng cưa bằng thép đang mở toạc kèm thanh lò xo đồng & bàn đạp tròn ở giữa
+        const steelJawMat = new THREE.MeshStandardMaterial({ color: 0xdce2e8, metalness: 0.45, roughness: 0.34, flatShading: true });
+        const toothMat = new THREE.MeshStandardMaterial({ color: 0xf4f7fa, metalness: 0.35, roughness: 0.3, flatShading: true });
+        const springMat = new THREE.MeshStandardMaterial({ color: 0xc97232, metalness: 0.3, roughness: 0.45, flatShading: true });
+        const panMat = new THREE.MeshStandardMaterial({ color: 0xc4cbd4, metalness: 0.42, roughness: 0.38, flatShading: true });
+        const hingeMat = new THREE.MeshStandardMaterial({ color: 0x221926, roughness: 0.7, flatShading: true });
+
+        // Thanh ngang lò xo màu đồng cam nối 2 chốt bản lề
+        const crossBar = new THREE.Mesh(new THREE.BoxGeometry(0.058, 0.024, 0.56), springMat);
+        crossBar.position.y = 0.044;
+        crossBar.rotation.y = 0.36;
+        crossBar.castShadow = true;
+        g.add(crossBar);
+
+        for (const s of [-1, 1]) {
+            const hinge = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.046, 0.05, 8), hingeMat);
+            hinge.position.set(Math.sin(0.36) * s * 0.27, 0.05, Math.cos(0.36) * s * 0.27);
+            g.add(hinge);
+        }
+
+        // Bàn đạp tròn bằng bạc ngay chính giữa bẫy
+        const panRim = new THREE.Mesh(new THREE.CylinderGeometry(0.108, 0.112, 0.028, 14), hingeMat);
+        panRim.position.y = 0.052;
+        const panTop = new THREE.Mesh(new THREE.CylinderGeometry(0.094, 0.094, 0.034, 14), panMat);
+        panTop.position.y = 0.056;
+        panTop.castShadow = true;
+        g.add(panRim, panTop);
+
+        // Hai hàm kẹp bán nguyệt mở toạc sang hai bên kèm hàm răng cưa nhọn hoắt chĩa vào trong
+        const trapGroup = new THREE.Group();
+        trapGroup.rotation.y = 0.36;
+        for (const side of [-1, 1]) {
+            const jawArc = new THREE.Mesh(
+                new THREE.TorusGeometry(0.265, 0.026, 6, 14, Math.PI * 0.88),
+                steelJawMat);
+            jawArc.rotation.x = Math.PI / 2 - side * 0.22;
+            jawArc.rotation.z = side > 0 ? -Math.PI * 0.44 : Math.PI * 0.56;
+            jawArc.position.y = 0.072;
+            jawArc.castShadow = true;
+            trapGroup.add(jawArc);
+
+            // 5 chiếc răng cưa thép trên mỗi hàm kẹp
+            for (let t = 0; t < 5; t++) {
+                const a = (side > 0 ? 0 : Math.PI) + (t - 2) * 0.34;
+                const tx = Math.cos(a) * 0.245;
+                const tz = Math.sin(a) * 0.245;
+                const tooth = new THREE.Mesh(new THREE.ConeGeometry(0.032, 0.088, 4), toothMat);
+                tooth.position.set(tx, 0.108, tz);
+                tooth.lookAt(0, 0.18, 0);
+                tooth.rotateX(Math.PI / 2);
+                tooth.castShadow = true;
+                trapGroup.add(tooth);
+            }
+        }
+        g.add(trapGroup);
+
+        g.userData.hoverLabel = 'Plot Bẫy (Snare) đã lật — Phe Quạ (khóa đặt quân mới & cấm địch di chuyển rời bãi)';
+        return g;
+    }
+
+    // Dự phòng nếu Bomb hiện trạng thái ngửa: quả bom sắt đen ngòi nổ cam sáng trên nền vòng tròn tím
+    const bombBody = new THREE.Mesh(
+        new THREE.SphereGeometry(0.20, 12, 10),
+        new THREE.MeshStandardMaterial({ color: 0x1b1721, metalness: 0.45, roughness: 0.42, flatShading: true }));
+    bombBody.position.y = 0.21;
+    bombBody.castShadow = true;
+    const bombCap = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.055, 0.065, 0.06, 8),
+        new THREE.MeshStandardMaterial({ color: 0x3b3345, metalness: 0.5, roughness: 0.4 }));
+    bombCap.position.set(0.04, 0.40, 0);
+    bombCap.rotation.z = -0.25;
+    const spark = new THREE.Mesh(
+        new THREE.DodecahedronGeometry(0.055, 0),
+        new THREE.MeshStandardMaterial({ color: 0xffb300, emissive: 0xff6d00, emissiveIntensity: 0.9, roughness: 0.3 }));
+    spark.position.set(0.09, 0.46, 0);
+    g.add(bombBody, bombCap, spark);
+    g.userData.hoverLabel = 'Plot Bom (Bomb) — Phe Quạ';
+    return g;
 }
 
 function makePlot2dSprite(p) {
