@@ -12,6 +12,19 @@ Bạn chỉ cần chép file `.png` vào đây **1 lần duy nhất** là mọi 
 | `suit_bird.png` | Icon tròn chất **Chim (Bird / Wild)** |
 | `ruin_icon.png` | Icon **Tàn tích (Ruin)** đặt tại 4 ô tàn tích trên bản đồ 3D (khi chưa bị khám phá/cướp) |
 
+### Lá cờ kiểm soát vùng đất (Rule Banner) rủ xuống dưới biểu tượng chất bài trên bản đồ 3D
+Khi một phe làm chủ (**Rule**) bãi đất, lá cờ của phe đó sẽ rủ xuống ngay phía dưới biểu tượng chất bài của vùng đất đó. Bạn có thể đặt ảnh `.png` theo **1 trong 2 nơi** sau (hệ thống tự nhận):
+| Phe | Đường dẫn ưu tiên (trong thư mục từng phe) | Hoặc đặt chung trong `models/common/ui/` |
+|---|---|---|
+| **Phe Mèo (`MarquiseCat`)** | `models/cat/ui/rule_banner.png` | `models/common/ui/rule_flag_cat.png` |
+| **Phe Chim (`EyrieDynasty`)** | `models/bird/ui/rule_banner.png` | `models/common/ui/rule_flag_bird.png` |
+| **Chuột Chũi (`UndergroundDuchy`)** | `models/duchy/ui/rule_banner.png` | `models/common/ui/rule_flag_duchy.png` |
+| **Chuột Lửa (`LordOfTheHundreds`)** | `models/hundreds/ui/rule_banner.png` | `models/common/ui/rule_flag_hundreds.png` |
+| **Phe Quạ (`CorvidConspiracy`)** | `models/corvid/ui/rule_banner.png` | `models/common/ui/rule_flag_corvid.png` |
+| **Thằn Lằn (`LizardCult`)** | `models/lizard/ui/rule_banner.png` | `models/common/ui/rule_flag_lizard.png` |
+| **Liên Minh (`WoodlandAlliance`)** | `models/alliance/ui/rule_banner.png` | `models/common/ui/rule_flag_alliance.png` |
+| **Lửng Mật (`KeepersInIron`)** | `models/keepers/ui/rule_banner.png` | `models/common/ui/rule_flag_keepers.png` |
+
 ## 2. Biểu tượng thông tin & hành động cơ bản dùng chung giữa các phe
 | Tên file trong `models/common/ui/` | Ý nghĩa / Nơi dùng chung |
 |---|---|

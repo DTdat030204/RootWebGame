@@ -153,6 +153,30 @@ const MAP_UI_URLS = {
     Ruin: 'models/common/ui/ruin_icon.png'
 };
 
+// Link ảnh lá cờ kiểm soát bãi đất (Rule Banner) rủ xuống dưới biểu tượng chất bài của từng phe:
+// Mỗi phe ưu tiên đọc từ thư mục UI riêng của phe đó, hoặc có thể đặt chung vào models/common/ui/rule_flag_<phe>.png
+const RULE_BANNER_URLS = {
+    MarquiseCat:       ['models/cat/ui/rule_banner.png',      'models/common/ui/rule_flag_cat.png'],
+    EyrieDynasty:      ['models/bird/ui/rule_banner.png',     'models/common/ui/rule_flag_bird.png'],
+    UndergroundDuchy:  ['models/duchy/ui/rule_banner.png',    'models/common/ui/rule_flag_duchy.png'],
+    LordOfTheHundreds: ['models/hundreds/ui/rule_banner.png', 'models/common/ui/rule_flag_hundreds.png'],
+    CorvidConspiracy:  ['models/corvid/ui/rule_banner.png',   'models/common/ui/rule_flag_corvid.png'],
+    LizardCult:        ['models/lizard/ui/rule_banner.png',   'models/common/ui/rule_flag_lizard.png'],
+    WoodlandAlliance:  ['models/alliance/ui/rule_banner.png', 'models/common/ui/rule_flag_alliance.png'],
+    KeepersInIron:     ['models/keepers/ui/rule_banner.png',  'models/common/ui/rule_flag_keepers.png']
+};
+
+const FACTION_VI_NAMES = {
+    MarquiseCat: 'Phe Mèo (Marquise de Cat)',
+    EyrieDynasty: 'Phe Chim (Eyrie Dynasties)',
+    UndergroundDuchy: 'Chuột Chũi (Underground Duchy)',
+    LordOfTheHundreds: 'Chuột Lửa (Lord of the Hundreds)',
+    CorvidConspiracy: 'Phe Quạ (Corvid Conspiracy)',
+    LizardCult: 'Thằn Lằn (Lizard Cult)',
+    WoodlandAlliance: 'Liên Minh (Woodland Alliance)',
+    KeepersInIron: 'Lửng Mật (Keepers in Iron)'
+};
+
 // Link ảnh 2D Plot token của Tộc Quạ trên bản đồ:
 // - Ngửa mặt: plot_bomb.png, plot_extortion.png, plot_raid.png, plot_snare.png
 // - Úp mặt dưới góc nhìn Quạ (Hình 2): icon thật của Plot + dấu '?' trắng viền đen
@@ -338,6 +362,7 @@ export async function initBoard(host, map, dotnetRef) {
         plotImages: new Map(),
         plotSpriteCache: new Map(),
         suitMaterials: new Map(),
+        ruleBannerMaterials: new Map(),
         ruinMaterial: null,
         riverFlowTex: null,
         lakeRippleTex: null,
@@ -612,8 +637,20 @@ export function updateState(snapshot, forceRebuild = false) {
         if (c.ruinTile) {
             c.ruinTile.visible = snapshot.matchStarted ? (cs.ruinItems > 0) : c.hasRuin;
         }
-        c.rulerBadge.material.color.set(cs.ruler ? (FACTION_COLORS[cs.ruler] ?? 0x555555) : 0x555555);
-        c.rulerBadge.visible = !!cs.ruler;
+        if (c.suitBadge?.userData?.ruleBannerPlane) {
+            const bannerPlane = c.suitBadge.userData.ruleBannerPlane;
+            if (cs.ruler) {
+                const mat = getOrCreateRuleBannerMaterial(cs.ruler);
+                if (bannerPlane.material !== mat) bannerPlane.material = mat;
+                bannerPlane.visible = true;
+                bannerPlane.userData.hoverLabel = `Đang làm chủ (Rule): ${FACTION_VI_NAMES[cs.ruler] || cs.ruler}`;
+            } else {
+                bannerPlane.visible = false;
+            }
+        }
+        if (c.rulerBadge) {
+            c.rulerBadge.visible = false;
+        }
 
         if (rebuildTunnels && cs.tunnel && burrow && !c.isBurrow) {
             drawTunnelArc(burrow.pos, c.pos);
@@ -934,6 +971,13 @@ export function disposeBoard() {
     ctx.buildingTemplates.clear();
     ctx.tokenTemplates.clear();
     ctx.suitMaterials.clear();
+    if (ctx.ruleBannerMaterials) {
+        for (const mat of ctx.ruleBannerMaterials.values()) {
+            mat?.map?.dispose?.();
+            mat?.dispose?.();
+        }
+        ctx.ruleBannerMaterials.clear();
+    }
     ctx.ruinMaterial = null;
     ctx.riverFlowTex?.dispose?.();
     ctx.riverFlowTex = null;
@@ -1860,6 +1904,100 @@ function makeRuinSquareMesh(clearingId) {
     return g;
 }
 
+function makeRuleBannerFallbackTexture(faction) {
+    const W = 192, H = 256;
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    const g = canvas.getContext('2d');
+    g.clearRect(0, 0, W, H);
+
+    const pal = FACTION_RING_PALETTE[faction] || { ring: FACTION_COLORS[faction] ?? 0xd88830 };
+    const hexColor = '#' + pal.ring.toString(16).padStart(6, '0');
+
+    const drawBannerPath = inset => {
+        const L = 24 + inset;
+        const R = W - 24 - inset;
+        const T = 8 + inset * 1.1;
+        const notchY = 74 + inset * 1.15;
+        const sideBotY = H - 56 - inset * 0.6;
+        const botY = H - 18 - inset;
+        const chamfer = 34;
+
+        g.beginPath();
+        g.moveTo(L, T);
+        g.lineTo(W / 2, notchY);
+        g.lineTo(R, T);
+        g.lineTo(R, sideBotY);
+        g.lineTo(R - chamfer, botY);
+        g.lineTo(L + chamfer, botY);
+        g.lineTo(L, sideBotY);
+        g.closePath();
+    };
+
+    // Bóng đổ nhẹ + viền trắng kem bao ngoài lá cờ rủ xuống từ đáy hình thoi chất bài (đúng như Hình 4)
+    g.save();
+    g.shadowColor = 'rgba(12, 8, 4, 0.75)';
+    g.shadowBlur = 10;
+    g.shadowOffsetY = 4;
+    drawBannerPath(0);
+    g.fillStyle = '#fff7e5';
+    g.fill();
+    g.restore();
+
+    drawBannerPath(0);
+    g.lineWidth = 4;
+    g.strokeStyle = 'rgba(26, 16, 9, 0.82)';
+    g.stroke();
+
+    // Nền lá cờ màu đặc trưng của phe đang Rule bãi đất
+    drawBannerPath(10);
+    g.fillStyle = hexColor;
+    g.fill();
+
+    // Biểu tượng vương miện trắng sáng ở giữa phần đuôi cờ (sẽ tự thay bằng ảnh PNG của bạn khi thêm file vào RULE_BANNER_URLS)
+    const cy = 158;
+    g.fillStyle = '#fffdf6';
+    g.strokeStyle = 'rgba(34, 20, 10, 0.35)';
+    g.lineWidth = 3;
+    g.beginPath();
+    g.moveTo(58, cy + 32);
+    g.lineTo(48, cy - 6);
+    g.lineTo(74, cy + 12);
+    g.lineTo(96, cy - 30);
+    g.lineTo(118, cy + 12);
+    g.lineTo(144, cy - 6);
+    g.lineTo(134, cy + 32);
+    g.closePath();
+    g.fill();
+    g.stroke();
+
+    // Đỉnh thập tự nhỏ trên chóp giữa vương miện giống Hình 4
+    g.fillRect(92, cy - 42, 8, 22);
+    g.fillRect(85, cy - 35, 22, 7);
+    g.fillRect(58, cy + 35, 76, 9);
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+}
+
+function getOrCreateRuleBannerMaterial(faction) {
+    let mat = ctx.ruleBannerMaterials.get(faction);
+    if (!mat) {
+        const tex = makeRuleBannerFallbackTexture(faction);
+        mat = new THREE.MeshBasicMaterial({
+            map: tex,
+            transparent: true,
+            alphaTest: 0.05,
+            depthWrite: false,
+            toneMapped: false
+        });
+        ctx.ruleBannerMaterials.set(faction, mat);
+    }
+    return mat;
+}
+
 function makeSuitDiamondBadge(suit, clearingId) {
     ensureMapUiMaterials();
     const g = new THREE.Group();
@@ -1881,12 +2019,29 @@ function makeSuitDiamondBadge(suit, clearingId) {
         new THREE.PlaneGeometry(0.56, 0.56),
         ctx.suitMaterials.get(suit));
     iconPlane.position.z = 0.048;
+    iconPlane.renderOrder = 7;
     iconPlane.userData.clearingId = clearingId;
 
+    // Lá cờ kiểm soát vùng đất (Rule Banner) rủ xuống ngay dưới mũi nhọn dưới của biểu tượng chất bài (Hình 4)
+    const ruleBannerPlane = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.56, 0.74),
+        getOrCreateRuleBannerMaterial('MarquiseCat'));
+    ruleBannerPlane.position.set(0, -0.50, -0.025);
+    ruleBannerPlane.renderOrder = 6;
+    ruleBannerPlane.visible = false;
+    ruleBannerPlane.userData.clearingId = clearingId;
+
     const suitVi = suit === 'Fox' ? 'Cáo (Fox)' : suit === 'Rabbit' ? 'Thỏ (Rabbit)' : 'Chuột (Mouse)';
-    g.add(frame, fill, iconPlane);
+    g.add(ruleBannerPlane, frame, fill, iconPlane);
     g.rotation.x = -0.82;
-    g.userData = { clearingId, suit, fallbackMeshes: [frame, fill], iconPlane, hoverLabel: `Chất bãi đất: ${suitVi}` };
+    g.userData = {
+        clearingId,
+        suit,
+        fallbackMeshes: [frame, fill],
+        iconPlane,
+        ruleBannerPlane,
+        hoverLabel: `Chất bãi đất: ${suitVi}`
+    };
     return g;
 }
 
@@ -2022,12 +2177,27 @@ async function loadMapUiTextures() {
         }
     };
 
+    const tryApplyFirst = async (urls, material) => {
+        if (!material) return false;
+        for (const url of urls) {
+            if (await tryApply(url, material)) return true;
+        }
+        return false;
+    };
+
+    const ruleBannerLoads = Promise.all(
+        Object.entries(RULE_BANNER_URLS).map(([faction, urls]) =>
+            tryApplyFirst(urls, getOrCreateRuleBannerMaterial(faction))
+        )
+    );
+
     const [foxOk, rabbitOk, mouseOk, ruinOk, whiteLineTex] = await Promise.all([
         tryApply(MAP_UI_URLS.Fox, ctx.suitMaterials.get('Fox')),
         tryApply(MAP_UI_URLS.Rabbit, ctx.suitMaterials.get('Rabbit')),
         tryApply(MAP_UI_URLS.Mouse, ctx.suitMaterials.get('Mouse')),
         tryApply(MAP_UI_URLS.Ruin, ctx.ruinMaterial),
-        assetExists('models/common/ui/white_line.png').then(ok => ok ? loadBrightenedWhiteLineTexture('models/common/ui/white_line.png') : null)
+        assetExists('models/common/ui/white_line.png').then(ok => ok ? loadBrightenedWhiteLineTexture('models/common/ui/white_line.png') : null),
+        ruleBannerLoads
     ]);
 
     if (!ctx) return;
@@ -2057,6 +2227,10 @@ async function loadMapUiTextures() {
             if (c.suitBadge.userData.iconPlane) {
                 c.suitBadge.userData.iconPlane.scale.set(1.56, 1.56, 1);
                 c.suitBadge.userData.iconPlane.position.z = 0.015;
+            }
+            if (c.suitBadge.userData.ruleBannerPlane) {
+                c.suitBadge.userData.ruleBannerPlane.scale.set(1.16, 1.16, 1);
+                c.suitBadge.userData.ruleBannerPlane.position.set(0, -0.56, 0.004);
             }
         }
         if (c.ruinTile && ruinOk) {
@@ -2384,20 +2558,21 @@ function placePieces(c, cs) {
         return;
     }
 
-    // Công trình trên ô xây (kèm vòng tròn màu đặc trưng của từng tộc ở dưới chân công trình)
+    // Công trình trên ô xây (kèm vòng tròn màu đặc trưng của từng tộc ở dưới chân công trình — tự khớp theo độ rộng chân từng tòa nhà)
     c.lastSawmillPos = null;
     c.sawmillPositions = [];
     cs.buildings.forEach((b, i) => {
         const slotPos = c.pos.clone().add(slotOffset(i, c.slots));
 
-        const baseRing = makeFactionRingBase(b.owner, 1.30);
+        const ringScale = getBuildingRingScale(b);
+        const baseRing = makeFactionRingBase(b.owner, ringScale);
         baseRing.userData.hoverLabel = `${b.type} — ${b.owner}`;
-        baseRing.position.set(slotPos.x, baseY + 0.004, slotPos.z);
+        baseRing.position.set(slotPos.x, baseY + 0.006, slotPos.z);
         c.pieces.add(baseRing);
 
         const m = makeBuilding(b);
         m.userData.hoverLabel = `${b.type} — ${b.owner}`;
-        m.position.set(slotPos.x, baseY + 0.016, slotPos.z);
+        m.position.set(slotPos.x, baseY + 0.018, slotPos.z);
         if (b.type === 'Sawmill') {
             c.lastSawmillPos = m.position.clone();
             c.sawmillPositions.push(m.position.clone());
@@ -2461,19 +2636,19 @@ function placePieces(c, cs) {
         c.pieces.add(w);
     }
 
-    // Token Keep (Mèo) — đặt ở rìa trên chính giữa để không đè ô xây bên trái
+    // Token Keep (Mèo) — đặt ở rìa trên chính giữa để không đè ô xây bên trái (đế đá Keep rộng 1.61×1.47 nên vòng tròn cam cần scale 2.15 để ló rõ dưới chân thành)
     if (cs.keep) {
         const keepPos = c.pos.clone().add(new THREE.Vector3(0.0, baseY, -1.46));
-        const keepRing = makeFactionRingBase('MarquiseCat', 1.48);
+        const keepRing = makeFactionRingBase('MarquiseCat', 2.15);
         keepRing.userData.hoverLabel = 'Pháo đài Keep — Phe Mèo (cấm phe khác đặt mảnh vào bãi)';
-        keepRing.position.set(keepPos.x, baseY + 0.004, keepPos.z);
+        keepRing.position.set(keepPos.x, baseY + 0.006, keepPos.z);
         c.pieces.add(keepRing);
 
         const customKeep = ctx.tokenTemplates.get('Keep');
         const keep = customKeep ? customKeep.clone(true) : makeMarquiseKeep();
         keep.scale.multiplyScalar(2.3);
         keep.userData.hoverLabel = 'Pháo đài Keep — Phe Mèo (cấm phe khác đặt mảnh vào bãi)';
-        keep.position.set(keepPos.x, baseY + 0.014, keepPos.z);
+        keep.position.set(keepPos.x, baseY + 0.018, keepPos.z);
         c.pieces.add(keep);
     }
 
@@ -3631,6 +3806,21 @@ function makePlotMiniBadgeSprite(p) {
     sprite.scale.setScalar(0.28);
     sprite.renderOrder = 14;
     return sprite;
+}
+
+function getBuildingRingScale(b) {
+    // Khớp bán kính vòng tròn sơn với kích thước đế thật của từng loại công trình để vòng màu luôn lộ rõ ở các mặt dưới chân nhà
+    switch (b.type) {
+        case 'Citadel':    return 2.02; // Gò đất bùn Chuột Chũi (r ~ 0.77)
+        case 'Stronghold': return 1.78; // Thành đá vuông Chuột Đỏ (1.15 × 1.10)
+        case 'Market':     return 1.62; // Sàn chợ gỗ Chuột Chũi (1.10 × 1.01)
+        case 'Roost':      return 1.42; // Rễ cây cổ thụ Tổ Chim
+        case 'Sawmill':
+        case 'Workshop':
+        case 'Recruiter':  return 1.38; // 3 công trình Phe Mèo (0.92 × 0.84)
+        case 'Garden':     return 1.28; // Vườn 5 cánh lá Thằn Lằn
+        default:           return 1.34; // Base Liên Minh / Waystation Lửng Mật
+    }
 }
 
 function makeFactionRingBase(faction, scale = 1.0, withDrops = false) {
