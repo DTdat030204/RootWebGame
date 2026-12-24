@@ -3038,20 +3038,54 @@ function makeCatBuilding(type) {
     };
 
     if (type === 'Sawmill') {
-        // Sàn gỗ + 4 cột mái che
-        addPart(new THREE.BoxGeometry(0.46, 0.04, 0.42), woodMat, 0, 0.02, 0);
-        for (const [px, pz] of [[-0.18, -0.15], [0.18, -0.15], [-0.18, 0.15], [0.18, 0.15]]) {
-            addPart(new THREE.BoxGeometry(0.04, 0.24, 0.04), woodMat, px, 0.14, pz);
+        // Xưởng cưa Sawmill (Hình mẫu): Nhà vách gỗ cam mái vàng ở phía sau + Đống khúc gỗ bên phải + Bàn cưa đĩa răng cưa lớn phía trước
+        const shedWallMat = new THREE.MeshStandardMaterial({ color: 0xe26a2c, roughness: 0.82, flatShading: true });
+        const strawRoofMat = new THREE.MeshStandardMaterial({ color: 0xebd066, roughness: 0.78, flatShading: true });
+        const winFrameMat = new THREE.MeshStandardMaterial({ color: 0xf4eee0, roughness: 0.65 });
+        const logMat = new THREE.MeshStandardMaterial({ color: 0xc98a4a, roughness: 0.86, flatShading: true });
+        const sawSteelMat = new THREE.MeshStandardMaterial({ color: 0x9aa4ae, metalness: 0.52, roughness: 0.36, flatShading: true });
+
+        // 1. Nhà kho gỗ cam phía sau-trái
+        addPart(new THREE.BoxGeometry(0.22, 0.23, 0.20), shedWallMat, -0.07, 0.115, -0.09);
+        // Mái dốc 2 mái màu vàng rơm
+        addPart(new THREE.BoxGeometry(0.16, 0.032, 0.24), strawRoofMat, -0.125, 0.265, -0.09, 0, 0, 0.56);
+        addPart(new THREE.BoxGeometry(0.16, 0.032, 0.24), strawRoofMat, -0.015, 0.265, -0.09, 0, 0, -0.56);
+        // Cửa sổ khung trắng ở mặt hông trái
+        addPart(new THREE.BoxGeometry(0.025, 0.095, 0.085), winFrameMat, -0.18, 0.125, -0.09);
+        addPart(new THREE.BoxGeometry(0.03, 0.065, 0.055), ironMat, -0.183, 0.125, -0.09);
+
+        // 2. Đống khúc gỗ xếp chồng bên hông phải nhà kho
+        const logSpots = [
+            [0.08, 0.035], [0.15, 0.035],
+            [0.08, 0.095], [0.15, 0.095],
+            [0.115, 0.155]
+        ];
+        for (const [lx, ly] of logSpots) {
+            addPart(new THREE.CylinderGeometry(0.032, 0.032, 0.17, 7), logMat, lx, ly, -0.09, Math.PI / 2, 0, 0);
         }
-        // Mái nghiêng xưởng cưa
-        addPart(new THREE.BoxGeometry(0.48, 0.04, 0.44), roofMat, 0, 0.28, 0, 0.16, 0, 0);
-        // Lưỡi cưa tròn kim loại bên hông
-        addPart(new THREE.CylinderGeometry(0.11, 0.11, 0.02, 12), metalMat, 0.21, 0.14, 0, 0, 0, Math.PI / 2);
-        addPart(new THREE.CylinderGeometry(0.03, 0.03, 0.03, 8), ironMat, 0.21, 0.14, 0, 0, 0, Math.PI / 2);
-        // Đống khúc gỗ xếp chồng phía trước
-        for (const [lx, ly] of [[-0.08, 0.08], [0.02, 0.08], [-0.03, 0.15]]) {
-            addPart(new THREE.CylinderGeometry(0.042, 0.042, 0.22, 8), plankMat, lx, ly, 0.04, Math.PI / 2, 0, 0);
+
+        // 3. Bàn cưa gỗ phía trước & lưỡi cưa đĩa thép răng cưa lớn nằm trên mặt bàn
+        addPart(new THREE.BoxGeometry(0.36, 0.035, 0.22), plankMat, 0.03, 0.11, 0.12);
+        for (const [tx, tz] of [[-0.12, 0.03], [0.18, 0.03], [-0.12, 0.21], [0.18, 0.21]]) {
+            addPart(new THREE.BoxGeometry(0.04, 0.10, 0.04), woodMat, tx, 0.05, tz);
         }
+        // Lưỡi cưa tròn có 12 răng cưa nhọn quanh mép và trục tròn đen ở tâm
+        const sawGroup = new THREE.Group();
+        sawGroup.position.set(0.03, 0.145, 0.12);
+        sawGroup.rotation.x = 0.08;
+        const sawDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.135, 0.135, 0.018, 16), sawSteelMat);
+        sawDisc.castShadow = true;
+        const sawHub = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.026, 10), ironMat);
+        sawGroup.add(sawDisc, sawHub);
+        for (let t = 0; t < 12; t++) {
+            const a = (t / 12) * Math.PI * 2;
+            const tooth = new THREE.Mesh(new THREE.ConeGeometry(0.026, 0.05, 4), sawSteelMat);
+            tooth.position.set(Math.cos(a) * 0.14, 0, Math.sin(a) * 0.14);
+            tooth.rotation.z = -Math.PI / 2;
+            tooth.rotation.y = -a + 0.28;
+            sawGroup.add(tooth);
+        }
+        g.add(sawGroup);
     } else if (type === 'Workshop') {
         // Nhà xưởng vách kem + khung gỗ
         addPart(new THREE.BoxGeometry(0.46, 0.05, 0.42), ironMat, 0, 0.025, 0);
