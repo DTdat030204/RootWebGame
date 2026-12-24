@@ -405,25 +405,26 @@ public class LordOfTheHundredsTests
         Assert.True(engine.TryApply(new EndPhaseAction(Cat)).Success); // → Evening
         Assert.True(engine.TryApply(new EndPhaseAction(Cat)).Success); // → Lượt Chuột Chũi
 
-        // 3. Chuột Chũi (Underground Duchy): Đầu Daylight là Main (ContinueOrEndTurn) → Cuối Daylight mới vào CraftWindow (ToEvening)
+        // 3. Chuột Chũi (Underground Duchy): Đầu Daylight là Main → Sang Evening mới vào CraftWindow (trước khi rút bài)
         Assert.Equal(FactionId.UndergroundDuchy, engine.CurrentTurn);
         Assert.True(engine.TryApply(new EndPhaseAction(FactionId.UndergroundDuchy)).Success); // Birdsong → Daylight (Main)
         Assert.Equal(TurnPhase.Daylight, engine.CurrentPhase);
         Assert.False(engine.State.IsInCraftWindow);
-        Assert.Equal(PhaseAdvanceVisual.ContinueOrEndTurn, engine.GetAdvanceButtonVisual());
+        Assert.Equal(PhaseAdvanceVisual.ToEvening, engine.GetAdvanceButtonVisual());
 
         var duchyTea = new Card(5002, Suit.Mouse, "Mouse Tea", ItemType.Tea, Suit.Mouse, 1, 2);
         engine.State.Duchy.Hand.Add(duchyTea);
         Assert.False(engine.TryApply(new CraftAction(FactionId.UndergroundDuchy, duchyTea.Id)).Success); // Chưa tới giai đoạn Craft của Chuột Chũi
 
-        Assert.True(engine.TryApply(new EndPhaseAction(FactionId.UndergroundDuchy)).Success); // Daylight (Main) → Cuối Daylight (CraftWindow)
-        Assert.Equal(TurnPhase.Daylight, engine.CurrentPhase);
+        Assert.True(engine.TryApply(new EndPhaseAction(FactionId.UndergroundDuchy)).Success); // Daylight (Main) → Evening (CraftWindow)
+        Assert.Equal(TurnPhase.Evening, engine.CurrentPhase);
         Assert.True(engine.State.IsInCraftWindow);
-        Assert.Equal(PhaseAdvanceVisual.ToEvening, engine.GetAdvanceButtonVisual()); // Hoạt động cuối trước Evening → act_to_evening!
+        Assert.Equal(PhaseAdvanceVisual.ContinueOrEndTurn, engine.GetAdvanceButtonVisual());
         Assert.True(engine.TryApply(new CraftAction(FactionId.UndergroundDuchy, duchyTea.Id)).Success);
 
-        Assert.True(engine.TryApply(new EndPhaseAction(FactionId.UndergroundDuchy)).Success); // CraftWindow → Evening
+        Assert.True(engine.TryApply(new EndPhaseAction(FactionId.UndergroundDuchy)).Success); // CraftWindow → Evening (Main / Rút bài)
         Assert.Equal(TurnPhase.Evening, engine.CurrentPhase);
+        Assert.False(engine.State.IsInCraftWindow);
     }
 
     [Fact]

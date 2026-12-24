@@ -51,13 +51,19 @@ public sealed class UndergroundDuchyLogic : IFactionLogic
 
     public ActionResult TryExecute(GameEngine engine, GameAction action)
     {
+        if (action is CraftAction craft)
+        {
+            if (engine.State.CurrentPhase is not (TurnPhase.Daylight or TurnPhase.Evening))
+                return ActionResult.Fail("Chuột Chũi chỉ Craft trong buổi tối (hoặc Daylight khi chạy test nhanh).");
+            return CraftResolver.TryCraft(engine, Id, craft.CardId);
+        }
+
         if (engine.State.CurrentPhase != TurnPhase.Daylight)
             return ActionResult.Fail("Chuột Chũi chỉ hành động trong Daylight.");
 
         var duchy = engine.State.Duchy;
         return action switch
         {
-            CraftAction c => CraftResolver.TryCraft(engine, Id, c.CardId),
             MoveAction m => Move(engine, duchy, m),
             BattleAction b => Battle(engine, duchy, b),
             RecruitAction => Recruit(engine, duchy),
@@ -71,16 +77,45 @@ public sealed class UndergroundDuchyLogic : IFactionLogic
 
     public ActionResult TryEndPhase(GameEngine engine)
     {
-        engine.State.Duchy.RevealedCardIds.Clear();
         return ActionResult.Ok();
     }
 
     public void OnEvening(GameEngine engine)
     {
         var duchy = engine.State.Duchy;
-        duchy.RevealedCardIds.Clear();
+        ResolveRevealedCardsAtEvening(engine);
         int cardsToDraw = 1 + duchy.BuildingsPlaced[BuildingType.Market];
         engine.DrawCards(Id, cardsToDraw);
+    }
+
+    /// <summary>Đầu buổi tối (trước khi Craft &amp; rút bài): bỏ các lá Chim đã lộ vào chồng bài bỏ, trả các lá còn lại về tay.</summary>
+    public static void ResolveRevealedCardsAtEvening(GameEngine engine)
+    {
+        var duchy = engine.State.Duchy;
+        if (duchy.RevealedCardIds.Count == 0) return;
+
+        var discardedBirds = new List<Card>();
+        foreach (int cardId in duchy.RevealedCardIds.ToList())
+        {
+            var card = duchy.Hand.FirstOrDefault(c => c.Id == cardId);
+            if (card is not null && card.Suit == Suit.Bird)
+            {
+                duchy.Hand.Remove(card);
+                engine.State.DiscardCard(card);
+                discardedBirds.Add(card);
+            }
+        }
+        duchy.RevealedCardIds.Clear();
+
+        if (discardedBirds.Count > 0)
+        {
+            string birdNames = string.Join(", ", discardedBirds.Select(c => c.Name));
+            engine.AddLog($"Chuột Chũi (Evening): bỏ {discardedBirds.Count} lá Chim đã lộ ({birdNames}) vào chồng bài bỏ; các lá còn lại đã trả về tay!");
+        }
+        else
+        {
+            engine.AddLog("Chuột Chũi (Evening): thu hồi toàn bộ bài đã lộ về tay.");
+        }
     }
 
     // ---------------------------------------------------------------- Assembly Actions
@@ -145,33 +180,15 @@ public sealed class UndergroundDuchyLogic : IFactionLogic
         if (cardToReveal is null)
             return ActionResult.Fail($"Cần lộ 1 lá bài khớp chất {target.Suit} chưa lộ trong lượt để xây.");
 
-        bool isBirdCard = cardToReveal.Suit == Suit.Bird;
-        if (isBirdCard)
-        {
-            duchy.Hand.Remove(cardToReveal);
-            engine.State.DiscardCard(cardToReveal);
-        }
-        else
-        {
-            duchy.RevealedCardIds.Add(cardToReveal.Id);
-        }
-
+        duchy.RevealedCardIds.Add(cardToReveal.Id);
         target.Buildings.Add(new Building(Id, b.Building));
         duchy.BuildingsPlaced[b.Building]++;
 
         if (duchy.FreeBuilds > 0) duchy.FreeBuilds--;
         else duchy.ActionsRemaining--;
 
-        if (isBirdCard)
-        {
-            engine.AddLog($"Chuột Chũi: lộ lá Chim {cardToReveal.Name} xây {b.Building} tại bãi #{b.ClearingId} — lá Chim bị bỏ vào chồng bài bỏ!");
-            engine.PublishEvent(new PublicRevealEvent(engine.State.AnnouncePublicCard(Id, cardToReveal, PublicRevealKind.CardPlayed, $"Lộ lá Chim xây {b.Building} (bỏ bài)")));
-        }
-        else
-        {
-            engine.AddLog($"Chuột Chũi: lộ {cardToReveal.Name} xây {b.Building} tại bãi {b.ClearingId}.");
-            engine.PublishEvent(new PublicRevealEvent(engine.State.AnnouncePublicCard(Id, cardToReveal, PublicRevealKind.CardRevealed, $"Lộ bài xây {b.Building} tại bãi #{b.ClearingId}")));
-        }
+        engine.AddLog($"Chuột Chũi: lộ {cardToReveal.Name} xây {b.Building} tại bãi {b.ClearingId}.");
+        engine.PublishEvent(new PublicRevealEvent(engine.State.AnnouncePublicCard(Id, cardToReveal, PublicRevealKind.CardRevealed, $"Lộ bài xây {b.Building} tại bãi #{b.ClearingId}")));
         return ActionResult.Ok();
     }
 
@@ -250,31 +267,14 @@ public sealed class UndergroundDuchyLogic : IFactionLogic
                 return ActionResult.Fail($"Không có bãi trống chất {card.Suit} nào có quân/công trình của Chuột Chũi cho lá {card.Name}.");
         }
 
-        var discardedBirds = new List<Card>();
         foreach (var card in cards)
-        {
-            if (card.Suit == Suit.Bird)
-            {
-                duchy.Hand.Remove(card);
-                engine.State.DiscardCard(card);
-                discardedBirds.Add(card);
-            }
-            else
-            {
-                duchy.RevealedCardIds.Add(card.Id);
-            }
-        }
+            duchy.RevealedCardIds.Add(card.Id);
         duchy.SwayedMinisters.Add(s.Minister);
         duchy.CrownsRemaining[info.Rank]--;
         engine.AwardVictoryPoints(Id, info.CrownVictoryPoints, $"Sway {info.Name} ({info.Rank})");
         duchy.SwayedThisTurn = true;
 
         engine.AddLog($"Chuột Chũi: Sway {info.Name} ({info.Rank}) ⇒ +{info.CrownVictoryPoints} VP.");
-        if (discardedBirds.Count > 0)
-        {
-            string birdNames = string.Join(", ", discardedBirds.Select(c => c.Name));
-            engine.AddLog($"Chuột Chũi: lá Chim ({birdNames}) bị lộ khi Sway đã bị bỏ vào chồng bài bỏ!");
-        }
         engine.PublishEvent(new PublicRevealEvent(engine.State.AnnouncePublicMinister(Id, s.Minister, $"Bổ nhiệm Bộ trưởng {info.Name} (+{info.CrownVictoryPoints} VP)")));
         engine.PublishEvent(new MinisterSwayedEvent(s.Minister, info.Rank, info.CrownVictoryPoints));
         return ActionResult.Ok();

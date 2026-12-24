@@ -212,10 +212,10 @@ public class UndergroundDuchyTests
         engine.State.Duchy.Hand.Clear();
         engine.State.Duchy.Hand.AddRange(new[] { Bird1, Rabbit1 });
 
-        // Build bằng lá Bird1 → Bird1 bị bỏ ngay vào DiscardPile chứ không giữ ở RevealedCardIds
+        // Build bằng lá Bird1 → Bird1 vẫn vào RevealedCardIds trong Daylight, tới Evening mới bị bỏ vào DiscardPile
         Assert.True(engine.TryApply(new BuildAction(Duchy, 1, BuildingType.Market, Bird1.Id)));
-        Assert.DoesNotContain(Bird1, engine.State.Duchy.Hand);
-        Assert.Contains(Bird1, engine.State.DiscardPile);
+        Assert.Contains(Bird1.Id, engine.State.Duchy.RevealedCardIds);
+        Assert.Contains(Bird1, engine.State.Duchy.Hand);
 
         // Build bằng lá Rabbit1 → Rabbit1 nằm trong RevealedCardIds và được trả về tay ở Evening
         Assert.True(engine.TryApply(new BuildAction(Duchy, 2, BuildingType.Citadel, Rabbit1.Id)));
@@ -224,11 +224,13 @@ public class UndergroundDuchyTests
 
         Assert.True(engine.TryApply(new EndPhaseAction(Duchy)));
         Assert.Empty(engine.State.Duchy.RevealedCardIds);
+        Assert.DoesNotContain(Bird1, engine.State.Duchy.Hand);
+        Assert.Contains(Bird1, engine.State.DiscardPile);
         Assert.Contains(Rabbit1, engine.State.Duchy.Hand);
     }
 
     [Fact]
-    public void ManualPhaseFlow_DuchyDaylight_RunsActions_ThenMinisters_ThenSwayOrSkipsWhenInsufficientCards()
+    public void ManualPhaseFlow_DuchyDaylight_RunsActions_ThenMinisters_ThenSwayOrSkips_ThenEveningCraftBeforeDraw()
     {
         var map = TestMapFactory.Line(3);
         map.Get(1).With(Duchy, 2); // Fox
@@ -251,8 +253,16 @@ public class UndergroundDuchyTests
         Assert.Equal(TurnSubStep.DuchyMinisters, engine.State.CurrentSubStep);
         Assert.True(engine.TryApply(new UseMinisterAction(Duchy, MinisterId.Marshal)));
 
-        // Kết thúc DuchyMinisters khi chỉ có 1 lá (không đủ bài Sway) → tự động bỏ qua DuchySway sang CraftWindow
+        // Kết thúc DuchyMinisters khi chỉ có 1 lá (không đủ bài Sway) → bỏ qua DuchySway, vào Evening ở bước CraftWindow (chưa rút bài!)
         Assert.True(engine.TryApply(new EndPhaseAction(Duchy)));
+        Assert.Equal(TurnPhase.Evening, engine.CurrentPhase);
         Assert.Equal(TurnSubStep.CraftWindow, engine.State.CurrentSubStep);
+        Assert.Single(engine.State.Duchy.Hand); // Chưa rút bài trong lúc đang Craft
+
+        // Xong bước Craft ở Evening → lúc này mới rút bài (+1 lá)
+        Assert.True(engine.TryApply(new EndPhaseAction(Duchy)));
+        Assert.Equal(TurnPhase.Evening, engine.CurrentPhase);
+        Assert.Equal(TurnSubStep.Main, engine.State.CurrentSubStep);
+        Assert.Equal(2, engine.State.Duchy.Hand.Count);
     }
 }

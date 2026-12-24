@@ -416,19 +416,21 @@ public class GameEngine
                     {
                         State.CurrentSubStep = TurnSubStep.DuchyMinisters;
                         AddLog("🐾 Chuột Chũi: chuyển sang bước sử dụng Kỹ năng Bộ trưởng.");
+                        PublishEvent(new PhaseChangedEvent(State.CurrentTurn, TurnPhase.Daylight, State.RoundNumber));
+                        result = ActionResult.Ok();
                     }
                     else if (UndergroundDuchyLogic.CanSwayAnyMinisterNow(this))
                     {
                         State.CurrentSubStep = TurnSubStep.DuchySway;
                         AddLog("👑 Chuột Chũi: chuyển sang bước Thuyết phục Bộ trưởng (Sway Ministers).");
+                        PublishEvent(new PhaseChangedEvent(State.CurrentTurn, TurnPhase.Daylight, State.RoundNumber));
+                        result = ActionResult.Ok();
                     }
                     else
                     {
-                        State.CurrentSubStep = TurnSubStep.CraftWindow;
-                        AddLog($"🛠 Chuột Chũi: không đủ bài để Sway — chuyển sang giai đoạn Chế tạo (Craft) bằng {CraftResolver.GetCraftPiecesLabel(State.CurrentTurn)}.");
+                        result = logic.TryEndPhase(this);
+                        if (result.Success) AdvancePhase();
                     }
-                    PublishEvent(new PhaseChangedEvent(State.CurrentTurn, TurnPhase.Daylight, State.RoundNumber));
-                    result = ActionResult.Ok();
                 }
                 else if (State.CurrentSubStep == TurnSubStep.DuchyMinisters)
                 {
@@ -436,21 +438,14 @@ public class GameEngine
                     {
                         State.CurrentSubStep = TurnSubStep.DuchySway;
                         AddLog("👑 Chuột Chũi: chuyển sang bước Thuyết phục Bộ trưởng (Sway Ministers).");
+                        PublishEvent(new PhaseChangedEvent(State.CurrentTurn, TurnPhase.Daylight, State.RoundNumber));
+                        result = ActionResult.Ok();
                     }
                     else
                     {
-                        State.CurrentSubStep = TurnSubStep.CraftWindow;
-                        AddLog("🛠 Chuột Chũi: không đủ bài để Sway — bỏ qua bước Sway, chuyển sang Chế tạo (Craft).");
+                        result = logic.TryEndPhase(this);
+                        if (result.Success) AdvancePhase();
                     }
-                    PublishEvent(new PhaseChangedEvent(State.CurrentTurn, TurnPhase.Daylight, State.RoundNumber));
-                    result = ActionResult.Ok();
-                }
-                else if (State.CurrentSubStep == TurnSubStep.DuchySway)
-                {
-                    State.CurrentSubStep = TurnSubStep.CraftWindow;
-                    AddLog($"🛠 Chuột Chũi: chuyển sang giai đoạn Chế tạo (Craft) bằng {CraftResolver.GetCraftPiecesLabel(State.CurrentTurn)}.");
-                    PublishEvent(new PhaseChangedEvent(State.CurrentTurn, TurnPhase.Daylight, State.RoundNumber));
-                    result = ActionResult.Ok();
                 }
                 else
                 {
@@ -554,9 +549,7 @@ public class GameEngine
                 State.CurrentSubStep == TurnSubStep.DuchySway &&
                 action is SwayMinisterAction)
             {
-                State.CurrentSubStep = TurnSubStep.CraftWindow;
-                AddLog($"🛠 Chuột Chũi: hoàn tất Sway — chuyển sang giai đoạn Chế tạo (Craft) bằng {CraftResolver.GetCraftPiecesLabel(State.CurrentTurn)}.");
-                PublishEvent(new PhaseChangedEvent(State.CurrentTurn, TurnPhase.Daylight, State.RoundNumber));
+                AdvancePhase();
             }
         }
 
@@ -606,10 +599,15 @@ public class GameEngine
         {
             if (State.ManualPhaseFlow)
             {
-                if (State.CurrentTurn == FactionId.UndergroundDuchy &&
-                    State.CurrentSubStep is TurnSubStep.Main or TurnSubStep.DuchyMinisters or TurnSubStep.DuchySway)
+                if (State.CurrentTurn == FactionId.UndergroundDuchy)
                 {
-                    return PhaseAdvanceVisual.ContinueOrEndTurn;
+                    if (State.CurrentSubStep == TurnSubStep.Main &&
+                        (UndergroundDuchyLogic.HasAnyReadyMinisterNow(this) || UndergroundDuchyLogic.CanSwayAnyMinisterNow(this)))
+                        return PhaseAdvanceVisual.ContinueOrEndTurn;
+                    if (State.CurrentSubStep == TurnSubStep.DuchyMinisters &&
+                        UndergroundDuchyLogic.CanSwayAnyMinisterNow(this))
+                        return PhaseAdvanceVisual.ContinueOrEndTurn;
+                    return PhaseAdvanceVisual.ToEvening;
                 }
                 var sched = CraftResolver.GetFactionCraftSchedule(State.CurrentTurn);
                 if (State.CurrentSubStep == TurnSubStep.CraftWindow && sched == (TurnPhase.Daylight, true))
@@ -648,11 +646,10 @@ public class GameEngine
                 {
                     return State.CurrentSubStep switch
                     {
-                        TurnSubStep.Main => "Xong 2 hành động Quốc hội — Tiếp tục sang Kỹ năng Bộ trưởng / Sway",
-                        TurnSubStep.DuchyMinisters => "Xong bước Kỹ năng Bộ trưởng — Tiếp tục sang Thuyết phục Bộ trưởng (Sway)",
-                        TurnSubStep.DuchySway => "Bỏ qua / Xong bước Sway — Tiếp tục sang giai đoạn Chế tạo (Craft)",
-                        TurnSubStep.CraftWindow => "Xong giai đoạn Craft — Chuyển sang buổi tối (Evening)",
-                        _ => "Sang Evening: Kết thúc Daylight"
+                        TurnSubStep.Main => "Xong 2 hành động Quốc hội — Tiếp tục bước tiếp theo",
+                        TurnSubStep.DuchyMinisters => "Xong bước Kỹ năng Bộ trưởng — Tiếp tục bước tiếp theo",
+                        TurnSubStep.DuchySway => "Bỏ qua / Xong bước Sway — Sang Buổi tối (Nhận bài lộ & Craft)",
+                        _ => "Sang Evening: Nhận bài lộ, Craft & rút bài"
                     };
                 }
                 var sched = CraftResolver.GetFactionCraftSchedule(State.CurrentTurn);
@@ -1016,9 +1013,11 @@ public class GameEngine
                 }
                 else
                 {
-                    // Thu hồi bài đã lộ về tay trước bước Craft ở Evening
+                    // Thu hồi bài đã lộ về tay trước bước Craft ở Evening (Chuột Chũi bỏ lá Chim đã lộ trước khi thu hồi phần còn lại)
                     if (State.CurrentTurn == FactionId.LizardCult)
                         State.Lizard.RevealedCardIds.Clear();
+                    else if (State.CurrentTurn == FactionId.UndergroundDuchy)
+                        UndergroundDuchyLogic.ResolveRevealedCardsAtEvening(this);
                     AddLog($"🛠 {State.CurrentTurn}: bước vào giai đoạn Chế tạo (Craft) bằng {CraftResolver.GetCraftPiecesLabel(State.CurrentTurn)}.");
                 }
                 // Khi chạy giao diện thật (ManualPhaseFlow = true), KHÔNG tự ý vứt bài cuối tay mà hỏi người chơi tự chọn lá muốn bỏ!

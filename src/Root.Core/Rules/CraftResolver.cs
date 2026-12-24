@@ -23,7 +23,7 @@ public static class CraftResolver
         FactionId.MarquiseCat => (TurnPhase.Daylight, true),
         FactionId.EyrieDynasty => (TurnPhase.Daylight, true),
         FactionId.LordOfTheHundreds => (TurnPhase.Daylight, true),
-        FactionId.UndergroundDuchy => (TurnPhase.Daylight, false),
+        FactionId.UndergroundDuchy => (TurnPhase.Evening, true),
         FactionId.LizardCult => (TurnPhase.Evening, true),
         FactionId.WoodlandAlliance => (TurnPhase.Daylight, true),
         FactionId.KeepersInIron => (TurnPhase.Daylight, true),
