@@ -1028,7 +1028,7 @@
             _lastMoveAnimSeq = pendingMoves[^1].Sequence;
             ExtendNotificationsBusyUntil(2050);
             await Three.AnimateMovesAsync(pendingMoves.Select(m =>
-                new BoardMoveAnimView(m.Faction.ToString(), m.FromId, m.ToId, m.Count)));
+                new BoardMoveAnimView(m.Faction.ToString(), m.FromId, m.ToId, m.Count, m.IncludedWarlord)));
             return true;
         }
         return false;
@@ -2031,8 +2031,9 @@
         {
             if (p.Faction == FactionId.MarquiseCat && Engine.State.Marquise.HasPendingMarchMove)
             {
-                _selected = p.ToId;
-                _moveCount = Math.Min(count, Math.Max(1, Engine.Map[p.ToId].Warriors[FactionId.MarquiseCat]));
+                _selected = null;
+                _mode = InteractionMode.Move;
+                _ = Three.ResetCameraOverviewAsync();
             }
             else
             {

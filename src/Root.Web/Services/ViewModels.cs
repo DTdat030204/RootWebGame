@@ -60,7 +60,8 @@ public sealed record BoardMoveAnimView(
     string Faction,
     int FromId,
     int ToId,
-    int Count);
+    int Count,
+    bool IncludeWarlord = false);
 
 public static class ViewMapper
 {

@@ -620,7 +620,7 @@ export function updateState(snapshot, forceRebuild = false) {
         for (let i = 0; i < activeMoves.length; i++) {
             const a = activeMoves[i];
             if (a.toId === cs.id) {
-                inFlightSig += `${a.faction}:${a.count || 0};`;
+                inFlightSig += `${a.faction}:${a.count || 0}:${a.includeWarlord ? 1 : 0};`;
             }
         }
 
@@ -804,7 +804,7 @@ export function animateMoves(moves) {
         const shown = Math.min(Math.max(1, mv.count || 1), 4);
         const group = new THREE.Group();
         for (let i = 0; i < shown; i++) {
-            const w = makeWarrior(mv.faction, i, mv.fromId);
+            const w = (mv.includeWarlord && i === 0) ? makeWarlord() : makeWarrior(mv.faction, i, mv.fromId);
             const col = i % 2;
             const row = Math.floor(i / 2);
             const ox = shown === 1 ? 0 : (col - 0.5) * 0.34;
@@ -824,6 +824,7 @@ export function animateMoves(moves) {
             fromId: mv.fromId,
             toId: mv.toId,
             count: mv.count || 1,
+            includeWarlord: !!mv.includeWarlord,
             fromPos: fromC.pos.clone(),
             toPos: toC.pos.clone(),
             startTime: now,
@@ -2588,16 +2589,21 @@ function placePieces(c, cs) {
         c.pieces.add(m);
     });
 
-    // Bố trí linh hoạt theo số phe đang có quân mặt tại bãi trống (hỗ trợ đủ cả 6 phe không đè nhau)
+    // Bố trí linh hoạt theo số phe đang có mặt tại bãi trống (tính Warlord là 1 quân trong nhóm Chuột Đỏ để không lệch số đếm và không đè phe khác)
     const inFlight = factionName => (ctx.moveAnimations || [])
         .filter(a => a.toId === cs.id && a.faction === factionName)
         .reduce((sum, a) => sum + (a.count || 0), 0);
+    const inFlightWarlord = (ctx.moveAnimations || [])
+        .some(a => a.toId === cs.id && a.faction === 'LordOfTheHundreds' && a.includeWarlord);
+
+    const warlordHere = !!cs.hasWarlord && !inFlightWarlord;
+    const hundredsTotal = Math.max(0, (cs.hundreds + (cs.hasWarlord ? 1 : 0)) - inFlight('LordOfTheHundreds'));
 
     const presentGroups = [
         ['MarquiseCat', Math.max(0, cs.cat - inFlight('MarquiseCat'))],
         ['EyrieDynasty', Math.max(0, cs.eyrie - inFlight('EyrieDynasty'))],
         ['UndergroundDuchy', Math.max(0, cs.duchy - inFlight('UndergroundDuchy'))],
-        ['LordOfTheHundreds', Math.max(0, cs.hundreds - inFlight('LordOfTheHundreds'))],
+        ['LordOfTheHundreds', hundredsTotal],
         ['CorvidConspiracy', Math.max(0, cs.corvid - inFlight('CorvidConspiracy'))],
         ['LizardCult', Math.max(0, cs.lizard - inFlight('LizardCult'))],
         ['WoodlandAlliance', Math.max(0, (cs.alliance || 0) - inFlight('WoodlandAlliance'))],
@@ -2615,16 +2621,8 @@ function placePieces(c, cs) {
             ];
     presentGroups.forEach(([faction, cnt], idx) => {
         const [ox, oz] = presetOffsets[idx % presetOffsets.length];
-        addWarriors(c, cnt, faction, ox, oz, baseY);
+        addWarriors(c, cnt, faction, ox, oz, baseY, faction === 'LordOfTheHundreds' && warlordHere);
     });
-
-    // Thực thể đặc biệt The Warlord (tướng lớn đội vương miện sừng vàng)
-    if (cs.hasWarlord) {
-        const warlord = makeWarlord();
-        warlord.userData.hoverLabel = 'Tướng Warlord — Chuột Đỏ';
-        warlord.position.copy(c.pos).add(new THREE.Vector3(0.16, baseY, 0.12));
-        c.pieces.add(warlord);
-    }
 
     // Token Gỗ (Mèo)
     for (let i = 0; i < cs.wood; i++) {
@@ -2786,7 +2784,7 @@ function placePieces(c, cs) {
     }
 }
 
-function addWarriors(c, count, faction, xOffset, zOffset, baseY) {
+function addWarriors(c, count, faction, xOffset, zOffset, baseY, includeWarlord = false) {
     if (!count) return;
     const clearingId = c.mesh?.userData?.clearingId ?? 0;
     const shown = Math.min(count, 3);
@@ -2796,8 +2794,11 @@ function addWarriors(c, count, faction, xOffset, zOffset, baseY) {
             ? [[-0.19, 0], [0.19, 0]]
             : [[-0.20, -0.13], [0.20, -0.13], [0.0, 0.16]];
     for (let i = 0; i < shown; i++) {
-        const m = makeWarrior(faction, i, clearingId);
-        m.userData.hoverLabel = `Quân ${faction} (×${count})`;
+        const isWarlordFig = includeWarlord && i === 0;
+        const m = isWarlordFig ? makeWarlord() : makeWarrior(faction, i, clearingId);
+        m.userData.hoverLabel = isWarlordFig
+            ? `Tướng Warlord — Chuột Đỏ (Tổng ×${count})`
+            : `Quân ${faction} (×${count})`;
         const [spreadX, spreadZ] = triOffsets[i];
         m.position.copy(c.pos).add(new THREE.Vector3(
             xOffset + spreadX,
