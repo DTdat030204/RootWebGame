@@ -5,7 +5,7 @@
     {
         <section class="duchy-revealed-modal" @onclick:stopPropagation="true">
             <div class="drm-banner">Revealed Cards</div>
-            <p class="drm-sub">Những lá bài đã lộ (Reveal) để Xây nhà hoặc Bổ nhiệm Bộ trưởng trong lượt này — sẽ tự động trả lại về tay ở cuối lượt (Evening).</p>
+            <p class="drm-sub">@(CustomRevealedSubtitle ?? "Những lá bài đã lộ (Reveal) để Xây nhà hoặc Bổ nhiệm Bộ trưởng trong lượt này — sẽ tự động trả lại về tay ở đầu Buổi tối (Evening) trước bước Craft.")</p>
 
             @if (RevealedCards.Count == 0)
             {
@@ -168,6 +168,8 @@
 
     [Parameter, EditorRequired] public GameEngine Engine { get; set; } = default!;
     [Parameter] public bool ShowRevealedCardsView { get; set; }
+    [Parameter] public IReadOnlyList<Card>? CustomRevealedCards { get; set; }
+    [Parameter] public string? CustomRevealedSubtitle { get; set; }
     [Parameter] public bool CanControl { get; set; }
     [Parameter] public EventCallback<(MinisterId Minister, IReadOnlyList<int> CardIds)> OnSwayMinister { get; set; }
     [Parameter] public EventCallback<Card> OnInspectCard { get; set; }
@@ -219,7 +221,7 @@
     }
 
     private IReadOnlyList<Card> RevealedCards =>
-        Duchy.Hand.Where(c => Duchy.RevealedCardIds.Contains(c.Id)).ToList();
+        CustomRevealedCards ?? Duchy.Hand.Where(c => Duchy.RevealedCardIds.Contains(c.Id)).ToList();
 
     private IReadOnlyList<Card> EligibleHandCards =>
         Duchy.Hand

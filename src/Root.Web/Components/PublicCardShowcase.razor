@@ -6,7 +6,7 @@
 
 @if (_visible && _current is PublicRevealEntry entry)
 {
-    bool isDuchyRevealFly = entry.Faction == FactionId.UndergroundDuchy &&
+    bool isDuchyRevealFly = entry.Faction is FactionId.UndergroundDuchy or FactionId.LizardCult &&
                             entry.Kind == PublicRevealKind.CardRevealed;
     <div class="public-reveal-stage @(entry.Kind == PublicRevealKind.CardIncited ? "is-incite-stage" : "") @(isDuchyRevealFly ? "is-duchy-reveal-fly" : "") @(_fadingOut ? "fade-out" : "pop-in")"
          @key="entry.Sequence"

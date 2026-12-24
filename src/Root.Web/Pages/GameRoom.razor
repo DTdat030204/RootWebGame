@@ -88,12 +88,16 @@
                                 OnOpenItemsModal="() => _showItemsModal = true"
                                 OnOpenDuchyRevealed="() => _duchyPopup = DuchyPopupKind.RevealedCards"
                                 OnOpenDuchyMinisters="() => _duchyPopup = DuchyPopupKind.Ministers"
-                                OnActivateDuchyMinister="ActivateDuchyMinisterFromRack" />
+                                OnActivateDuchyMinister="ActivateDuchyMinisterFromRack"
+                                OnOpenLizardRevealed="() => _showLizardRevealed = true" />
 
-                @* Giữa cạnh dưới: các lá bài đang cầm xòe hình quạt (lá Chuột Chũi đã Reveal trong Daylight được ẩn khỏi tay và đưa vào ô Revealed Cards cho tới Evening) *@
-                IReadOnlyList<Card> visibleHand = myState is DuchyState duchyHand
-                    ? duchyHand.Hand.Where(c => !duchyHand.RevealedCardIds.Contains(c.Id)).ToList()
-                    : myState.Hand;
+                @* Giữa cạnh dưới: các lá bài đang cầm xòe hình quạt (lá Chuột Chũi / Thằn Lằn đã Reveal trong Daylight được ẩn khỏi tay và đưa vào ô Revealed Cards cho tới Evening) *@
+                IReadOnlyList<Card> visibleHand = myState switch
+                {
+                    DuchyState duchyHand => duchyHand.Hand.Where(c => !duchyHand.RevealedCardIds.Contains(c.Id)).ToList(),
+                    LizardState lizardHand => lizardHand.Hand.Where(c => !lizardHand.RevealedCardIds.Contains(c.Id)).ToList(),
+                    _ => myState.Hand
+                };
                 <HandFan Cards="visibleHand"
                          State="myState"
                          ItemSupply="Engine.State.ItemSupply"
@@ -402,6 +406,19 @@
                                      OnSwayMinister="SwayMinisterFromModal"
                                      OnInspectCard="@(c => OpenCardInspector(c, Engine.State.Factions[FactionId.UndergroundDuchy], false, "Lá bài đã Reveal của Chuột Chũi"))"
                                      OnClose="() => _duchyPopup = DuchyPopupKind.None" />
+            }
+            else if (_showLizardRevealed)
+            {
+                var lizardRevealed = Engine.State.Lizard.Hand
+                    .Where(c => Engine.State.Lizard.RevealedCardIds.Contains(c.Id))
+                    .ToList();
+                <DuchyMinistersModal Engine="Engine"
+                                     ShowRevealedCardsView="true"
+                                     CustomRevealedCards="lizardRevealed"
+                                     CustomRevealedSubtitle="Những lá bài đã lộ (Reveal) để làm Nghi lễ (Build / Recruit / Sacrifice) trong lượt này — sẽ tự động trả lại về tay ở đầu Buổi tối (Evening) trước bước Craft."
+                                     CanControl="false"
+                                     OnInspectCard="@(c => OpenCardInspector(c, Engine.State.Factions[FactionId.LizardCult], false, "Lá bài đã Reveal của Thằn Lằn"))"
+                                     OnClose="() => _showLizardRevealed = false" />
             }
 
             @* Màn hình giao tranh Combat VS (hiện tự động khi có trận đánh đang diễn ra hoặc vừa kết thúc) *@
@@ -832,6 +849,7 @@
     private bool _lizardCrusadeMoveMode;
     private bool _choosingMayorCopy;
     private DuchyPopupKind _duchyPopup;
+    private bool _showLizardRevealed;
     private string? _duchySwayAutoOpenedKey;
     private int _seenPriceOfFailureCount;
     private int _dismissedCombatId;

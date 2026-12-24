@@ -503,13 +503,15 @@
                         <span class="lbs-count">@lizard.LostSouls.Count</span>
                     </div>
 
-                    <div class="lizard-box-slot"
-                         title="@($"Revealed Cards: {lizard.RevealedCardIds.Count} lá bài đang lộ trong lượt (sẽ thu hồi về tay ở Evening)")">
+                    <button type="button"
+                            class="lizard-box-slot clickable"
+                            title="@($"Revealed Cards: {lizard.RevealedCardIds.Count} lá bài đang lộ trong lượt (bấm để xem — sẽ thu hồi về tay ở đầu Evening trước bước Craft)")"
+                            @onclick="OnOpenLizardRevealed">
                         <span class="lbs-fb">👁</span>
                         <img class="lbs-bg-check" src="@FactionTheme.Lizard.RevealedEyeBg" alt="Revealed Cards"
                              onload="@FactionTheme.HideFallbackOnLoad" onerror="@FactionTheme.HideImgOnError" />
                         <span class="lbs-count">@lizard.RevealedCardIds.Count</span>
-                    </div>
+                    </button>
                 </div>
             </div>
         </div>
@@ -567,6 +569,7 @@
     [Parameter] public EventCallback OnOpenDuchyRevealed { get; set; }
     [Parameter] public EventCallback OnOpenDuchyMinisters { get; set; }
     [Parameter] public EventCallback<MinisterId> OnActivateDuchyMinister { get; set; }
+    [Parameter] public EventCallback OnOpenLizardRevealed { get; set; }
 
     private FactionId Faction => State.Id;
 }
