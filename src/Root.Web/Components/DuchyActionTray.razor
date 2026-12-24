@@ -71,6 +71,18 @@
         </div>
     }
 
+    @* 3. Nút mở nhanh bảng Thuyết phục Bộ trưởng khi đang ở bước Sway *@
+    @if (CanAdvance && Engine.CurrentPhase == TurnPhase.Daylight && Engine.State.CurrentSubStep == TurnSubStep.DuchySway)
+    {
+        <div class="duchy-subpanel">
+            <div class="csp-row">
+                <button class="btn tiny primary" @onclick="OnOpenSwayModal">
+                    👑 Mở bảng Thuyết phục Bộ trưởng (Sway)
+                </button>
+            </div>
+        </div>
+    }
+
     <div class="tray-stage">
         <PhaseSunBehind CurrentPhase="Engine.CurrentPhase" />
 
@@ -171,6 +183,7 @@
     [Parameter] public EventCallback<MinisterId> OnConfirmMayorCopy { get; set; }
     [Parameter] public EventCallback OnRecruit { get; set; }
     [Parameter] public EventCallback OnSelectBurrow { get; set; }
+    [Parameter] public EventCallback OnOpenSwayModal { get; set; }
     [Parameter] public EventCallback OnEndTurn { get; set; }
 
     private DuchyState Duchy => Engine.State.Duchy;
@@ -179,7 +192,8 @@
     private bool CanAct =>
         CanAdvance &&
         Engine.CurrentPhase == TurnPhase.Daylight &&
-        !Engine.State.IsInCraftWindow;
+        !Engine.State.IsInCraftWindow &&
+        (!Engine.State.ManualPhaseFlow || Engine.State.CurrentSubStep != TurnSubStep.DuchySway);
 
     private bool CanAdvance =>
         CanControl &&

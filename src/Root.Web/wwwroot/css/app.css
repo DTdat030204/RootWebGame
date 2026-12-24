@@ -5009,6 +5009,34 @@ html.has-banner-scroll-art .parchment-scroll-banner::after {
     transform: translate(-50%, -54%) scale(.95);
     transition: opacity .22s ease, transform .22s ease;
 }
+/* Lá bài Chuột Chũi vừa lộ bay xuống ô Revealed Cards ở góc trái dưới */
+.public-reveal-stage.is-duchy-reveal-fly.fade-out {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(.96);
+    transition: opacity .45s ease;
+}
+.public-reveal-stage.is-duchy-reveal-fly.fade-out .prs-card-holder {
+    transform: translate(-35vw, 31vh) scale(.14) rotate(-14deg);
+    opacity: 0;
+    transition: transform .48s cubic-bezier(.32, .04, .22, 1), opacity .44s ease-in;
+}
+.dmm-card.sway-eligible {
+    box-shadow: 0 0 0 2.5px #fff5cf, 0 8px 18px rgba(242, 193, 78, .35);
+}
+.dmm-card.sway-unavailable {
+    opacity: .62;
+    filter: saturate(.72);
+}
+.dmm-unavail-hint {
+    display: inline-block;
+    margin-top: 4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(34, 22, 14, .72);
+    color: #e2d3b8;
+    font-size: .72rem;
+    font-weight: 700;
+}
 @keyframes prsStageIn {
     from { opacity: 0; transform: translate(-50%, -44%) scale(.86); }
     to   { opacity: 1; transform: translate(-50%, -50%) scale(1); }

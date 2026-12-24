@@ -201,4 +201,58 @@ public class UndergroundDuchyTests
         Assert.Equal(2, engine.State.Duchy.VictoryPoints);
         Assert.Equal(2, engine.State.Duchy.ActionsRemaining); // Craft không tốn hành động Quốc hội
     }
+
+    [Fact]
+    public void RevealedBirdCard_IsDiscardedImmediately_WhileSuitCardReturnsAtEvening()
+    {
+        var map = TestMapFactory.Line(3);
+        map.Get(1).With(Duchy, 2); // Fox
+        map.Get(2).With(Duchy, 2); // Rabbit
+        var engine = TestMapFactory.DuchyEngine(map);
+        engine.State.Duchy.Hand.Clear();
+        engine.State.Duchy.Hand.AddRange(new[] { Bird1, Rabbit1 });
+
+        // Build bằng lá Bird1 → Bird1 bị bỏ ngay vào DiscardPile chứ không giữ ở RevealedCardIds
+        Assert.True(engine.TryApply(new BuildAction(Duchy, 1, BuildingType.Market, Bird1.Id)));
+        Assert.DoesNotContain(Bird1, engine.State.Duchy.Hand);
+        Assert.Contains(Bird1, engine.State.DiscardPile);
+
+        // Build bằng lá Rabbit1 → Rabbit1 nằm trong RevealedCardIds và được trả về tay ở Evening
+        Assert.True(engine.TryApply(new BuildAction(Duchy, 2, BuildingType.Citadel, Rabbit1.Id)));
+        Assert.Contains(Rabbit1.Id, engine.State.Duchy.RevealedCardIds);
+        Assert.Contains(Rabbit1, engine.State.Duchy.Hand);
+
+        Assert.True(engine.TryApply(new EndPhaseAction(Duchy)));
+        Assert.Empty(engine.State.Duchy.RevealedCardIds);
+        Assert.Contains(Rabbit1, engine.State.Duchy.Hand);
+    }
+
+    [Fact]
+    public void ManualPhaseFlow_DuchyDaylight_RunsActions_ThenMinisters_ThenSwayOrSkipsWhenInsufficientCards()
+    {
+        var map = TestMapFactory.Line(3);
+        map.Get(1).With(Duchy, 2); // Fox
+        var state = new GameState(map) { ManualPhaseFlow = true };
+        var engine = new GameEngine(state, Duchy, seed: 10, activeFactions: new[] { Duchy, Cat });
+        engine.State.Duchy.SwayedMinisters.Add(MinisterId.Marshal);
+        engine.State.Duchy.Hand.Clear();
+        engine.State.Duchy.Hand.Add(Fox1); // Chỉ có 1 lá → không đủ bài Sway bất kỳ Bộ trưởng nào (Squire cần 2 lá)
+
+        Assert.Equal(TurnPhase.Birdsong, engine.CurrentPhase);
+        Assert.True(engine.TryApply(new EndPhaseAction(Duchy)));
+        Assert.Equal(TurnPhase.Daylight, engine.CurrentPhase);
+        Assert.Equal(TurnSubStep.Main, engine.State.CurrentSubStep);
+
+        // Trong Main chưa được dùng kỹ năng Bộ trưởng
+        Assert.False(engine.TryApply(new UseMinisterAction(Duchy, MinisterId.Marshal)).Success);
+
+        // Kết thúc 2 hành động chính → chuyển sang DuchyMinisters (vì có Marshal sẵn sàng)
+        Assert.True(engine.TryApply(new EndPhaseAction(Duchy)));
+        Assert.Equal(TurnSubStep.DuchyMinisters, engine.State.CurrentSubStep);
+        Assert.True(engine.TryApply(new UseMinisterAction(Duchy, MinisterId.Marshal)));
+
+        // Kết thúc DuchyMinisters khi chỉ có 1 lá (không đủ bài Sway) → tự động bỏ qua DuchySway sang CraftWindow
+        Assert.True(engine.TryApply(new EndPhaseAction(Duchy)));
+        Assert.Equal(TurnSubStep.CraftWindow, engine.State.CurrentSubStep);
+    }
 }

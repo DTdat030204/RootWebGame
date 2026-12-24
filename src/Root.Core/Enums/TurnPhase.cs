@@ -11,7 +11,9 @@ public enum TurnSubStep
     Main = 0,
     CraftWindow = 1,
     CorvidFlip = 2,
-    CorvidRecruit = 3
+    CorvidRecruit = 3,
+    DuchyMinisters = 4,
+    DuchySway = 5
 }
 
 /// <summary>

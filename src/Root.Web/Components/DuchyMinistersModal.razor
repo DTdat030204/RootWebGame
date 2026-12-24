@@ -61,11 +61,12 @@
                 {
                     var minister = m;
                     bool isSwayed = Duchy.SwayedMinisters.Contains(minister.Id);
-                    bool readyToSway = CanSwayNow && !isSwayed &&
-                                       Duchy.CrownsRemaining[minister.Rank] > 0 &&
-                                       _selectedSwayCardIds.Count == minister.RequiredCards;
+                    bool canAffordSway = CanSwayNow && !isSwayed &&
+                                         Duchy.CrownsRemaining[minister.Rank] > 0 &&
+                                         EligibleHandCards.Count >= minister.RequiredCards;
+                    bool readyToSway = canAffordSway && _selectedSwayCardIds.Count == minister.RequiredCards;
 
-                    <div class="dmm-card @(isSwayed ? "swayed" : "") @(readyToSway ? "sway-ready" : "")"
+                    <div class="dmm-card @(isSwayed ? "swayed" : "") @(canAffordSway ? "sway-eligible" : "") @(readyToSway ? "sway-ready" : "") @(CanSwayNow && !isSwayed && !canAffordSway ? "sway-unavailable" : "")"
                          @onclick="() => TryClickSwayCard(minister, isSwayed, readyToSway)">
                         <div class="dmm-card-top">
                             <div class="dmm-ribbon">
@@ -96,6 +97,17 @@
                                         @onclick="() => ConfirmSway(minister.Id)">
                                     👑 Bổ nhiệm (+@minister.CrownVictoryPoints VP)
                                 </button>
+                            }
+                            else if (CanSwayNow && !isSwayed)
+                            {
+                                if (Duchy.CrownsRemaining[minister.Rank] <= 0)
+                                {
+                                    <span class="dmm-unavail-hint">Hết vương miện bậc @minister.Rank</span>
+                                }
+                                else if (EligibleHandCards.Count < minister.RequiredCards)
+                                {
+                                    <span class="dmm-unavail-hint">Cần @minister.RequiredCards lá hợp lệ</span>
+                                }
                             }
                         </div>
                     </div>
@@ -162,6 +174,7 @@
     [Parameter] public EventCallback OnClose { get; set; }
 
     private int _pageIndex;
+    private bool _autoPickedSwayPage;
     private readonly HashSet<int> _selectedSwayCardIds = new();
 
     private DuchyState Duchy => Engine.State.Duchy;
@@ -175,8 +188,35 @@
         Engine.MatchPhase == MatchPhase.InProgress &&
         Engine.CurrentTurn == FactionId.UndergroundDuchy &&
         Engine.CurrentPhase == TurnPhase.Daylight &&
+        (!Engine.State.ManualPhaseFlow || Engine.State.CurrentSubStep == TurnSubStep.DuchySway) &&
         !Duchy.SwayedThisTurn &&
         !Engine.State.IsGameOver;
+
+    protected override void OnParametersSet()
+    {
+        var eligibleIds = EligibleHandCards.Select(c => c.Id).ToHashSet();
+        _selectedSwayCardIds.RemoveWhere(id => !eligibleIds.Contains(id));
+
+        if (!ShowRevealedCardsView && CanSwayNow && !_autoPickedSwayPage)
+        {
+            _autoPickedSwayPage = true;
+            for (int i = Ranks.Length - 1; i >= 0; i--)
+            {
+                var r = Ranks[i];
+                if (Duchy.CrownsRemaining[r] > 0 &&
+                    eligibleIds.Count >= (int)r &&
+                    MinisterCatalog.All.Values.Any(m => m.Rank == r && !Duchy.SwayedMinisters.Contains(m.Id)))
+                {
+                    _pageIndex = i;
+                    break;
+                }
+            }
+        }
+        else if (!CanSwayNow)
+        {
+            _autoPickedSwayPage = false;
+        }
+    }
 
     private IReadOnlyList<Card> RevealedCards =>
         Duchy.Hand.Where(c => Duchy.RevealedCardIds.Contains(c.Id)).ToList();

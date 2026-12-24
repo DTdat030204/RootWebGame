@@ -90,8 +90,11 @@
                                 OnOpenDuchyMinisters="() => _duchyPopup = DuchyPopupKind.Ministers"
                                 OnActivateDuchyMinister="ActivateDuchyMinisterFromRack" />
 
-                @* Giữa cạnh dưới: các lá bài đang cầm xòe hình quạt *@
-                <HandFan Cards="myState.Hand"
+                @* Giữa cạnh dưới: các lá bài đang cầm xòe hình quạt (lá Chuột Chũi đã Reveal trong Daylight được ẩn khỏi tay và đưa vào ô Revealed Cards cho tới Evening) *@
+                IReadOnlyList<Card> visibleHand = myState is DuchyState duchyHand
+                    ? duchyHand.Hand.Where(c => !duchyHand.RevealedCardIds.Contains(c.Id)).ToList()
+                    : myState.Hand;
+                <HandFan Cards="visibleHand"
                          State="myState"
                          ItemSupply="Engine.State.ItemSupply"
                          Phase="Engine.CurrentPhase"
@@ -168,6 +171,7 @@
                                      OnConfirmMayorCopy="ConfirmMayorCopyFromTray"
                                      OnRecruit="InstantRecruit"
                                      OnSelectBurrow="SelectBurrowFromHudAsync"
+                                     OnOpenSwayModal="() => _duchyPopup = DuchyPopupKind.Ministers"
                                      OnEndTurn="EndPhase" />
                 }
                 else if (my == FactionId.CorvidConspiracy)
@@ -828,6 +832,7 @@
     private bool _lizardCrusadeMoveMode;
     private bool _choosingMayorCopy;
     private DuchyPopupKind _duchyPopup;
+    private string? _duchySwayAutoOpenedKey;
     private int _seenPriceOfFailureCount;
     private int _dismissedCombatId;
     private int _lastFeedbackPopupSeq;
@@ -2697,8 +2702,18 @@
             case FactionId.UndergroundDuchy when Engine.CurrentPhase == TurnPhase.Daylight:
                 var d = Engine.State.Duchy;
                 int dRem = d.ActionsRemaining + d.FreeMoves + d.FreeBattles + d.FreeBuilds;
-                if (dRem > 0)
-                    return $"Chuột Chũi vẫn còn {dRem} lượt hành động Quốc hội / miễn phí chưa sử dụng.";
+                if (Engine.State.CurrentSubStep == TurnSubStep.Main && dRem > 0)
+                    return $"Chuột Chũi vẫn còn {dRem} lượt hành động Quốc hội chưa sử dụng.";
+                if (Engine.State.CurrentSubStep == TurnSubStep.DuchyMinisters)
+                {
+                    if (dRem > 0)
+                        return $"Chuột Chũi vẫn còn {dRem} lượt hành động miễn phí / bổ sung từ Bộ trưởng chưa dùng.";
+                    if (UndergroundDuchyLogic.HasAnyReadyMinisterNow(Engine))
+                        return "Chuột Chũi vẫn còn Bộ trưởng có thể kích hoạt kỹ năng (khung sáng trắng ở góc trái dưới).";
+                }
+                if (Engine.State.CurrentSubStep == TurnSubStep.DuchySway &&
+                    UndergroundDuchyLogic.CanSwayAnyMinisterNow(Engine))
+                    return "Chuột Chũi vẫn có thể Thuyết phục (Sway) 1 Bộ trưởng trong lượt này.";
                 break;
 
             case FactionId.LordOfTheHundreds:
@@ -2881,6 +2896,25 @@
                 _ = Audio.PlayBgmAsync("lobby");
             }
             SyncDefaultsForTurn();
+        }
+        if (Engine.MatchPhase == MatchPhase.InProgress &&
+            Engine.CurrentTurn == FactionId.UndergroundDuchy &&
+            Engine.CurrentPhase == TurnPhase.Daylight &&
+            Engine.State.CurrentSubStep == TurnSubStep.DuchySway &&
+            Session.CanLocalPlayerControl(FactionId.UndergroundDuchy))
+        {
+            string swayKey = $"{Engine.State.RoundNumber}:{Engine.CurrentTurn}";
+            if (_duchySwayAutoOpenedKey != swayKey)
+            {
+                _duchySwayAutoOpenedKey = swayKey;
+                _mode = InteractionMode.None;
+                _selected = null;
+                _duchyPopup = DuchyPopupKind.Ministers;
+            }
+        }
+        else
+        {
+            _duchySwayAutoOpenedKey = null;
         }
         ProcessFeedbackNotifications();
         ScheduleEveningAutoAdvanceIfReady();
@@ -3389,6 +3423,13 @@
                     DecreeColumn.Build => $"Chọn bãi bạn kiểm soát chưa có tổ (khớp {suitsLabel}) để xây Roost.",
                     _ => $"Decree: {Engine.State.Eyrie.CursorColumn} ({suitsLabel})"
                 };
+            }
+            if (Engine.CurrentTurn == FactionId.UndergroundDuchy && Engine.CurrentPhase == TurnPhase.Daylight && _mode == InteractionMode.None)
+            {
+                if (Engine.State.CurrentSubStep == TurnSubStep.DuchyMinisters)
+                    return "🐾 Kỹ năng Bộ trưởng: Bấm vào Bộ trưởng đang sáng viền trắng ở góc trái dưới để kích hoạt (hoặc dùng hành động thưởng), rồi bấm ▶ sang bước Thuyết phục Bộ trưởng.";
+                if (Engine.State.CurrentSubStep == TurnSubStep.DuchySway)
+                    return "👑 Thuyết phục Bộ trưởng (Sway): Chọn lá bài khớp bãi có quân Chuột Chũi để bổ nhiệm Bộ trưởng (lá Chim sẽ bị bỏ luôn), hoặc bấm ▶ sang Craft.";
             }
             if (Engine.CurrentTurn == FactionId.LordOfTheHundreds && Engine.CurrentPhase == TurnPhase.Birdsong)
             {

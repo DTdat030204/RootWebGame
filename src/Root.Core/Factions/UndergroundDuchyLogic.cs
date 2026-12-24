@@ -145,15 +145,33 @@ public sealed class UndergroundDuchyLogic : IFactionLogic
         if (cardToReveal is null)
             return ActionResult.Fail($"Cần lộ 1 lá bài khớp chất {target.Suit} chưa lộ trong lượt để xây.");
 
-        duchy.RevealedCardIds.Add(cardToReveal.Id);
+        bool isBirdCard = cardToReveal.Suit == Suit.Bird;
+        if (isBirdCard)
+        {
+            duchy.Hand.Remove(cardToReveal);
+            engine.State.DiscardCard(cardToReveal);
+        }
+        else
+        {
+            duchy.RevealedCardIds.Add(cardToReveal.Id);
+        }
+
         target.Buildings.Add(new Building(Id, b.Building));
         duchy.BuildingsPlaced[b.Building]++;
 
         if (duchy.FreeBuilds > 0) duchy.FreeBuilds--;
         else duchy.ActionsRemaining--;
 
-        engine.AddLog($"Chuột Chũi: lộ {cardToReveal.Name} xây {b.Building} tại bãi {b.ClearingId}.");
-        engine.PublishEvent(new PublicRevealEvent(engine.State.AnnouncePublicCard(Id, cardToReveal, PublicRevealKind.CardRevealed, $"Lộ bài xây {b.Building} tại bãi #{b.ClearingId}")));
+        if (isBirdCard)
+        {
+            engine.AddLog($"Chuột Chũi: lộ lá Chim {cardToReveal.Name} xây {b.Building} tại bãi #{b.ClearingId} — lá Chim bị bỏ vào chồng bài bỏ!");
+            engine.PublishEvent(new PublicRevealEvent(engine.State.AnnouncePublicCard(Id, cardToReveal, PublicRevealKind.CardPlayed, $"Lộ lá Chim xây {b.Building} (bỏ bài)")));
+        }
+        else
+        {
+            engine.AddLog($"Chuột Chũi: lộ {cardToReveal.Name} xây {b.Building} tại bãi {b.ClearingId}.");
+            engine.PublishEvent(new PublicRevealEvent(engine.State.AnnouncePublicCard(Id, cardToReveal, PublicRevealKind.CardRevealed, $"Lộ bài xây {b.Building} tại bãi #{b.ClearingId}")));
+        }
         return ActionResult.Ok();
     }
 
@@ -232,13 +250,31 @@ public sealed class UndergroundDuchyLogic : IFactionLogic
                 return ActionResult.Fail($"Không có bãi trống chất {card.Suit} nào có quân/công trình của Chuột Chũi cho lá {card.Name}.");
         }
 
-        foreach (var card in cards) duchy.RevealedCardIds.Add(card.Id);
+        var discardedBirds = new List<Card>();
+        foreach (var card in cards)
+        {
+            if (card.Suit == Suit.Bird)
+            {
+                duchy.Hand.Remove(card);
+                engine.State.DiscardCard(card);
+                discardedBirds.Add(card);
+            }
+            else
+            {
+                duchy.RevealedCardIds.Add(card.Id);
+            }
+        }
         duchy.SwayedMinisters.Add(s.Minister);
         duchy.CrownsRemaining[info.Rank]--;
         engine.AwardVictoryPoints(Id, info.CrownVictoryPoints, $"Sway {info.Name} ({info.Rank})");
         duchy.SwayedThisTurn = true;
 
         engine.AddLog($"Chuột Chũi: Sway {info.Name} ({info.Rank}) ⇒ +{info.CrownVictoryPoints} VP.");
+        if (discardedBirds.Count > 0)
+        {
+            string birdNames = string.Join(", ", discardedBirds.Select(c => c.Name));
+            engine.AddLog($"Chuột Chũi: lá Chim ({birdNames}) bị lộ khi Sway đã bị bỏ vào chồng bài bỏ!");
+        }
         engine.PublishEvent(new PublicRevealEvent(engine.State.AnnouncePublicMinister(Id, s.Minister, $"Bổ nhiệm Bộ trưởng {info.Name} (+{info.CrownVictoryPoints} VP)")));
         engine.PublishEvent(new MinisterSwayedEvent(s.Minister, info.Rank, info.CrownVictoryPoints));
         return ActionResult.Ok();
@@ -418,6 +454,29 @@ public sealed class UndergroundDuchyLogic : IFactionLogic
     public static bool CanCardMatchDuchyPresence(GameEngine engine, Card card) =>
         engine.Board.Clearings.Any(c => c.HasAnyPiece(FactionId.UndergroundDuchy) && card.Matches(c.Suit));
 
+    public static bool HasAnyReadyMinisterNow(GameEngine engine)
+    {
+        var duchy = engine.State.Duchy;
+        return duchy.SwayedMinisters.Any(m =>
+            !duchy.ExhaustedMinisters.Contains(m) &&
+            CanExecuteMinisterEffect(duchy, m));
+    }
+
+    public static bool CanSwayAnyMinisterNow(GameEngine engine)
+    {
+        var duchy = engine.State.Duchy;
+        if (duchy.SwayedThisTurn) return false;
+        int eligibleCount = duchy.Hand.Count(c =>
+            !duchy.RevealedCardIds.Contains(c.Id) &&
+            CanCardMatchDuchyPresence(engine, c));
+        if (eligibleCount == 0) return false;
+
+        return MinisterCatalog.All.Values.Any(m =>
+            !duchy.SwayedMinisters.Contains(m.Id) &&
+            duchy.CrownsRemaining[m.Rank] > 0 &&
+            eligibleCount >= m.RequiredCards);
+    }
+
     /// <summary>Kiểm tra một Bộ trưởng đã Sway có đang đủ điều kiện kích hoạt ngay trong pha Daylight hiện tại không (để bật viền trắng sáng như Hình 9).</summary>
     public static bool CanActivateMinisterNow(GameEngine engine, MinisterId minister)
     {
@@ -428,6 +487,9 @@ public sealed class UndergroundDuchyLogic : IFactionLogic
         {
             return false;
         }
+
+        if (engine.State.ManualPhaseFlow && engine.State.CurrentSubStep != TurnSubStep.DuchyMinisters)
+            return false;
 
         var duchy = engine.State.Duchy;
         if (!duchy.SwayedMinisters.Contains(minister) || duchy.ExhaustedMinisters.Contains(minister))
