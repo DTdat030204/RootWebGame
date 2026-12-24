@@ -598,17 +598,6 @@ export function updateState(snapshot, forceRebuild = false) {
         setBoardPhase(snapshot.phase);
     }
 
-    const burrow = ctx.clearings.get(0);
-    const tunnelSig = snapshot.clearings
-        .filter(cs => cs.tunnel && cs.id !== 0)
-        .map(cs => cs.id)
-        .join(',');
-    const rebuildTunnels = forceRebuild || tunnelSig !== ctx.lastTunnelSig;
-    if (rebuildTunnels) {
-        ctx.lastTunnelSig = tunnelSig;
-        clearGroup(ctx.tunnelLinks);
-    }
-
     let anyClearingRebuilt = false;
     const activeMoves = ctx.moveAnimations || [];
 
@@ -650,10 +639,6 @@ export function updateState(snapshot, forceRebuild = false) {
         }
         if (c.rulerBadge) {
             c.rulerBadge.visible = false;
-        }
-
-        if (rebuildTunnels && cs.tunnel && burrow && !c.isBurrow) {
-            drawTunnelArc(burrow.pos, c.pos);
         }
     }
 
@@ -1108,13 +1093,9 @@ function buildBoard(map) {
         let rim = null;
 
         if (c.isBurrow) {
-            // Hang ngầm The Burrow nằm riêng bên rìa Tây: gò đất hang ngầm không còn viền Torus cứng
-            disc = new THREE.Mesh(
-                new THREE.CylinderGeometry(radius * 0.94, radius * 1.14, 0.24, 40),
-                new THREE.MeshStandardMaterial({ color: 0x3b2819, roughness: 0.95 }));
-            disc.position.copy(pos).setY(0.08);
-            disc.receiveShadow = true;
-            disc.userData.clearingId = c.id;
+            // Hang ngầm The Burrow (Hình mẫu): Hố đất trũng viền đất đá gồ ghề + 3 cửa hầm sáng đèn ấm ở vách trong
+            disc = makeBurrowPitMesh(radius, c.id);
+            disc.position.copy(pos).setY(0.0);
             scene.add(disc);
         } else {
             // Bãi đất tự nhiên hòa trực tiếp xuống thảm cỏ & đường mòn (xóa bỏ hoàn toàn khối trụ nổi, viền màu Torus & vòng nét đứt)
@@ -2521,6 +2502,83 @@ function drawTunnelArc(fromPos, toPos) {
     ctx.tunnelLinks.add(line);
 }
 
+function makeBurrowPitMesh(radius, clearingId) {
+    const g = new THREE.Group();
+    const rimMat = new THREE.MeshStandardMaterial({ color: 0x856354, roughness: 0.95, flatShading: true });
+    const rimDarkMat = new THREE.MeshStandardMaterial({ color: 0x62463a, roughness: 0.96, flatShading: true });
+    const floorMat = new THREE.MeshStandardMaterial({ color: 0x7d4c2b, roughness: 0.94, flatShading: true });
+    const timberMat = new THREE.MeshStandardMaterial({ color: 0x4b2b14, roughness: 0.9, flatShading: true });
+    const glowMat = new THREE.MeshStandardMaterial({
+        color: 0xffe4a0,
+        emissive: 0xffb74d,
+        emissiveIntensity: 0.85,
+        roughness: 0.4
+    });
+
+    // Sàn đất phẳng bên trong lòng hố (click được vào toàn bộ vùng Burrow)
+    const floor = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.82, radius * 0.82, 0.08, 18), floorMat);
+    floor.position.y = 0.04;
+    floor.receiveShadow = true;
+    floor.userData.clearingId = clearingId;
+    g.add(floor);
+
+    // Thành đất đá gồ ghề bao quanh miệng hố
+    const wallCount = 12;
+    const wallR = radius * 0.92;
+    for (let i = 0; i < wallCount; i++) {
+        const ang = (i / wallCount) * Math.PI * 2;
+        const seg = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.46, 0.58, 0.36 + (i % 3) * 0.05, 6),
+            i % 2 === 0 ? rimMat : rimDarkMat);
+        seg.scale.set(1.18, 1.0, 0.92);
+        seg.position.set(Math.cos(ang) * wallR, 0.16, Math.sin(ang) * wallR);
+        seg.rotation.y = -ang;
+        seg.castShadow = seg.receiveShadow = true;
+        seg.userData.clearingId = clearingId;
+        g.add(seg);
+    }
+
+    // Các cục đất đá nhỏ rải quanh gờ miệng hố
+    for (let i = 0; i < 8; i++) {
+        const ang = (i / 8) * Math.PI * 2 + 0.3;
+        const cr = radius * (1.04 + (i % 2) * 0.08);
+        const clod = new THREE.Mesh(new THREE.DodecahedronGeometry(0.18 + (i % 3) * 0.04, 0), rimDarkMat);
+        clod.position.set(Math.cos(ang) * cr, 0.14, Math.sin(ang) * cr);
+        clod.castShadow = clod.receiveShadow = true;
+        g.add(clod);
+    }
+
+    // 3 cửa hầm sáng ánh đèn vàng ấm bên trong vách phía trên của hố Burrow
+    const tunnelAngles = [-Math.PI * 0.80, -Math.PI * 0.50, -Math.PI * 0.20];
+    for (const ang of tunnelAngles) {
+        const portal = new THREE.Group();
+        const dist = radius * 0.74;
+        portal.position.set(Math.cos(ang) * dist, 0.06, Math.sin(ang) * dist);
+        portal.rotation.y = Math.atan2(-Math.cos(ang), -Math.sin(ang));
+
+        const glow = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.28, 0.12), glowMat);
+        glow.position.set(0, 0.14, -0.02);
+        portal.add(glow);
+
+        for (const s of [-1, 1]) {
+            const post = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.32, 0.10), timberMat);
+            post.position.set(s * 0.18, 0.16, 0.04);
+            post.rotation.z = s * 0.08;
+            post.castShadow = true;
+            portal.add(post);
+        }
+        const lintel = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.08, 0.12), timberMat);
+        lintel.position.set(0, 0.32, 0.04);
+        lintel.castShadow = true;
+        portal.add(lintel);
+
+        g.add(portal);
+    }
+
+    g.userData.clearingId = clearingId;
+    return g;
+}
+
 function slotOffset(i, total) {
     if (total <= 1) return new THREE.Vector3(-1.80, 0, -0.22);
     if (total === 2) {
@@ -2556,7 +2614,7 @@ function distToSegment(p, a, b) {
 // ----------------------------------------------------------------------------- quân cờ, công trình & token 6 phe
 
 function placePieces(c, cs) {
-    const baseY = c.isBurrow ? 0.20 : 0.02;
+    const baseY = c.isBurrow ? 0.08 : 0.02;
 
     if (c.isBurrow) {
         addWarriors(c, cs.duchy, 'UndergroundDuchy', 0, 0, baseY);
