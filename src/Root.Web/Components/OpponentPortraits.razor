@@ -9,8 +9,8 @@
         bool isTurn = Engine.MatchPhase != MatchPhase.Lobby && Engine.CurrentTurn == f;
 
         <div class="opp-row">
-            <button class="opp-card faction-@f @(isTurn ? "turn" : "")"
-                    title="Bấm để xem bảng phe @TopBanner.FactionName(f) (@SeatLabel(f))"
+            <button class="opp-card compact faction-@f @(isTurn ? "turn" : "")"
+                    title="Bấm để xem bảng phe @TopBanner.FactionName(f) (@SeatLabel(f)) — @fs.VictoryPoints VP"
                     @onclick="() => OnOpenBoard.InvokeAsync(faction)">
                 <div class="opp-portrait">
                     <img @key="@($"{f}:{(fs is EyrieState eyOpp ? eyOpp.ActiveLeader.ToString() : fs is HundredsState ratOpp ? ratOpp.DisplayMood.ToString() : "")}")"
@@ -22,124 +22,6 @@
                     @if (isTurn)
                     {
                         <span class="turn-sun" title="Đang tới lượt đi">☀</span>
-                    }
-                </div>
-
-                <div class="opp-info">
-                    <div class="opp-stats">
-                        <span class="opp-stat-chip" title="Số thẻ bài trên tay">
-                            <span class="cm-icon mini">
-                                <span class="cm-fb">🃏</span>
-                                <img src="@FactionTheme.Common.IconCards" alt=""
-                                     onload="@FactionTheme.HideFallbackOnLoad"
-                                     onerror="@FactionTheme.HideImgOnError" />
-                            </span>
-                            @fs.Hand.Count
-                        </span>
-                        <span class="opp-stat-chip" title="Quân trong kho dự bị">
-                            <span class="cm-icon mini">
-                                <span class="cm-fb">@FactionTheme.WarriorFallbackEmoji(f)</span>
-                                <img src="@FactionTheme.WarriorIconUrl(f)" alt=""
-                                     onload="@FactionTheme.HideFallbackOnLoad"
-                                     onerror="@FactionTheme.HideImgOnError" />
-                            </span>
-                            @fs.WarriorSupply
-                        </span>
-                        @switch (fs)
-                        {
-                            case MarquiseState:
-                                int wood = Engine.Board.Clearings.Sum(c => c.CountTokens(FactionId.MarquiseCat, TokenType.Wood));
-                                <span class="opp-stat-chip" title="Gỗ trên bàn">
-                                    <span class="cm-icon mini">
-                                        <span class="cm-fb">🪵</span>
-                                        <img src="@FactionTheme.Cat.IconWood" alt=""
-                                             onload="@FactionTheme.HideFallbackOnLoad"
-                                             onerror="@FactionTheme.HideImgOnError" />
-                                    </span>
-                                    @wood
-                                </span>
-                                break;
-                            case EyrieState eyrie:
-                                <span class="opp-stat-chip" title="Tổ Roost trên bàn">
-                                    <span class="cm-icon mini">
-                                        <span class="cm-fb">🪺</span>
-                                        <img src="@FactionTheme.Bird.RoostArt" alt=""
-                                             onload="@FactionTheme.HideFallbackOnLoad"
-                                             onerror="@FactionTheme.HideImgOnError" />
-                                    </span>
-                                    @eyrie.RoostsPlaced
-                                </span>
-                                break;
-                            case DuchyState duchy:
-                                <span class="opp-stat-chip" title="Bộ trưởng đã Sway">
-                                    <span class="cm-icon mini">
-                                        <span class="cm-fb">👑</span>
-                                        <img src="@FactionTheme.Duchy.CrownIcon" alt=""
-                                             onload="@FactionTheme.HideFallbackOnLoad"
-                                             onerror="@FactionTheme.HideImgOnError" />
-                                    </span>
-                                    @duchy.SwayedMinisters.Count
-                                </span>
-                                <span class="opp-stat-chip" title="Quân trong Burrow">
-                                    <span class="cm-icon mini">
-                                        <span class="cm-fb">🕳</span>
-                                        <img src="@FactionTheme.Duchy.IconBurrow" alt=""
-                                             onload="@FactionTheme.HideFallbackOnLoad"
-                                             onerror="@FactionTheme.HideImgOnError" />
-                                    </span>
-                                    @Engine.Board.Burrow.Warriors[FactionId.UndergroundDuchy]
-                                </span>
-                                break;
-                            case HundredsState hs:
-                                <span class="opp-stat-chip" title="Command / Prowess (The Hoard)">
-                                    <span class="cm-icon mini">
-                                        <span class="cm-fb">🚩</span>
-                                        <img src="@FactionTheme.Hundreds.IconCommand" alt=""
-                                             onload="@FactionTheme.HideFallbackOnLoad"
-                                             onerror="@FactionTheme.HideImgOnError" />
-                                    </span>
-                                    @hs.Command
-                                </span>
-                                <span class="opp-stat-chip" title="Prowess & Mood hiện tại: @(hs.ActiveMood?.ToString() ?? "Chưa chọn")">
-                                    <span class="cm-icon mini">
-                                        <span class="cm-fb">💍</span>
-                                        <img src="@FactionTheme.Hundreds.IconProwess" alt=""
-                                             onload="@FactionTheme.HideFallbackOnLoad"
-                                             onerror="@FactionTheme.HideImgOnError" />
-                                    </span>
-                                    @hs.Prowess
-                                </span>
-                                break;
-                            case CorvidState corvid:
-                                <span title="Plot còn trong kho">🎭@corvid.PlotSupply.Values.Sum()</span>
-                                break;
-                            case LizardState lz:
-                                <span class="opp-stat-chip" title="Chất Outcast hiện tại">
-                                    <SuitBadge Suit="lz.OutcastSuit" Size="xs" />@(lz.IsHatedOutcast ? "🔥" : "")
-                                </span>
-                                <span title="Tín đồ Acolytes">🙏@lz.Acolytes</span>
-                                break;
-                        }
-                    </div>
-
-                    @if (fs is EyrieState e)
-                    {
-                        <div class="mini-decree" title="Bảng Sắc lệnh (Recruit / Move / Battle / Build)">
-                            @foreach (var col in Enum.GetValues<DecreeColumn>())
-                            {
-                                <div class="md-col">
-                                    <span class="md-title">@DecreeShort(col)</span>
-                                    <div class="md-dots">
-                                        @for (int i = 0; i < e.Decree[col].Count; i++)
-                                        {
-                                            var d = e.Decree[col][i];
-                                            bool done = isTurn && EyrieDynastyLogic.IsCardResolved(e, Engine.CurrentPhase, col, i);
-                                            <SuitBadge Suit="d.Card.Suit" Size="xs" BirdStyle="true" CrossedOut="done" />
-                                        }
-                                    </div>
-                                </div>
-                            }
-                        </div>
                     }
                 </div>
             </button>
