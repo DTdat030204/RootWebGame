@@ -3252,24 +3252,31 @@ function makeDuchyTunnel() {
     const g = new THREE.Group();
     const moundMat = new THREE.MeshStandardMaterial({ color: 0x9b7a68, roughness: 0.94, flatShading: true });
     const dirtDarkMat = new THREE.MeshStandardMaterial({ color: 0x6b4c3d, roughness: 0.96, flatShading: true });
-    const caveMat = new THREE.MeshBasicMaterial({ color: 0x0b0706 });
+    const caveMat = new THREE.MeshBasicMaterial({ color: 0x070505 });
     const timberMat = new THREE.MeshStandardMaterial({ color: 0x734520, roughness: 0.88, flatShading: true });
     const braceMat = new THREE.MeshStandardMaterial({ color: 0x543115, roughness: 0.9, flatShading: true });
 
-    // Gò đất đá tròn tự nhiên lùi nhẹ về phía sau để lộ cung tròn màu Chuột Chũi phía trước
-    const mainMound = new THREE.Mesh(new THREE.DodecahedronGeometry(0.32, 0), moundMat);
-    mainMound.scale.set(1.18, 0.72, 1.06);
-    mainMound.position.set(0, 0.14, -0.05);
-    mainMound.castShadow = mainMound.receiveShadow = true;
-    g.add(mainMound);
+    // Gò đất hình móng ngựa bao quanh phía sau và hai bên, chừa rỗng hoàn toàn mặt trước để lộ hố hang sâu
+    const backMound = new THREE.Mesh(new THREE.DodecahedronGeometry(0.28, 0), moundMat);
+    backMound.scale.set(1.25, 0.88, 0.68);
+    backMound.position.set(0, 0.16, -0.15);
+    backMound.castShadow = backMound.receiveShadow = true;
+    g.add(backMound);
+
+    for (const s of [-1, 1]) {
+        const sideWall = new THREE.Mesh(new THREE.DodecahedronGeometry(0.18, 0), moundMat);
+        sideWall.scale.set(0.78, 0.92, 1.15);
+        sideWall.position.set(s * 0.23, 0.13, 0.02);
+        sideWall.castShadow = sideWall.receiveShadow = true;
+        g.add(sideWall);
+    }
 
     const clods = [
-        [-0.27, 0.08, -0.02, 0.09],
-        [ 0.27, 0.08, -0.03, 0.09],
-        [-0.21, 0.07,  0.14, 0.08],
-        [ 0.22, 0.07,  0.14, 0.08],
-        [-0.08, 0.27, -0.08, 0.09],
-        [ 0.12, 0.24, -0.14, 0.08]
+        [-0.28, 0.07,  0.10, 0.08],
+        [ 0.28, 0.07,  0.10, 0.08],
+        [-0.19, 0.26, -0.14, 0.08],
+        [ 0.19, 0.25, -0.14, 0.08],
+        [ 0.00, 0.30, -0.18, 0.09]
     ];
     for (const [cx, cy, cz, cr] of clods) {
         const clod = new THREE.Mesh(new THREE.DodecahedronGeometry(cr, 0), dirtDarkMat);
@@ -3278,32 +3285,36 @@ function makeDuchyTunnel() {
         g.add(clod);
     }
 
-    // Lòng hang tối sâu hút khoét vào mặt trước gò đất
-    const caveFloor = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.22, 0.03, 12), caveMat);
-    caveFloor.position.set(0, 0.018, 0.08);
-    const caveArch = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.20, 0.24, 10), caveMat);
-    caveArch.rotation.x = Math.PI / 2;
-    caveArch.position.set(0, 0.11, 0.06);
-    g.add(caveFloor, caveArch);
+    // Hố hang tối sâu thẳm nhìn rõ từ góc camera trên cao, thông thẳng vào lòng đất dưới vòm gỗ
+    const pitFloor = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.17, 0.03, 14), caveMat);
+    pitFloor.scale.set(1.02, 1.0, 1.12);
+    pitFloor.position.set(0, 0.022, 0.07);
+    const pitBack = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.24, 0.14), caveMat);
+    pitBack.position.set(0, 0.12, -0.01);
+    const pitRoof = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.05, 0.20), moundMat);
+    pitRoof.position.set(0, 0.26, -0.04);
+    pitRoof.rotation.x = 0.24;
+    pitRoof.castShadow = true;
+    g.add(pitFloor, pitBack, pitRoof);
 
-    // Khung cửa hầm gỗ (2 cột đứng hơi chụm + xà ngang trên + 2 thanh chống góc)
+    // Khung cửa hầm thợ mỏ bằng gỗ (2 cột đứng hơi chụm + xà ngang trên + 2 thanh chống góc)
     const portal = new THREE.Group();
-    portal.position.set(0, 0, 0.19);
+    portal.position.set(0, 0, 0.18);
 
     for (const s of [-1, 1]) {
-        const post = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.27, 0.055), timberMat);
-        post.position.set(s * 0.18, 0.135, 0);
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.26, 0.052), timberMat);
+        post.position.set(s * 0.175, 0.13, 0);
         post.rotation.z = s * 0.08;
         post.castShadow = true;
 
-        const brace = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.11, 0.04), braceMat);
-        brace.position.set(s * 0.13, 0.21, 0);
+        const brace = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.11, 0.038), braceMat);
+        brace.position.set(s * 0.125, 0.205, 0);
         brace.rotation.z = s * -0.78;
         portal.add(post, brace);
     }
 
-    const lintel = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.055, 0.065), timberMat);
-    lintel.position.set(0, 0.265, 0);
+    const lintel = new THREE.Mesh(new THREE.BoxGeometry(0.41, 0.052, 0.062), timberMat);
+    lintel.position.set(0, 0.26, 0);
     lintel.castShadow = true;
     portal.add(lintel);
 
