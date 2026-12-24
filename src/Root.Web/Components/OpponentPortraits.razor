@@ -176,6 +176,24 @@
                     }
                 </button>
             }
+
+            @* Nút con mắt bên phải khung đối thủ Thằn Lằn để các phe khác bấm xem các lá bài Thằn Lằn đang lộ trong lượt *@
+            @if (f == FactionId.LizardCult && fs is LizardState oppLizard)
+            {
+                <button type="button"
+                        class="opp-side-action"
+                        title="Xem các lá bài đã bị lộ (Revealed Cards) của Thằn Lằn (@oppLizard.RevealedCardIds.Count lá)"
+                        @onclick="OnOpenLizardRevealed">
+                    <span>👁</span>
+                    <img src="@FactionTheme.Lizard.RevealedEyeBg" alt="Revealed Cards"
+                         onload="@FactionTheme.HideFallbackOnLoad"
+                         onerror="@FactionTheme.HideImgOnError" />
+                    @if (oppLizard.RevealedCardIds.Count > 0)
+                    {
+                        <span class="duchy-pip">@oppLizard.RevealedCardIds.Count</span>
+                    }
+                </button>
+            }
         </div>
     }
 </div>
@@ -188,6 +206,7 @@
     [Parameter] public EventCallback<FactionId> OnOpenBoard { get; set; }
     [Parameter] public EventCallback OnToggleExposePlot { get; set; }
     [Parameter] public EventCallback OnOpenDuchyRevealed { get; set; }
+    [Parameter] public EventCallback OnOpenLizardRevealed { get; set; }
 
     private bool ShowExposeButton =>
         Engine.MatchPhase == MatchPhase.InProgress &&

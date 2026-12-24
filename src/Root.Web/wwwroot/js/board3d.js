@@ -2654,54 +2654,39 @@ function placePieces(c, cs) {
         c.pieces.add(keep);
     }
 
-    // Token Tunnel (Chuột Chũi)
+    // Token Tunnel (Chuột Chũi) — gò đất & khung gỗ cửa hầm 3D đặt ở cung rìa dưới-trái
     if (cs.tunnel) {
-        const tunnelRing = makeFactionRingBase('UndergroundDuchy', 0.92);
+        const tunnelPos = c.pos.clone().add(new THREE.Vector3(-1.16, baseY, 1.32));
+        const tunnelRing = makeFactionRingBase('UndergroundDuchy', 1.02);
         tunnelRing.userData.hoverLabel = 'Hầm ngầm Tunnel — Chuột Chũi (kết nối trực tiếp tới Burrow)';
-        tunnelRing.position.copy(c.pos).add(new THREE.Vector3(-1.05, baseY + 0.004, 1.34));
+        tunnelRing.position.set(tunnelPos.x, baseY + 0.004, tunnelPos.z);
         c.pieces.add(tunnelRing);
 
-        const customTunnel = ctx.tokenTemplates.get('Tunnel');
-        if (customTunnel) {
-            const tunnel = customTunnel.clone(true);
-            tunnel.userData.hoverLabel = 'Hầm ngầm Tunnel — Chuột Chũi (kết nối trực tiếp tới Burrow)';
-            tunnel.position.copy(c.pos).add(new THREE.Vector3(-1.05, baseY + 0.014, 1.34));
-            c.pieces.add(tunnel);
-        } else {
-            const tunnel = new THREE.Group();
-            const arch = new THREE.Mesh(
-                new THREE.TorusGeometry(0.22, 0.06, 8, 18),
-                new THREE.MeshStandardMaterial({ color: 0x6d4c3d, roughness: 0.9 }));
-            arch.rotation.x = Math.PI / 2;
-            const hole = new THREE.Mesh(
-                new THREE.CylinderGeometry(0.18, 0.18, 0.04, 16),
-                new THREE.MeshBasicMaterial({ color: 0x120b07 }));
-            tunnel.add(arch, hole);
-            tunnel.userData.hoverLabel = 'Hầm ngầm Tunnel — Chuột Chũi (kết nối trực tiếp tới Burrow)';
-            tunnel.position.copy(c.pos).add(new THREE.Vector3(-1.05, baseY + 0.036, 1.34));
-            c.pieces.add(tunnel);
-        }
+        const tunnel = makeDuchyTunnel();
+        tunnel.userData.hoverLabel = 'Hầm ngầm Tunnel — Chuột Chũi (kết nối trực tiếp tới Burrow)';
+        tunnel.position.set(tunnelPos.x, baseY + 0.014, tunnelPos.z);
+        c.pieces.add(tunnel);
     }
 
-    // Token Mob (Chuột Đỏ) — đặt ở góc trước-phải tách biệt hẳn với công trình, quân cờ, Tunnel & Plot
+    // Token Mob (Chuột Đỏ) — đặt ở cung rìa dưới-phải, tách hẳn Plot (-0.14, 1.48) và biểu tượng chất bài (1.60, 1.72)
     if (cs.mob) {
         const customMob = ctx.tokenTemplates.get('Mob');
-        const mobPos = new THREE.Vector3(1.12, baseY, 1.24);
-        const mobRing = makeFactionRingBase('LordOfTheHundreds', 1.12);
+        const mobPos = new THREE.Vector3(0.90, baseY, 1.34);
+        const mobRing = makeFactionRingBase('LordOfTheHundreds', 1.04);
         mobRing.userData.hoverLabel = 'Token Mob — Chuột Đỏ (tàn phá công trình/token địch đầu Birdsong)';
-        mobRing.position.copy(c.pos).add(new THREE.Vector3(1.12, baseY + 0.004, 1.24));
+        mobRing.position.copy(c.pos).add(new THREE.Vector3(mobPos.x, baseY + 0.004, mobPos.z));
         c.pieces.add(mobRing);
 
         if (customMob) {
             const mob = customMob.clone(true);
             mob.userData.hoverLabel = 'Token Mob — Chuột Đỏ (tàn phá công trình/token địch đầu Birdsong)';
-            mob.scale.multiplyScalar(1.5);
+            mob.scale.multiplyScalar(1.4);
             mob.position.copy(c.pos).add(mobPos).setY(baseY + 0.014);
             c.pieces.add(mob);
         } else {
             const mob = makeHundredsMob();
             mob.userData.hoverLabel = 'Token Mob — Chuột Đỏ (tàn phá công trình/token địch đầu Birdsong)';
-            mob.scale.multiplyScalar(1.45);
+            mob.scale.multiplyScalar(1.36);
             mob.position.copy(c.pos).add(mobPos).setY(baseY + 0.014);
             if (mob.userData.mobFlames) {
                 if (!c.mobFlames) c.mobFlames = [];
@@ -2711,11 +2696,12 @@ function placePieces(c, cs) {
         }
     }
 
-    // Token Sympathy (Liên Minh)
+    // Token Sympathy (Liên Minh) — đặt ở cung rìa trên-trái để không đụng Tunnel/Plot/Mob ở cung dưới
     if (cs.sympathy) {
+        const symPos = new THREE.Vector3(-1.14, baseY, -1.36);
         const symRing = makeFactionRingBase('WoodlandAlliance', 0.90);
         symRing.userData.hoverLabel = 'Token Sympathy — Liên Minh (đi vào hoặc phá sẽ bị Outrage)';
-        symRing.position.copy(c.pos).add(new THREE.Vector3(-0.44, baseY + 0.004, 1.32));
+        symRing.position.copy(c.pos).add(new THREE.Vector3(symPos.x, baseY + 0.004, symPos.z));
         c.pieces.add(symRing);
 
         const sym = new THREE.Group();
@@ -2733,7 +2719,7 @@ function placePieces(c, cs) {
         ico.position.y = 0.28;
         sym.add(disc, rim, ico);
         sym.userData.hoverLabel = 'Token Sympathy — Liên Minh (đi vào hoặc phá sẽ bị Outrage)';
-        sym.position.copy(c.pos).add(new THREE.Vector3(-0.44, baseY + 0.014, 1.32));
+        sym.position.copy(c.pos).add(new THREE.Vector3(symPos.x, baseY + 0.014, symPos.z));
         c.pieces.add(sym);
     }
 
@@ -2772,14 +2758,12 @@ function placePieces(c, cs) {
         c.pieces.add(crate);
     }
 
-    // Mô hình Plot 3D của Tộc Quạ:
-    // - Chưa lật (!isRevealed — Hình 1): thùng gỗ & kiện hàng mật trên vòng tròn tím, kèm huy hiệu tròn nhỏ phía trước (Quạ thấy rõ loại Plot, địch thấy icon lông vũ)
-    // - Đã lật (isRevealed): Extortion (Hình 2: Quạ gác chân lên kho báu), Raid (Hình 3: Kiếm chuôi vàng chéo Rìu hai lưỡi đen-cam), Snare (Hình 4: Bẫy kẹp răng cưa mở toạc)
+    // Mô hình Plot 3D của Tộc Quạ — đặt ở cung rìa dưới-giữa, cách đều Tunnel (-1.16, 1.32) và Mob (0.90, 1.34)
     if (cs.plots && cs.plots.length > 0) {
         const p = cs.plots[0];
         const plot3d = makeCorvidPlot3D(p);
-        plot3d.position.copy(c.pos).add(new THREE.Vector3(0.48, baseY + 0.01, 1.34));
-        plot3d.scale.setScalar(1.26);
+        plot3d.position.copy(c.pos).add(new THREE.Vector3(-0.14, baseY + 0.01, 1.48));
+        plot3d.scale.setScalar(1.16);
         c.pieces.add(plot3d);
     }
 }
@@ -3040,27 +3024,198 @@ function makeCatBuilding(type) {
         addPart(new THREE.BoxGeometry(0.09, 0.07, 0.06), ironMat, 0.06, 0.08, 0.21);
         addPart(new THREE.CylinderGeometry(0.045, 0.045, 0.02, 8), goldMat, -0.10, 0.16, 0.175, Math.PI / 2, 0, 0);
     } else {
-        // Recruiter: Doanh trại tuyển quân với lều chỉ huy, cột cờ & bù nhìn rơm tập luyện
-        addPart(new THREE.BoxGeometry(0.46, 0.04, 0.44), woodMat, 0, 0.02, 0);
-        addPart(new THREE.BoxGeometry(0.38, 0.22, 0.34), plasterMat, 0, 0.15, 0);
-        addPart(new THREE.ConeGeometry(0.30, 0.22, 4), roofMat, 0, 0.37, 0, 0, Math.PI / 4, 0);
-        // Cửa vòm gỗ phía trước
-        addPart(new THREE.BoxGeometry(0.12, 0.15, 0.04), woodMat, 0, 0.115, 0.175);
-        // Cột cờ vàng + lá cờ cam tuyển quân
-        addPart(new THREE.CylinderGeometry(0.012, 0.014, 0.28, 6), goldMat, 0.15, 0.34, 0.14);
-        addPart(new THREE.BoxGeometry(0.11, 0.06, 0.012), roofMat, 0.205, 0.43, 0.14);
-        // Bù nhìn rơm tập luyện (trước nhà bên trái)
-        const strawMat = new THREE.MeshStandardMaterial({ color: 0xdfb95d, roughness: 0.92, flatShading: true });
-        addPart(new THREE.CylinderGeometry(0.014, 0.016, 0.22, 6), woodMat, -0.16, 0.12, 0.22);
-        addPart(new THREE.BoxGeometry(0.13, 0.024, 0.024), woodMat, -0.16, 0.17, 0.22);
-        addPart(new THREE.CylinderGeometry(0.036, 0.042, 0.10, 6), strawMat, -0.16, 0.15, 0.22);
-        addPart(new THREE.DodecahedronGeometry(0.036, 0), strawMat, -0.16, 0.23, 0.22);
-        // Tấm khiên biểu tượng Trại lính gắn nổi trên mái nhà phía trước
-        addPart(new THREE.CylinderGeometry(0.088, 0.064, 0.022, 6), goldMat, 0, 0.36, 0.135, Math.PI / 2 - 0.56, 0, 0);
-        addPart(new THREE.CylinderGeometry(0.068, 0.048, 0.026, 6), roofMat, 0, 0.36, 0.138, Math.PI / 2 - 0.56, 0, 0);
-        addPart(new THREE.BoxGeometry(0.022, 0.09, 0.030), ironMat, 0, 0.36, 0.142, -0.56, 0, 0);
-        addPart(new THREE.BoxGeometry(0.08, 0.022, 0.030), ironMat, 0, 0.37, 0.136, -0.56, 0, 0);
+        // Recruiter (Hình 1): Quầy gỗ mái bạt vàng bên trái + Bàn giấy tờ bên phải + Mèo mặc áo tím đứng sau bàn + Cờ hiệu bắt tay lớn phía trên
+        const boothMat = new THREE.MeshStandardMaterial({ color: 0x5c3921, roughness: 0.9, flatShading: true });
+        const awningMat = new THREE.MeshStandardMaterial({ color: 0xe6c144, roughness: 0.72, flatShading: true });
+        const deskMat = new THREE.MeshStandardMaterial({ color: 0xd69658, roughness: 0.8, flatShading: true });
+        const paperMat = new THREE.MeshStandardMaterial({ color: 0xf7f1e1, roughness: 0.75 });
+        const catFurMat = new THREE.MeshStandardMaterial({ color: 0xe3c696, roughness: 0.78, flatShading: true });
+        const catEarMat = new THREE.MeshStandardMaterial({ color: 0xc2935c, roughness: 0.82, flatShading: true });
+        const tunicMat = new THREE.MeshStandardMaterial({ color: 0x9b6884, roughness: 0.82, flatShading: true });
+
+        // 1. Chòi gỗ nhỏ mái vàng bên trái
+        addPart(new THREE.BoxGeometry(0.20, 0.20, 0.18), boothMat, -0.15, 0.10, 0.04);
+        addPart(new THREE.BoxGeometry(0.12, 0.14, 0.03), ironMat, -0.15, 0.08, 0.125);
+        for (const px of [-0.24, -0.06]) {
+            addPart(new THREE.BoxGeometry(0.025, 0.22, 0.025), woodMat, px, 0.11, 0.13);
+        }
+        addPart(new THREE.BoxGeometry(0.24, 0.032, 0.24), awningMat, -0.15, 0.225, 0.06, 0.28, 0, 0);
+
+        // 2. Bàn tuyển quân bằng gỗ có giấy tờ & lọ mực ở phía trước-phải
+        addPart(new THREE.BoxGeometry(0.26, 0.11, 0.16), deskMat, 0.12, 0.06, 0.09, 0, -0.22, 0);
+        addPart(new THREE.BoxGeometry(0.27, 0.022, 0.17), plankMat, 0.12, 0.115, 0.09, 0, -0.22, 0);
+        addPart(new THREE.BoxGeometry(0.065, 0.008, 0.085), paperMat, 0.07, 0.13, 0.09, 0, 0.12, 0);
+        addPart(new THREE.BoxGeometry(0.055, 0.008, 0.075), paperMat, 0.17, 0.13, 0.08, 0, -0.38, 0);
+        addPart(new THREE.CylinderGeometry(0.015, 0.018, 0.024, 6), ironMat, 0.12, 0.138, 0.11);
+
+        // 3. Chú Mèo tuyển quân mặc áo tím đứng phía sau bàn
+        const catBody = addPart(new THREE.CylinderGeometry(0.052, 0.068, 0.13, 7), tunicMat, 0.10, 0.15, -0.02);
+        catBody.rotation.y = -0.22;
+        addPart(new THREE.SphereGeometry(0.058, 8, 7), catFurMat, 0.10, 0.255, -0.015);
+        for (const s of [-1, 1]) {
+            addPart(new THREE.ConeGeometry(0.022, 0.052, 4), catEarMat, 0.10 + s * 0.036, 0.31, -0.015, 0, 0, -s * 0.18);
+            addPart(new THREE.CylinderGeometry(0.018, 0.015, 0.09, 6), tunicMat, 0.10 + s * 0.055, 0.16, 0.03, 0.85, 0, -s * 0.25);
+        }
+        addPart(new THREE.BoxGeometry(0.016, 0.012, 0.016), ironMat, 0.10, 0.25, 0.042);
+
+        // 4. Cột gỗ & Bảng cờ lớn hình hai bàn tay mèo bắt nhau phía trên
+        addPart(new THREE.CylinderGeometry(0.015, 0.018, 0.36, 6), woodMat, -0.01, 0.26, -0.11, -0.25, 0, 0.16);
+        const bannerFrame = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.30, 0.026), woodMat);
+        bannerFrame.position.set(-0.04, 0.48, -0.14);
+        bannerFrame.rotation.set(-0.46, 0.18, 0.16);
+        bannerFrame.castShadow = true;
+
+        const bannerArt = new THREE.Mesh(
+            new THREE.PlaneGeometry(0.35, 0.27),
+            getCatRecruitBannerMaterial());
+        bannerArt.position.set(0, 0, 0.015);
+        bannerFrame.add(bannerArt);
+        g.add(bannerFrame);
     }
+    return g;
+}
+
+function getCatRecruitBannerMaterial() {
+    if (!ctx) {
+        return new THREE.MeshBasicMaterial({ color: 0xf0923b });
+    }
+    const cacheKey = 'cat-recruit-handshake-banner';
+    let mat = ctx.labelMaterialCache?.get(cacheKey);
+    if (!mat) {
+        const W = 256, H = 200;
+        const canvas = document.createElement('canvas');
+        canvas.width = W;
+        canvas.height = H;
+        const c2 = canvas.getContext('2d');
+
+        // Nền chia chéo kem ấm & cam Marquise với vệt cọ đỏ cam ở giữa
+        c2.fillStyle = '#f3d4a6';
+        c2.fillRect(0, 0, W, H);
+        c2.fillStyle = '#ec9040';
+        c2.beginPath();
+        c2.moveTo(W, 0); c2.lineTo(W, H); c2.lineTo(0, H);
+        c2.closePath();
+        c2.fill();
+
+        c2.fillStyle = '#d9531e';
+        c2.beginPath();
+        c2.ellipse(128, 100, 74, 54, -0.2, 0, Math.PI * 2);
+        c2.fill();
+
+        // Viền đen đậm quanh tấm cờ
+        c2.strokeStyle = '#1b110a';
+        c2.lineWidth = 10;
+        c2.strokeRect(5, 5, W - 10, H - 10);
+
+        // Hai bàn tay mèo bắt tay nhau ở chính giữa
+        c2.lineWidth = 6;
+        c2.lineJoin = 'round';
+        c2.strokeStyle = '#1b110a';
+
+        // Tay trái (kem sáng)
+        c2.fillStyle = '#f0dec1';
+        c2.beginPath();
+        c2.moveTo(30, 86);
+        c2.lineTo(108, 70);
+        c2.quadraticCurveTo(132, 68, 142, 88);
+        c2.lineTo(116, 118);
+        c2.lineTo(30, 116);
+        c2.closePath();
+        c2.fill();
+        c2.stroke();
+
+        // Tay phải (xám nâu ấm) & các ngón tay đan vào nhau
+        c2.fillStyle = '#9c8678';
+        c2.beginPath();
+        c2.moveTo(226, 76);
+        c2.lineTo(156, 56);
+        c2.quadraticCurveTo(134, 56, 126, 78);
+        c2.lineTo(102, 114);
+        c2.quadraticCurveTo(112, 146, 152, 142);
+        c2.lineTo(226, 108);
+        c2.closePath();
+        c2.fill();
+        c2.stroke();
+
+        // Đường chia ngón tay bắt chặt
+        for (let f = 0; f < 3; f++) {
+            c2.beginPath();
+            c2.arc(136 - f * 12, 112 + f * 9, 9, 0, Math.PI * 2);
+            c2.fillStyle = '#b49e8e';
+            c2.fill();
+            c2.stroke();
+        }
+
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.userData = { shared: true };
+        mat = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false });
+        mat.userData = { shared: true };
+        ctx.labelMaterialCache?.set(cacheKey, mat);
+    }
+    return mat;
+}
+
+function makeDuchyTunnel() {
+    const g = new THREE.Group();
+    const moundMat = new THREE.MeshStandardMaterial({ color: 0x9b7a68, roughness: 0.94, flatShading: true });
+    const dirtDarkMat = new THREE.MeshStandardMaterial({ color: 0x6b4c3d, roughness: 0.96, flatShading: true });
+    const caveMat = new THREE.MeshBasicMaterial({ color: 0x0b0706 });
+    const timberMat = new THREE.MeshStandardMaterial({ color: 0x734520, roughness: 0.88, flatShading: true });
+    const braceMat = new THREE.MeshStandardMaterial({ color: 0x543115, roughness: 0.9, flatShading: true });
+
+    // Gò đất đá tròn tự nhiên lùi nhẹ về phía sau để lộ cung tròn màu Chuột Chũi phía trước
+    const mainMound = new THREE.Mesh(new THREE.DodecahedronGeometry(0.32, 0), moundMat);
+    mainMound.scale.set(1.18, 0.72, 1.06);
+    mainMound.position.set(0, 0.14, -0.05);
+    mainMound.castShadow = mainMound.receiveShadow = true;
+    g.add(mainMound);
+
+    const clods = [
+        [-0.27, 0.08, -0.02, 0.09],
+        [ 0.27, 0.08, -0.03, 0.09],
+        [-0.21, 0.07,  0.14, 0.08],
+        [ 0.22, 0.07,  0.14, 0.08],
+        [-0.08, 0.27, -0.08, 0.09],
+        [ 0.12, 0.24, -0.14, 0.08]
+    ];
+    for (const [cx, cy, cz, cr] of clods) {
+        const clod = new THREE.Mesh(new THREE.DodecahedronGeometry(cr, 0), dirtDarkMat);
+        clod.position.set(cx, cy, cz);
+        clod.castShadow = clod.receiveShadow = true;
+        g.add(clod);
+    }
+
+    // Lòng hang tối sâu hút khoét vào mặt trước gò đất
+    const caveFloor = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.22, 0.03, 12), caveMat);
+    caveFloor.position.set(0, 0.018, 0.08);
+    const caveArch = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.20, 0.24, 10), caveMat);
+    caveArch.rotation.x = Math.PI / 2;
+    caveArch.position.set(0, 0.11, 0.06);
+    g.add(caveFloor, caveArch);
+
+    // Khung cửa hầm gỗ (2 cột đứng hơi chụm + xà ngang trên + 2 thanh chống góc)
+    const portal = new THREE.Group();
+    portal.position.set(0, 0, 0.19);
+
+    for (const s of [-1, 1]) {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.27, 0.055), timberMat);
+        post.position.set(s * 0.18, 0.135, 0);
+        post.rotation.z = s * 0.08;
+        post.castShadow = true;
+
+        const brace = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.11, 0.04), braceMat);
+        brace.position.set(s * 0.13, 0.21, 0);
+        brace.rotation.z = s * -0.78;
+        portal.add(post, brace);
+    }
+
+    const lintel = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.055, 0.065), timberMat);
+    lintel.position.set(0, 0.265, 0);
+    lintel.castShadow = true;
+    portal.add(lintel);
+
+    g.add(portal);
     return g;
 }
 
@@ -3087,49 +3242,124 @@ function makeDuchyBuilding(type) {
     };
 
     if (type === 'Citadel') {
-        // Thành trì bùn đất Chuột Chũi: gò đất đắp, mô đất bùn, khung dầm gỗ chống hầm & tháp đất vương miện vàng
-        const mudMat = new THREE.MeshStandardMaterial({ color: 0x4b3321, roughness: 0.96, flatShading: true });
-        const dirtMat = new THREE.MeshStandardMaterial({ color: 0x704e34, roughness: 0.94, flatShading: true });
-        const mossMat = new THREE.MeshStandardMaterial({ color: 0x4e6635, roughness: 0.92, flatShading: true });
+        // Thành trì Citadel Chuột Chũi (Hình 2): Gò đất đá bên dưới + 2 tháp tròn đá vàng nâu có lỗ châu mai, chóp đất tối & cờ đỏ cam rủ xuống
+        const mudTopMat = new THREE.MeshStandardMaterial({ color: 0x574038, roughness: 0.94, flatShading: true });
+        const moundMat = new THREE.MeshStandardMaterial({ color: 0x8d6e5e, roughness: 0.95, flatShading: true });
+        const clodMat = new THREE.MeshStandardMaterial({ color: 0x6b4e40, roughness: 0.95, flatShading: true });
+        const towerMat = new THREE.MeshStandardMaterial({ color: 0xc99258, roughness: 0.84, flatShading: true });
+        const bannerMat = new THREE.MeshStandardMaterial({ color: 0xd45b38, roughness: 0.72, flatShading: true });
 
-        // Gò đất bùn rộng bên dưới + các ụ đất/bùn đắp quanh chân thành
-        addPart(new THREE.CylinderGeometry(0.25, 0.32, 0.12, 9), mudMat, 0, 0.06, 0);
-        for (const [mx, mz, mr] of [[-0.22, 0.14, 0.09], [0.22, 0.13, 0.085], [-0.20, -0.16, 0.095], [0.21, -0.15, 0.08]]) {
-            addPart(new THREE.DodecahedronGeometry(mr, 0), dirtMat, mx, 0.07, mz);
-        }
-        addPart(new THREE.DodecahedronGeometry(0.075, 0), mossMat, -0.16, 0.12, -0.14);
-        addPart(new THREE.DodecahedronGeometry(0.07, 0), mossMat, 0.17, 0.11, -0.12);
-
-        // Khối pháo đài đất nện + khung dầm gỗ chống đỡ
-        addPart(new THREE.CylinderGeometry(0.19, 0.23, 0.20, 8), dirtMat, 0, 0.20, 0);
-        for (const [bx, bz] of [[-0.15, 0.12], [0.15, 0.12], [-0.15, -0.12], [0.15, -0.12]]) {
-            addPart(new THREE.BoxGeometry(0.045, 0.22, 0.045), woodMat, bx, 0.20, bz);
+        // Gò đất rộng & các cục đất nhỏ quanh chân thành
+        addPart(new THREE.CylinderGeometry(0.28, 0.34, 0.08, 10), moundMat, 0, 0.04, 0);
+        for (const [mx, mz, mr] of [[-0.26, 0.08, 0.065], [-0.04, 0.27, 0.07], [0.22, 0.18, 0.07], [0.27, -0.08, 0.06], [-0.20, -0.20, 0.07]]) {
+            addPart(new THREE.DodecahedronGeometry(mr, 0), clodMat, mx, 0.05, mz);
         }
 
-        // Mái vòm đất phủ rêu + chóp đất nhỏ & vương miện vàng Chuột Chũi
-        addPart(new THREE.CylinderGeometry(0.12, 0.18, 0.12, 8), mudMat, 0, 0.35, 0);
-        addPart(new THREE.ConeGeometry(0.13, 0.14, 7), tanMat, 0, 0.46, 0);
-        addPart(new THREE.SphereGeometry(0.030, 6, 5), goldMat, 0, 0.55, 0);
+        // Helper dựng tháp tròn có đỉnh đất tối, răng cưa merlon & cờ rủ mặt trước
+        const buildRoundTower = (tx, tz, rad, height) => {
+            addPart(new THREE.CylinderGeometry(rad, rad * 1.06, height, 10), towerMat, tx, 0.06 + height / 2, tz);
+            const topY = 0.06 + height;
+            addPart(new THREE.CylinderGeometry(rad * 0.96, rad * 0.96, 0.04, 10), mudTopMat, tx, topY + 0.015, tz);
+            for (let m = 0; m < 5; m++) {
+                const ang = (m / 5) * Math.PI * 2 + 0.25;
+                const mx = tx + Math.cos(ang) * (rad * 0.82);
+                const mz = tz + Math.sin(ang) * (rad * 0.82);
+                addPart(new THREE.BoxGeometry(0.058, 0.065, 0.058), mudTopMat, mx, topY + 0.045, mz, 0, -ang, 0);
+                addPart(new THREE.BoxGeometry(0.052, 0.025, 0.052), towerMat, mx, topY + 0.085, mz, 0, -ang, 0);
+            }
+            // Cờ hiệu đỏ cam rủ xuống phía trước tháp
+            addPart(new THREE.BoxGeometry(0.045, 0.095, 0.016), bannerMat, tx, topY - 0.02, tz + rad + 0.005);
+        };
 
-        // Cửa hầm gỗ tối khoét sâu vào lòng gò đất
-        addPart(new THREE.BoxGeometry(0.15, 0.15, 0.06), woodMat, 0, 0.13, 0.19);
-        addPart(new THREE.BoxGeometry(0.10, 0.12, 0.07), doorMat, 0, 0.11, 0.20);
+        // Tháp trái cao hơn & tháp phải thấp hơn nằm cạnh nhau
+        buildRoundTower(-0.11, -0.02, 0.14, 0.34);
+        buildRoundTower( 0.13,  0.03, 0.12, 0.25);
+
+        // Cửa sổ khung gỗ nhỏ trên tháp trái
+        addPart(new THREE.BoxGeometry(0.075, 0.075, 0.03), woodMat, -0.11, 0.25, 0.12);
+        addPart(new THREE.BoxGeometry(0.045, 0.050, 0.035), doorMat, -0.11, 0.25, 0.124);
+
+        // Cổng hầm gỗ tối nằm giữa 2 tháp ở phía trước
+        addPart(new THREE.BoxGeometry(0.13, 0.14, 0.05), woodMat, 0.01, 0.12, 0.14);
+        addPart(new THREE.BoxGeometry(0.08, 0.11, 0.06), doorMat, 0.01, 0.105, 0.145);
     } else {
-        // Market: Quầy chợ Chuột Chũi với mái hiên sọc kem-nâu, thùng hàng & biển tiền vàng
-        addPart(new THREE.BoxGeometry(0.46, 0.04, 0.42), woodMat, 0, 0.02, 0);
-        addPart(new THREE.BoxGeometry(0.36, 0.18, 0.26), creamMat, 0, 0.13, -0.04);
-        // 2 cột chống mái hiên trước
-        addPart(new THREE.BoxGeometry(0.035, 0.22, 0.035), woodMat, -0.16, 0.15, 0.15);
-        addPart(new THREE.BoxGeometry(0.035, 0.22, 0.035), woodMat, 0.16, 0.15, 0.15);
-        // Mái hiên sọc nghiêng
-        addPart(new THREE.BoxGeometry(0.44, 0.04, 0.36), tanMat, 0, 0.27, 0.03, 0.20, 0, 0);
-        addPart(new THREE.BoxGeometry(0.14, 0.045, 0.365), creamMat, 0, 0.275, 0.03, 0.20, 0, 0);
-        // Thùng hàng & biển hiệu đồng tiền vàng
-        addPart(new THREE.BoxGeometry(0.09, 0.08, 0.09), tanMat, -0.08, 0.08, 0.13);
-        addPart(new THREE.CylinderGeometry(0.04, 0.04, 0.09, 8), woodMat, 0.09, 0.085, 0.13);
-        addPart(new THREE.CylinderGeometry(0.045, 0.045, 0.018, 8), goldMat, 0, 0.34, 0.03, Math.PI / 2, 0, 0);
+        // Market: Cửa hàng vòm đá Chuột Chũi với mái bạt caro đỏ-cam, quầy gỗ, thùng hàng & chú Chuột Chũi đứng bán bên trong
+        const boulderMat = new THREE.MeshStandardMaterial({ color: 0x8b766c, roughness: 0.94, flatShading: true });
+        const rockDarkMat = new THREE.MeshStandardMaterial({ color: 0x67544b, roughness: 0.95, flatShading: true });
+        const cavityMat = new THREE.MeshBasicMaterial({ color: 0x0f0a08 });
+        const moleFurMat = new THREE.MeshStandardMaterial({ color: 0x6e6664, roughness: 0.84, flatShading: true });
+        const moleShirtMat = new THREE.MeshStandardMaterial({ color: 0xc95a3f, roughness: 0.8, flatShading: true });
+        const glassesMat = new THREE.MeshStandardMaterial({ color: 0xf7f0e0, roughness: 0.35 });
+        const noseMat = new THREE.MeshStandardMaterial({ color: 0xe6948c, roughness: 0.6 });
+        const counterMat = new THREE.MeshStandardMaterial({ color: 0x946134, roughness: 0.86, flatShading: true });
+
+        // 1. Khối đá vòm lớn tạo thành cửa hàng hang đá
+        const dome = addPart(new THREE.DodecahedronGeometry(0.28, 0), boulderMat, 0.02, 0.17, -0.02);
+        dome.scale.set(1.12, 0.92, 0.98);
+        addPart(new THREE.DodecahedronGeometry(0.11, 0), rockDarkMat, -0.22, 0.08, -0.08);
+        addPart(new THREE.DodecahedronGeometry(0.10, 0), rockDarkMat, 0.24, 0.09, -0.06);
+
+        // 2. Khoang cửa sổ tối phía trước & bệ quầy gỗ
+        addPart(new THREE.BoxGeometry(0.28, 0.19, 0.08), cavityMat, 0.02, 0.17, 0.15);
+        addPart(new THREE.BoxGeometry(0.32, 0.045, 0.09), counterMat, 0.02, 0.085, 0.19);
+        addPart(new THREE.BoxGeometry(0.30, 0.075, 0.08), rockDarkMat, 0.02, 0.04, 0.18);
+
+        // 3. Thùng gỗ hàng hóa đặt bên trái trước cửa hàng
+        addPart(new THREE.CylinderGeometry(0.065, 0.058, 0.13, 8), woodMat, -0.21, 0.065, 0.14);
+        addPart(new THREE.CylinderGeometry(0.055, 0.055, 0.015, 8), tanMat, -0.21, 0.132, 0.14);
+
+        // 4. Chú Chuột Chũi bán hàng áo đỏ đứng sau quầy trong khoang tối
+        addPart(new THREE.CylinderGeometry(0.058, 0.072, 0.11, 7), moleShirtMat, 0.02, 0.14, 0.135);
+        addPart(new THREE.SphereGeometry(0.052, 8, 7), moleFurMat, 0.02, 0.225, 0.145);
+        for (const s of [-1, 1]) {
+            addPart(new THREE.CylinderGeometry(0.018, 0.018, 0.012, 8), glassesMat, 0.02 + s * 0.02, 0.238, 0.19, Math.PI / 2, 0, 0);
+            addPart(new THREE.CylinderGeometry(0.016, 0.014, 0.07, 6), moleShirtMat, 0.02 + s * 0.052, 0.14, 0.16, 0.65, 0, 0);
+        }
+        addPart(new THREE.SphereGeometry(0.014, 6, 5), noseMat, 0.02, 0.218, 0.196);
+
+        // 5. Mái bạt sọc caro đỏ-cam-vàng phủ phía trên cửa sổ
+        const awning = new THREE.Mesh(
+            new THREE.BoxGeometry(0.36, 0.024, 0.18),
+            getDuchyMarketAwningMaterial());
+        awning.position.set(0.02, 0.285, 0.15);
+        awning.rotation.x = 0.42;
+        awning.castShadow = true;
+        g.add(awning);
     }
     return g;
+}
+
+function getDuchyMarketAwningMaterial() {
+    if (!ctx) {
+        return new THREE.MeshStandardMaterial({ color: 0xe37632 });
+    }
+    const cacheKey = 'duchy-market-awning-plaid';
+    let mat = ctx.labelMaterialCache?.get(cacheKey);
+    if (!mat) {
+        const S = 128;
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = S;
+        const c2 = canvas.getContext('2d');
+        const cols = 6, rows = 4;
+        const cw = S / cols, ch = S / rows;
+        const palette = ['#d94734', '#ea7b35', '#f2b144'];
+        for (let r = 0; r < rows; r++) {
+            for (let col = 0; col < cols; col++) {
+                c2.fillStyle = palette[(r + col) % palette.length];
+                c2.fillRect(col * cw, r * ch, cw + 1, ch + 1);
+            }
+        }
+        c2.strokeStyle = '#24140c';
+        c2.lineWidth = 6;
+        c2.strokeRect(3, 3, S - 6, S - 6);
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.userData = { shared: true };
+        mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.72, flatShading: true });
+        mat.userData = { shared: true };
+        ctx.labelMaterialCache?.set(cacheKey, mat);
+    }
+    return mat;
 }
 
 function makeEyrieRoost() {

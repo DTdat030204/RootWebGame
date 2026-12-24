@@ -52,7 +52,8 @@
                                IsExposingPlot="@(_mode == InteractionMode.ExposePlot)"
                                OnOpenBoard="OpenBoard"
                                OnToggleExposePlot="ToggleExposePlotMode"
-                               OnOpenDuchyRevealed="() => _duchyPopup = DuchyPopupKind.RevealedCards" />
+                               OnOpenDuchyRevealed="() => _duchyPopup = DuchyPopupKind.RevealedCards"
+                               OnOpenLizardRevealed="() => _showLizardRevealed = true" />
 
             @* Hiển thị lá bài công khai / Bộ trưởng vừa kích hoạt / Búa rèn Craft / Incite gạch chéo đỏ X ~2 giây cho mọi người cùng thấy *@
             <PublicCardShowcase Reveal="Engine.State.LastPublicReveal" />
